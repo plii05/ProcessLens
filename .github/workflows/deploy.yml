@@ -1,0 +1,70 @@
+name: Deploy ProcessLens
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/deploy.yml', 'wrangler.toml', 'worker/**', 'web/**', 'scripts/bundle.mjs']
+  workflow_dispatch:
+    inputs:
+      update_existing:
+        description: 'Allow updating an existing processlens Worker after verifying it belongs to this project'
+        type: boolean
+        default: false
+permissions:
+  contents: read
+concurrency:
+  group: processlens-workers
+  cancel-in-progress: false
+jobs:
+  preflight:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm test
+      - run: npm run build && node scripts/validate-artifact.mjs
+      - run: npx --yes wrangler@4 deploy --dry-run --outdir "$RUNNER_TEMP/worker"
+  publish:
+    needs: preflight
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Check credentials and prevent accidental replacement
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          UPDATE: ${{ inputs.update_existing }}
+        run: |
+          node --input-type=module <<'JS'
+          const {CLOUDFLARE_ACCOUNT_ID:id,CLOUDFLARE_API_TOKEN:token,UPDATE}=process.env
+          if(!/^[a-f0-9]{32}$/i.test(id)||!token) throw Error('Set CLOUDFLARE_ACCOUNT_ID and CLOUDFLARE_API_TOKEN in Actions secrets.')
+          const r=await fetch('https://api.cloudflare.com/client/v4/accounts/'+id+'/workers/scripts',{headers:{Authorization:'Bearer '+token},redirect:'error'})
+          const data=await r.json()
+          if(!r.ok||!data.success||!Array.isArray(data.result)) throw Error('Unable to verify Workers in this account.')
+          if(data.result.some(s=>s.id==='processlens')&&UPDATE!=='true') throw Error('Worker exists. Verify ownership before enabling update_existing.')
+          JS
+      - name: Deploy and verify homepage
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          set -eo pipefail
+          npm run build
+          npx --yes wrangler@4 deploy | tee "$RUNNER_TEMP/deploy.log"
+          url=$(grep -Eo 'https://processlens\.[a-zA-Z0-9-]+\.workers\.dev' "$RUNNER_TEMP/deploy.log" | head -1)
+          test -n "$url"
+          echo "[Open ProcessLens]($url)" >> "$GITHUB_STEP_SUMMARY"
+          curl --retry 6 --retry-all-errors --retry-delay 5 -fsS "$url/" -o "$RUNNER_TEMP/index.html"
+          grep -q 'ProcessLens' "$RUNNER_TEMP/index.html"
+          curl -fsS "$url/api/assist" | node -e "const v=JSON.parse(require('fs').readFileSync(0));if(typeof v.configured!=='boolean')process.exit(1);console.log('Model configured:',v.configured)"
