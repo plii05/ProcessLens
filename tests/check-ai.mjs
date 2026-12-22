@@ -115,3 +115,8 @@ try{
  assert.equal(warnings.length,cases.length)
 }finally{console.warn=warn;globalThis.setTimeout=originalTimer}
 console.log('PASS · 12 model failure paths, manual redirects, no retries and redacted logs')
+globalThis.fetch=async()=>output(JSON.stringify({team:'运营组',secondary:'',risk:false,summary:'服务'}))
+const reply=await (await call('support',{text:'Não recebi'},undefined,{...headers,'x-processlens-eval':'routing'})).json()
+assert.equal(reply.prediction.team,'运营组')
+assert.equal(reply.result.team,'物流组')
+assert.equal(reply.result.risk,true)

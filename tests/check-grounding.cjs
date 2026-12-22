@@ -52,3 +52,9 @@ for(const [date,risk] of [['2026-03-08',false],['2026-03-09',true],['',true]]){
  assert.equal(doc.date,'2026/3/8')
  assert.equal(doc.risk,risk)
 }
+for(const [s,t] of [['não recebi','物流组'],['BROKEN','质检组'],['退款','财务组'],['privacidade','合规组'],['atendimento','运营组']])assert.equal(guard.support(s).team,t)
+const op={team:'运营组',secondary:'',risk:false}
+assert.equal(guard.triage('迟迟未收到',op).team,'物流组')
+assert.equal(guard.triage('wrong item',{...op,team:'质检组'}).risk,false)
+assert.equal(guard.triage('商品破损，要求退款',{...op,team:'财务组'}).risk,true)
+assert.equal(op.team,'运营组')

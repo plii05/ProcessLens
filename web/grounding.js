@@ -93,6 +93,28 @@ const Grounding=(()=>{
    (g?g.from+' 至 '+g.to+' 平均间隔最长，为 '+g.avgHours+' 小时，观察到 '+g.count+' 次流转。':'没有相邻活动。')+
    (c?'按每笔流程累计，'+c.from+' 至 '+c.to+' 在偏离组比参考组'+(c.deltaHours<0?'少':'多')+Math.abs(c.deltaHours)+' 小时。':'没有可比较的两组。')
  }
- return {fields,reconcile,facts,route,blocked,flow}
+ // Suggestions for reviews do not require an order ID. Account actions still require verification.
+ function support(text){
+  const s=text.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase()
+  const patterns=[
+   ['财务组',/退款|扣款|退钱|reembolso|estorno|dinheiro de volta|cobranca|refund|charged twice/],
+   ['合规组',/个人信息|隐私|未经授权|privacidade|dados pessoais|privacy|unauthorized access/],
+   ['质检组',/破损|质量|错款|发错|不符|quebrad|danificad|defeito|qualidade|estragad|avaria|acabamento|errad[oa]|nao corresponde|produto diferente|damaged|broken|wrong (?:item|size|product)|defective/],
+   ['物流组',/物流|快递|没收到|未收到|漏发|少发|延误|未送达|nao (?:foi |me )?(?:recebi|recebe|cheg|entreg)|atras|prazo de entrega|rastreio|frete|transportadora|faltou|recebi (?:apenas|so) um|late delivery|not (?:arrived|delivered|received)|missing item/],
+   ['运营组',/客服|服务态度|atendimento|nao recomendo|customer service/]]
+  const matches=patterns.filter(([,re])=>re.test(s)).map(([t])=>t)
+  return {team:matches[0]||'人工分拣',matches}
+ }
+ function triage(text,model){
+  const local=support(text),out={...model}
+  if(out.secondary===out.team)out.secondary=''
+  const conflict=local.matches.length>0&&!local.matches.includes(out.team)
+  if(out.team==='运营组'&&local.matches.length===1&&conflict){
+   out.secondary='运营组';out.team=local.team
+  }
+  out.risk=!!(out.risk||conflict||out.secondary||local.matches.length>1||['合规组','财务组','人工分拣'].includes(out.team))
+  return out
+ }
+ return {support,triage,fields,reconcile,facts,route,blocked,flow}
 })()
 if(typeof module!=='undefined')module.exports=Grounding
