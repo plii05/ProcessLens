@@ -1,11 +1,14 @@
 # ProcessLens
-**Process mining and workflow automation** · v1.6.0 · [简体中文](README.zh-CN.md)
 
-[![Offline verification](https://github.com/plii05/ProcessLens/actions/workflows/ci.yml/badge.svg)](https://github.com/plii05/ProcessLens/actions/workflows/ci.yml) · [API setup / 密钥配置](docs/API.md) · [V2 regression and holdout](docs/PL100-v2.md) · [100-case comparison](docs/PL100-A.md) · [AI evaluation](docs/AI-evaluation.md)
-[Review capacity and ablations (Chinese)](docs/Review-value.md) · [Ticket predictions](results/review.csv) · [AI component ablations](results/assistant-ablation.csv)
+[Live demo](https://processlens.lee00c-05.workers.dev/) · [Project brief](docs/Portfolio.md#english) · [简体中文](README.zh-CN.md) · v1.6.1
 
+[![Offline verification](https://github.com/plii05/ProcessLens/actions/workflows/ci.yml/badge.svg)](https://github.com/plii05/ProcessLens/actions/workflows/ci.yml)
 
 Which orders can a team archive automatically? Which tickets deserve early review? ProcessLens reconstructs event histories, tests routing rules and lets an operator work through the exceptions. The browser runs the analysis locally, with no model key or package install.
+
+**Start without a login.** Select **EN**, open **Helpdesk study**, and change the daily cap from 2 to 4. With the default assumptions, 41 extra reviews flag 23 more historical breaches. No ticket data leaves the browser during this replay.
+
+[Capacity and costs](docs/Review-value.md) · [Assistant evaluation](docs/PL100-v2.md) · [Component results](results/assistant-ablation.csv)
 
 ## Try a decision in three minutes
 

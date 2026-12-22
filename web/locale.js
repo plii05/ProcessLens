@@ -1,6 +1,9 @@
 let english=false
 try{english=localStorage.getItem('pl-lang')==='en'}catch{}
 const extraUI={
+'调整时限后，多少流程需要人工复核？':'What changes when the deadline moves?',
+'用当前日志模拟分流，或打开独立的真实工单案例。':'Compare rules on this log or explore a separate historical dataset.',
+'模拟分流':'Simulate rules','查看真实工单':'Helpdesk study',
 '预览模型请求':'Preview model request','确认本次模型请求':'Review model request','发送并生成建议':'Send once and generate suggestions',
 '已配置':'Configured','点击预览可核对外发字段。确认后才调用模型。':'Review the payload first. The model runs only after confirmation.',
 '以下内容将发送至 OpenAI API，可能产生费用。请先去除敏感信息。每次点击只发起一次请求。':'The following data will go to OpenAI and may incur charges. Remove sensitive information before sending. One request per confirmation.',
@@ -232,7 +235,7 @@ function toggleLanguage(){
  }
  english=!english
  try{localStorage.setItem('pl-lang',english?'en':'zh')}catch{}
- if(page===18)render()
+ if([11,17,18].includes(page))render()
  lang9()
 }
 

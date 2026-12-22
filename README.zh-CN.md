@@ -1,12 +1,14 @@
 # ProcessLens · 企业流程挖掘与工作流自动化平台
 
-[![Offline verification](https://github.com/plii05/ProcessLens/actions/workflows/ci.yml/badge.svg)](https://github.com/plii05/ProcessLens/actions/workflows/ci.yml) · [API setup / 密钥配置](docs/API.md) · [第二轮回归与新题验证](docs/PL100-v2.md) · [100 条三组对照评测](docs/PL100-A.md) · [AI 实测记录](docs/AI-evaluation.md)
+[在线体验](https://processlens.lee00c-05.workers.dev/) · [项目介绍](docs/Portfolio.md) · [三分钟演示](docs/Showcase.md) · [English](README.md) · v1.6.1
 
-[工单回放、消融与成本测算](docs/Review-value.md) · [逐笔预警数据](results/review.csv) · [AI 组件消融](results/assistant-ablation.csv)
-
-v1.6.0 · [English](README.md) · [演示与面试说明](docs/Showcase.md) · [分模块操作与实验记录](docs/Guide.zh-CN.md)
+[![Offline verification](https://github.com/plii05/ProcessLens/actions/workflows/ci.yml/badge.svg)](https://github.com/plii05/ProcessLens/actions/workflows/ci.yml)
 
 团队将归档时限从 48 小时收紧到 36 小时，复核人员会多收到多少任务？哪些工单值得提前介入？ProcessLens 用事件日志还原路径，帮助运营团队比较规则、处理例外、复盘决策。
+
+**无需登录即可体验。** 打开「工单案例」，将每日名额从 2 调到 4。按默认假设，多复核 41 笔能多发现 23 笔最终超时的工单。调整参数不会修改原始日志。
+
+[复核成本与消融](docs/Review-value.md) · [AI 对照评测](docs/PL100-v2.md) · [逐题结果](results/PL100-v2.csv) · [操作手册](docs/Guide.zh-CN.md)
 
 ## 快速体验
 

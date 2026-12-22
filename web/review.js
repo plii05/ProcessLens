@@ -54,25 +54,53 @@ const Review=(()=>{
  }
  return {models,names,namesEN,prepare,replay,value,fit}
 })()
-let reviewSettings=[50,2,10,60,200,10]
-function drawReview(){
- const en=english,t=(a,b)=>en?b:a,labels=en?Review.namesEN:Review.names
- const data=Review.prepare(studyClean,studyHours),[threshold,cap,m,w,b,s]=reviewSettings
- const rows=Review.replay(data,threshold/100,cap)
- return table(t('模型|Brier ↓|复核|命中|漏报|超容量|工时|假设净值 ¥|回本干预率','Model|Brier ↓|Reviews|Hits|Misses|Over cap|Hours|Scenario net ¥|Break-even'),rows.map((r,i)=>{
-  const v=Review.value(r,m,w,b,s/100)
-  return [labels[i],r.brier.toFixed(4),r.alerts,r.hits,r.misses,r.overflow,v.hours.toFixed(1),v.net.toFixed(0),v.breakEven===null?'—':pct(v.breakEven)]
+const reviewDefaults=[50,2,10,60,200,10],reviewMax=[100,1000,1440,100000,1000000,100]
+let reviewSettings=[...reviewDefaults]
+function reviewSnapshot(){
+ const [threshold,cap,m,w,b,s]=reviewSettings
+ const data=Review.prepare(studyClean,studyHours)
+ const rows=Review.replay(data,threshold/100,cap).map(r=>({...r,...Review.value(r,m,w,b,s/100)}))
+ const labels=english?Review.namesEN:Review.names
+ const header=english?'Model|Brier ↓|Reviews|Hits|Misses|Over cap|Hours|Scenario net ¥|Break-even':'模型|Brier ↓|复核|命中|漏报|超容量|工时|假设净值 ¥|回本干预率'
+ const values=rows.map((r,i)=>[labels[i],r.brier.toFixed(4),r.alerts,r.hits,r.misses,r.overflow,r.hours.toFixed(1),r.net.toFixed(2),r.breakEven===null?'—':pct(r.breakEven)])
+ return {rows,header,values,data}
+}
+function reviewReport(){
+ const {header,values}=reviewSnapshot()
+ const [p,c,m,w,b,s]=reviewSettings
+ return [english?'## Review capacity and hypothetical net value':'## 复核容量与假设净值',
+ english?'Risk ≥ '+p+'%, daily cap '+c+', '+m+' min/review, ¥'+w+'/h, ¥'+b+' per avoided breach, prevention '+s+'%. No intervention outcomes were observed.':'风险阈值 ≥ '+p+'%，每日最多 '+c+' 笔，每笔 '+m+' 分钟，人工 '+w+' 元/时，避免一次超时价值 '+b+' 元，干预成功率 '+s+'%。日志没有记录干预效果。',
+ [header.split('|'),values[0].map(()=>'---'),...values].map(a=>'| '+a.join(' | ')+' |').join('\n')].join('\n\n')
+}
+function reviewExport(){
+ const {rows,data}=reviewSnapshot()
+ const [threshold_pct,daily_cap,minutes,wage_cny,benefit_cny,prevention_pct]=reviewSettings
+ exportRecords(studyName()+'-capacity.csv',data.rows.map((x,i)=>{
+  const row={id:x.id,decision_time:new Date(x.time).toISOString(),deadline_h:studyHours,deduplicated:studyClean,threshold_pct,daily_cap,minutes,wage_cny,benefit_cny,prevention_pct,late:x.late}
+  for(const [j,r] of rows.entries()){
+   row[r.model+'_risk']=x.probs[j]
+   row[r.model+'_review']=r.decisions[i]
+  }
+  return row
  }))
+}
+function drawReview(){
+ const {rows,header,values}=reviewSnapshot(),r=rows.at(-1)
+ const t=(a,b)=>english?b:a
+ const items=[[t('完整模型复核','Full model reviews'),r.alerts],[t('命中超时','Breaches flagged'),r.hits],[t('漏报','Missed breaches'),r.misses],[t('假设净值','Scenario net'),'¥ '+r.net.toFixed(2)]]
+ return '<div class="reviewStats" aria-live="polite">'+items.map(([label,n])=>'<div><small>'+label+'</small><b>'+n+'</b></div>').join('')+'</div>'+table(header,values)
 }
 function reviewPanel(){
  const t=(a,b)=>english?b:a
  const fields=t(['风险阈值 %','每日名额','分钟/笔','人工 ¥/时','避免超时价值 ¥/笔','干预成功率 %'],['Risk %','Daily cap','Minutes / review','Labor ¥/h','Value ¥/avoided breach','Prevention %'])
- return '<section>'+head(t('预警消融与成本测算','Alert ablation and costs'),tag(t('假设情景','Scenario'),'blue'))+
+ return '<section class="reviewCase">'+head(t('预警消融与成本测算','Alert ablation and costs'),'<div class="row">'+btn(t('恢复默认','Reset inputs'),'resetReview()')+btn(t('导出复核 CSV','Export reviews CSV'),'reviewExport()','tiny')+'</div>')+
  '<p>'+t('按第二次活动的先后顺序分配每日名额。Brier 越小，概率预测误差越低。','Slots are assigned in second-event order. Lower Brier scores indicate smaller probability errors.')+'</p>'+
- '<div class="controls">'+fields.map((label,i)=>'<label>'+label+'<input type="number" min="0" max="'+[100,1000,1440,100000,1000000,100][i]+'" step="1" value="'+reviewSettings[i]+'" onchange="updateReview(this,'+i+')"></label>').join('')+'</div><div id="reviewTable">'+drawReview()+'</div><p>'+
+ '<div class="controls">'+fields.map((label,i)=>'<label>'+label+'<input type="number" min="0" max="'+reviewMax[i]+'" step="1" value="'+reviewSettings[i]+'" onchange="updateReview(this,'+i+')"></label>').join('')+'</div><div id="reviewTable">'+drawReview()+'</div><p>'+
  t('净值 = 命中数 × 干预成功率 × 单笔价值 − 全部复核人工费。日志没有干预结果，页面金额仅供试点测算。','Net = hits × prevention rate × value − all review labor. The log has no intervention outcomes. Amounts are hypothetical.')+'</p></section>'
 }
 function updateReview(el,i){
  if(el.value===''||!el.validity.valid){el.value=reviewSettings[i];return}
- reviewSettings[i]=Number(el.value);$('#reviewTable').innerHTML=drawReview()
+ reviewSettings[i]=Number(el.value);dirty();$('#reviewTable').innerHTML=drawReview()
 }
+
+function resetReview(){reviewSettings=[...reviewDefaults];dirty();document.querySelector(".reviewCase").outerHTML=reviewPanel()}

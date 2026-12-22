@@ -38,7 +38,25 @@ for(const h of [24,48,72,120,168])for(const clean of [false,true]){
  report()
  assert.ok(saved.name.endsWith('.md')&&saved.body.includes(r.interval.low.toFixed(2)))
 }
-const old=picture();delete old.studyClean;delete old.studyHours;applyPicture(old)
-assert.equal(studyHours,72);assert.equal(studyClean,true)
+for(const cap of [0,2,4])for(english of [false,true]){
+ studyHours=72;studyClean=true;reviewSettings=[50,cap,10,60,200,10]
+ const snap=structuredClone(picture())
+ reviewSettings[1]=5;applyPicture(snap)
+ assert.equal(reviewSettings[1],cap)
+ const {values,rows}=reviewSnapshot(),r=rows.at(-1)
+ assert.equal(r.alerts,({0:0,2:93,4:134})[cap])
+ const html=drawReview()
+ assert.ok(html.includes('¥ '+r.net.toFixed(2)))
+ report()
+ assert.ok(saved.body.includes('| '+values.at(-1).join(' | ')+' |'))
+ reviewExport()
+ const log=csv(saved.body,['daily_cap','late','full_review','full_risk'])
+ assert.equal(log.length,897)
+ assert.ok(log.every(x=>Number(x[0])===cap&&Number(x[3])>=0&&Number(x[3])<=1))
+ assert.equal(log.filter(x=>x[2]==='true').length,r.alerts)
+ assert.equal(log.filter(x=>x[2]==='true'&&x[1]==='true').length,r.hits)
+}
+const old=picture();delete old.reviewSettings;delete old.studyClean;delete old.studyHours;applyPicture(old)
+assert.equal(reviewSettings[1],2);assert.equal(studyHours,72);assert.equal(studyClean,true)
 console.log('PASS · UI text across 19 views and 11 scenarios, CSV, reopened tasks, snapshots and study export parity')
 `,{assert:require("node:assert/strict"),phrases,console,structuredClone,clearTimeout,document:{querySelector:()=>el},window:{scrollTo(){}}})

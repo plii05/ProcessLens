@@ -78,3 +78,15 @@ button{transition:background-color .13s,border-color .13s}button.link{font-size:
 .banner>div{flex:1;min-width:min(290px,100%)}
 #lang{color:#006f65;font-weight:650}html[lang=en] nav button:nth-child(n){gap:8px;font-size:13px}html[lang=en] .kpis8 span{display:block;padding-right:26px}html[lang=en] .flowNode strong{font-size:13px}html[lang=en] .metrics b{overflow-wrap:anywhere}html[lang=en] #crumb{max-width:30%;overflow-wrap:anywhere}html[lang=en] .metrics{grid-template-columns:repeat(auto-fit,minmax(min(180px,100%),1fr))}
 @media(max-width:650px){html[lang=en] header .row{flex:1}html[lang=en] header .row button{flex:auto;padding:5px;font-size:11px}}
+
+/* Decision shortcuts and historical replay */
+.decisionStrip{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;margin:18px 0;padding:16px 20px;background:#e5f4f1;border:1px solid #cce7e2;border-radius:13px;color:#104e4b}
+.decisionStrip b{font-size:16px}.decisionStrip p{margin:4px 0 0;color:#416962}.decisionStrip .secondary{background:transparent;border-color:#81bcb4;color:#005e55}
+.reviewCase .controls{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));align-items:end}
+.reviewCase .controls label{min-width:0}.reviewCase input{font-variant-numeric:tabular-nums}
+.reviewStats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin:18px 0 4px;background:#eef6f6;border-radius:10px;gap:6px;padding:14px}
+.reviewStats div{padding-left:10px;border-left:2px solid #66ada4}.reviewStats div:nth-child(3){border-color:#d39b44}
+.reviewStats b{display:block;font-size:21px;overflow-wrap:anywhere}.reviewCase tbody tr:last-child{background:#edf8f5;color:#085748;font-weight:600}
+.reviewCase .scroll{margin-bottom:12px}.reviewCase td:not(:first-child),.reviewCase th:not(:first-child){text-align:right}
+@media(max-width:1220px){.reviewCase .controls{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:700px){.decisionStrip{padding:14px}.decisionStrip .row{width:100%;gap:8px}.decisionStrip button{flex:1;padding:8px 4px;font-size:13px}.reviewCase .controls,.reviewStats{grid-template-columns:repeat(2,minmax(0,1fr))}.reviewStats{padding:10px;gap:12px}.reviewStats b{font-size:17px}}
