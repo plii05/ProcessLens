@@ -26,18 +26,44 @@ export default {
  async fetch(req,env){
   const url=new URL(req.url)
   if(req.method==='GET'&&url.pathname==='/')return new Response(page,{headers:{'Content-Type':'text/html;charset=utf-8','Cache-Control':'no-store','Referrer-Policy':'no-referrer','Content-Security-Policy':"default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"}})
-  if(url.pathname!=='/api/assist')return error('找不到该接口',404)
-  const access=typeof env.PROCESSLENS_ACCESS_TOKEN==='string'?env.PROCESSLENS_ACCESS_TOKEN.trim():''
-  const key=typeof env.OPENAI_API_KEY==='string'?env.OPENAI_API_KEY.trim():''
+  const login=url.pathname==='/api/login',logout=url.pathname==='/api/logout'
+  if(!login&&!logout&&url.pathname!=='/api/assist')return error('找不到该接口',404)
+  const local=url.origin.startsWith('http://127.0.0.1:')
+  const name=local?'pl_local':'__Host-pl_session'
+  function session(value,seconds){
+   const res=json({authenticated:!!value})
+   res.headers.set('Set-Cookie',name+'='+value+'; Path=/; HttpOnly; SameSite=Strict; Max-Age='+seconds+(local?'':'; Secure'))
+   return res
+  }
+  const password=env.PROCESSLENS_PASSWORD?.trim()||''
+  const key=env.OPENAI_API_KEY?.trim()||''
   const issue=env.PROCESSLENS_LOCAL_ONLY==='1'?'LOCAL_ONLY':
-    !key?'KEY_MISSING':!access?'ACCESS_MISSING':
-    !/^[a-zA-Z0-9_-]{32,128}$/.test(access)||access.startsWith('sk-')||access===key?'ACCESS_INVALID':null
+    !key?'KEY_MISSING':!password?'PASSWORD_MISSING':
+    [...password].length<12||password.length>128||/^sk-/i.test(password)||password===key?'PASSWORD_INVALID':
+    !env.LOGIN_LIMIT?.limit?'LIMIT_MISSING':null
   const model=env.PROCESSLENS_MODEL||'gpt-4.1-mini'
-  if(req.method==='GET')return json({configured:!issue,issue,model,version:'1.1.2'})
+  const ttl=604800,now=Math.floor(Date.now()/1000)
+  const bytes=s=>new TextEncoder().encode(s)
+  // Domain-separated signatures bind the session to this origin and both secrets.
+  const signingKey=()=>crypto.subtle.importKey('raw',bytes(key),{name:'HMAC',hash:'SHA-256'},false,['sign','verify'])
+  const payloadFor=id=>bytes(JSON.stringify(['pl-session-v1',url.origin,password,id]))
+  async function authorized(){
+   if(issue)return false
+   const value=(req.headers.get('cookie')||'').split(';').map(x=>x.trim()).find(x=>x.startsWith(name+'='))?.slice(name.length+1)
+   const parts=/^(\d{10})\.([a-f0-9-]{36})\.([A-Za-z0-9+/]{43}=)$/.exec(value)
+   if(!parts||+parts[1]<=now||+parts[1]>now+ttl)return false
+   return crypto.subtle.verify('HMAC',await signingKey(),Uint8Array.from(atob(parts[3]),c=>c.charCodeAt(0)),payloadFor(parts[1]+'.'+parts[2]))
+  }
+  if(req.method==='GET'&&!login&&!logout)return json({configured:!issue,issue,model,authenticated:await authorized(),version:'1.2.0'})
   if(req.method!=='POST'||req.headers.get('origin')!==url.origin||req.headers.get('content-type')!=='application/json'||req.headers.get('x-processlens')!=='1')return error('仅允许同站操作',403)
+  if(logout)return session('',0)
   if(issue)return error('在线配置未就绪，请刷新工作台检查设置。',503)
-  if(req.headers.get('authorization')!=='Bearer '+access)return error('访问码无效，请使用独立的工作台访问码。',401)
-  if(req.headers.get('x-processlens-check')==='access')return json({verified:true})
+  if(login){
+   try{
+    const limit=await env.LOGIN_LIMIT.limit({key:'login:'+ (req.headers.get('CF-Connecting-IP')||'local')})
+    if(!limit.success)return error('登录过于频繁，请一分钟后重试。',429)
+   }catch{return error('登录暂不可用，请稍后重试。',503)}
+  }else if(!await authorized())return error('请重新登录后再使用在线 AI。',401)
   if(!req.body||Number(req.headers.get('content-length'))>18000)return error('请求过大或为空',413)
   let input,task
   try{
@@ -50,7 +76,18 @@ export default {
      if(size>18000){await reader.cancel();return error('请求超过 18 KB',413)}
      raw+=decoder.decode(value,{stream:true})
     }
-    ;({input,task}=JSON.parse(raw+decoder.decode()))
+    const data=JSON.parse(raw+decoder.decode())
+    if(login){
+     const candidate=typeof data?.password==='string'?data.password.trim():''
+     const secret=await signingKey()
+     const check=s=>bytes('pl-login-v1:'+s)
+     const expected=await crypto.subtle.sign('HMAC',secret,check(password))
+     if(!await crypto.subtle.verify('HMAC',secret,expected,check(candidate)))return error('工作台密码不正确。',401)
+     const id=(now+ttl)+'.'+crypto.randomUUID()
+     const sig=await crypto.subtle.sign('HMAC',secret,payloadFor(id))
+     return session(id+'.'+btoa(String.fromCharCode(...new Uint8Array(sig))),ttl)
+    }
+    ;({input,task}=data)
     if(!Object.hasOwn(tasks,task)||!input||typeof input!=='object'||typeof input.text!=='string'||!input.text.trim()||input.text.length>3500)throw Error()
     if(task==='flow'&&(!Array.isArray(input.activities)||!input.activities.length||input.activities.length>60||input.activities.some(x=>typeof x!=='string')))throw Error()
   }catch{return error('输入内容不符合要求',400)}

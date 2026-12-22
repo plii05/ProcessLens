@@ -1,5 +1,5 @@
 # ProcessLens — Process Mining & Workflow Automation Platform
-企业流程挖掘与工作流自动化平台 · v1.1.2
+企业流程挖掘与工作流自动化平台 · v1.2.0
 
 双击 web/index.html 即可在浏览器离线运行，无需安装依赖。使用 Node.js 运行 `node tests/test.cjs` 可复现测试。
 

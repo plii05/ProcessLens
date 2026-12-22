@@ -1,7 +1,6 @@
 let english=false
 try{english=localStorage.getItem('pl-lang')==='en'}catch{}
 const extraUI={
-'工作台访问码（请勿填写 API Key）':'Workspace access code (never enter your API key)',
 '预览模型请求':'Preview model request','确认本次模型请求':'Review model request','发送并生成建议':'Send once and generate suggestions',
 '已配置':'Configured','点击预览可核对外发字段。确认后才调用模型。':'Review the payload first. The model runs only after confirmation.',
 '以下内容将发送至 OpenAI API，可能产生费用。请先去除敏感信息。每次点击只发起一次请求。':'The following data will go to OpenAI and may incur charges. Remove sensitive information before sending. One request per confirmation.',

@@ -110,55 +110,59 @@ function setupHint(){
  const tips={
   LOCAL_ONLY:['请关闭 PROCESSLENS_LOCAL_ONLY。','Disable PROCESSLENS_LOCAL_ONLY.'],
   KEY_MISSING:['请检查生产环境的 OPENAI_API_KEY 是否存在且非空。','Check that OPENAI_API_KEY is set in production.'],
-  ACCESS_MISSING:['未读取到 PROCESSLENS_ACCESS_TOKEN，请核对生产环境的完整变量名。','Check the exact name PROCESSLENS_ACCESS_TOKEN in production.'],
-  ACCESS_INVALID:['请使用独立的 32–128 位随机访问码，只含英文字母、数字、下划线或短横线，不能以 sk- 开头。','Use a separate 32–128 character access code with letters, digits, hyphens or underscores. Avoid the sk- prefix.']
+  PASSWORD_MISSING:['站点尚未设置 PROCESSLENS_PASSWORD，访客可直接本地预演。','Set PROCESSLENS_PASSWORD to enable online AI. Local preview is available.'],
+  PASSWORD_INVALID:['请设置独立的 12–128 位工作台密码，不能以 sk- 开头。','Set a separate 12–128 character password without an sk- prefix.'],
+  LIMIT_MISSING:['登录限流未就绪，请检查 LOGIN_LIMIT 绑定。','Check the LOGIN_LIMIT binding.']
  }
  const tip=tips[connection?.issue]
  return tip?'<p role="status">'+tip[english?1:0]+'</p>':''
 }
-async function verifyAccess(button){
- const field=$('#aiAccess'),message=$('#accessError'),access=field.value.trim()
- if(!/^[a-zA-Z0-9_-]{32,128}$/.test(access)||access.startsWith('sk-')){
-  message.textContent=english?'Enter the workspace code, never an API key.':'请填写独立的工作台访问码。'
-  return
- }
+function showLogin(){
+ popup(english?'Enable AI':'启用 AI','<p>'+(english?'Sign in for 7 days on this browser. Signing in makes no model request.':'此浏览器将保持登录 7 天。登录不会调用模型。')+'</p><label>'+(english?'Workspace password · Never enter an API key':'工作台密码 · 请勿输入 API Key')+'<input id="aiPassword" type="password" autocomplete="current-password" maxlength="128"></label><p id="loginError" role="alert"></p>'+btn(english?'Sign in':'登录','changeSession(true,this)','primary'))
+ const field=$('#aiPassword')
+ field.focus()
+ field.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing)$('#loginError + button').click()}
+ dlg.addEventListener('close',()=>{field.value=''},{once:true})
+}
+async function changeSession(login,button){
+ const field=login?$('#aiPassword'):null
+ const password=field?.value.trim()
+ const fail=msg=>{if(login)$('#loginError').textContent=msg;else toast(msg)}
+ if(login&&(!password||/^sk-/i.test(password)))return fail(english?'Enter your workspace password.':'请输入工作台密码，请勿输入 API Key。')
  button.disabled=true
- const timer=new AbortController(),stop=setTimeout(()=>timer.abort(),12000)
+ if(field)field.disabled=true
  try{
-  const response=await fetch('/api/assist',{method:'POST',redirect:'error',signal:timer.signal,
-   headers:{Authorization:'Bearer '+access,'Content-Type':'application/json','X-ProcessLens':'1','X-ProcessLens-Check':'access'}})
+  const response=await fetch(login?'/api/login':'/api/logout',{method:'POST',redirect:'error',signal:AbortSignal.timeout(12000),
+   headers:{'Content-Type':'application/json','X-ProcessLens':'1'},body:JSON.stringify({password})})
   const data=await response.json()
-  if(field.value.trim()===access)message.textContent=response.ok&&data.verified===true?
-   (english?'Access verified. No model call made.':'访问码验证通过，尚未调用模型。'):
-   (data.message||'未通过验证')
- }catch{message.textContent=english?'Could not verify access.':'暂时无法验证访问码。'}
- finally{clearTimeout(stop);button.disabled=false}
+  if(!response.ok||data.authenticated!==login)return fail(english?(response.status===429?'Try again in one minute.':response.status===401?'Incorrect password.':'Please retry.'):(data.message||'请重试'))
+  connection.authenticated=login
+  if(field){field.value='';if(field.isConnected)dlg.close()}
+  render()
+  toast(login?(english?'Signed in. Review before sending.':'已登录，确认预览后才会调用模型。'):(english?'Signed out':'已退出登录'))
+ }catch{fail(english?'Connection failed. Refresh to check sign-in status.':'连接异常，请刷新确认登录状态。')}
+ finally{button.disabled=false;if(field)field.disabled=false}
 }
 function requestAI(remote){
  if(!aiText.trim())return toast('请先输入内容或填入示例')
  let input=aiInput()
  if(!remote){reqNo++;aiPending=false;advice={model:'本地预演',result:localAI(input)};render();return}
  if(aiPending||!connection?.configured)return
- popup('确认本次模型请求','<p>以下内容将发送至 OpenAI API，可能产生费用。请先去除敏感信息。每次点击只发起一次请求。</p><pre>'+esc(JSON.stringify(input,null,2))+'</pre><label>工作台访问码（请勿填写 API Key）<input id="aiAccess" oninput="document.getElementById(&quot;accessError&quot;).textContent=&quot;&quot;" type="password" maxlength="128" autocomplete="off"></label><p id="accessError" role="alert"></p><div class="row">'+btn(english?'Check access only':'仅验证访问码','verifyAccess(this)','tiny')+btn('发送并生成建议','sendAI()','primary')+'</div>')
- dlg.addEventListener('close',()=>{const input=$('#aiAccess');if(input)input.value=''},{once:true})
+ if(!connection.authenticated)return showLogin()
+ popup('确认本次模型请求','<p>以下内容将发送至 OpenAI API，可能产生费用。请先去除敏感信息。每次点击只发起一次请求。</p><pre>'+esc(JSON.stringify(input,null,2))+'</pre>'+btn('发送并生成建议','sendAI()','primary'))
 }
 async function sendAI(){
- if(aiPending||!connection?.configured)return
- const field=$('#aiAccess'),access=field.value.trim()
- if(!/^[a-zA-Z0-9_-]{32,128}$/.test(access)||access.startsWith('sk-')){
-  $('#accessError').textContent=english?'Enter the separate workspace access code.':'请填写独立的工作台访问码。'
-  return
- }
- field.value=''
+ if(aiPending||!connection?.authenticated)return
  dlg.close()
  const n=++reqNo,input=aiInput()
  aiPending=true;advice=null;render()
  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),75000)
  try{
- const r=await fetch('/api/assist',{method:'POST',redirect:'error',signal:controller.signal,headers:{Authorization:'Bearer '+access,'Content-Type':'application/json','X-ProcessLens':'1'},body:JSON.stringify({task:modeAI,input})})
+ const r=await fetch('/api/assist',{method:'POST',redirect:'error',signal:controller.signal,headers:{'Content-Type':'application/json','X-ProcessLens':'1'},body:JSON.stringify({task:modeAI,input})})
  const text=await r.text()
  let body
  try{body=JSON.parse(text)}catch{}
+ if(r.status===401)connection.authenticated=false
  if(n===reqNo)advice=r.ok&&body?.result?body:{error:body?.message||'工作台响应格式异常 [HTTP '+r.status+']'}
  }catch{if(n===reqNo)advice={error:controller.signal.aborted?'浏览器等待超过 75 秒，未自动重试。 [CLIENT_TIMEOUT]':'浏览器未能连接工作台服务。 [CLIENT_NETWORK]'}}
  finally{clearTimeout(timer);if(n===reqNo){aiPending=false;render()}}
@@ -167,7 +171,7 @@ function copilot(){
  const enabled=connection?.configured
  return '<div class="aiTabs">'+Object.entries(labelsAI).map(([k,v])=>btn(v,"selectAI('"+k+"')",k===modeAI?'primary':'')).join('')+'</div><div class="pair aiPair"><section>'+
  head('输入需求',btn('填入示例','clearAdvice(aiSample());render()'))+'<textarea aria-label="输入需求" maxlength="3500" placeholder="'+esc(aiSample())+'" oninput="clearAdvice(this.value)">'+esc(aiText)+'</textarea>'+
- '<div class="row">'+btn('本地预演','requestAI(false)',enabled?'':'primary')+(enabled&&!aiPending?btn('预览模型请求','requestAI(true)','primary'):'')+'</div><div class="block">'+tag(enabled?connection.model+' · 已配置':'本地模式','blue')+setupHint()+'<p>'+(enabled?'点击预览可核对外发字段。确认后才调用模型。':'仅使用本机数据、文本分类和规则，不调用在线模型。')+'</p><p>本地模式仅识别预设表达，复杂指令请逐项核对。材料风险由本地关键词规则标记，需人工核对。</p></div></section><section id="aiResult">'+outputAI()+'</section></div>'+
+ '<div class="row">'+btn('本地预演','requestAI(false)',enabled?'':'primary')+(enabled&&!aiPending?(connection.authenticated?btn('预览模型请求','requestAI(true)','primary')+btn(english?'Sign out':'退出登录','changeSession(false,this)','tiny'):btn(english?'Enable AI':'启用 AI','showLogin()','primary')):'')+'</div><div class="block">'+tag(enabled?connection.model+' · 已配置':'本地模式','blue')+setupHint()+'<p>'+(enabled?'点击预览可核对外发字段。确认后才调用模型。':'仅使用本机数据、文本分类和规则，不调用在线模型。')+'</p><p>本地模式仅识别预设表达，复杂指令请逐项核对。材料风险由本地关键词规则标记，需人工核对。</p></div></section><section id="aiResult">'+outputAI()+'</section></div>'+
  '<section>'+head('业务场景',btn('进入模板库','showTemplates()'))+'<p>先选择业务模板，再试用本地编排、材料理解或异常分析。</p></section>'
 }
 function askTemplate(i){

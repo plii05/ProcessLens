@@ -1,17 +1,13 @@
 # ProcessLens · 可选模型服务 / Optional model service
 
-默认使用本地预演。静态网页和离线 HTML 不提供模型后端。使用同源服务时，工作台会查询配置状态。只有在预览输入、填写工作台访问码并确认后才会发送付费请求。
+访客可直接使用本地预演。在线 AI 需登录，预览并确认后才会产生模型请求。
 
-## 本机配置
+## 配置
 
-1. 使用 Node 24，在项目根目录创建仅自己可读的 `.env` 文件。不要将密钥粘贴到聊天、网页输入框、源码或 GitHub 仓库。
-2. 为 `OPENAI_API_KEY` 填写自己的 OpenAI 密钥。另用 `node -p "require('node:crypto').randomBytes(32).toString('hex')"` 生成随机访问码，填入 `PROCESSLENS_ACCESS_TOKEN`。访问码只用于工作台授权，必须和 API Key 不同。
-3. 运行 `npm run dev`，打开 http://127.0.0.1:3911 。进入「本地助手」，填入示例并点击「预览模型请求」。只有显示模型名且出现预览按钮时才表示两项配置已就绪，密钥有效性需实际请求验证。
-4. 核对预览中的每个字段，移除个人信息与商业机密。输入独立访问码并确认。模型建议需要手动应用。修改配置后重启服务。
-
-## Cloudflare Worker
-
-从仓库根目录使用 wrangler.toml 构建。部署到自己管理的 Worker 后，在对应环境的 Secrets 分别设置上述两项。不要把值写入 wrangler.toml 或构建日志。仅配置 GitHub Actions Secrets 不会自动传给运行中的 Worker。访问码持有人可产生费用，邀请他人体验时建议只共享离线版。公开开放在线服务前另加限流和预算控制。
+1. 在 Cloudflare Worker 的 Settings → Runtime variables and secrets → Production 添加两个 Secret，分别为 `OPENAI_API_KEY` 和 `PROCESSLENS_PASSWORD`。已有密钥可保留。工作台密码请使用独立的长密码（12–128 位，忽略首尾空格，不以 sk- 开头）。保存并部署。旧的 PROCESSLENS_ACCESS_TOKEN 不再生效。
+2. 使用仓库根目录 wrangler.toml 部署以创建 LOGIN_LIMIT 绑定。每个边缘节点按 IP 每分钟约允许 5 次登录尝试。此限制不控制模型费用。若本机开发，在私有 .env 中设置相同的两个变量，使用 Node 24 运行 npm run dev，打开 http://127.0.0.1:3911 。
+3. 进入「本地助手」→「启用 AI」，只输入工作台密码。登录不调用模型。选择「填入示例」→「预览模型请求」，核对并移除敏感信息后再选择「发送并生成建议」。模型建议需手动应用。
+4. 登录状态保留 7 天。退出登录会清除当前浏览器的 Cookie。要让所有已签发的会话失效，请更换工作台密码并部署。请勿把密码或 API Key 发给他人、提交到仓库或写入日志。
 
 ## 数据范围与限制
 
@@ -25,9 +21,9 @@
 
 ## English setup
 
-Use Node 24. Set **OPENAI_API_KEY** and a separate **PROCESSLENS_ACCESS_TOKEN** in a private local .env file, then run `npm run dev`. Generate the latter with the random code command above. It must contain 32–128 URL-safe letters, digits, underscores or hyphens. Enter only the workspace code in the confirmation dialog. Never enter an API key in the browser. Hosted deployments require the same two secrets on the Worker. The default model is gpt-4.1-mini, configurable via PROCESSLENS_MODEL. PROCESSLENS_LOCAL_ONLY=1 disables remote calls.
+Set OPENAI_API_KEY and PROCESSLENS_PASSWORD as production Worker secrets. Deploy with wrangler.toml for the LOGIN_LIMIT binding. Use a unique 12–128 character password without an sk- prefix. For local development use Node 24, a private .env file and npm run dev. The default model is gpt-4.1-mini, configurable via PROCESSLENS_MODEL.
 
-GET /api/assist reports configuration only. POST requires a same-origin JSON request with a workspace bearer token. Review and redact every preview. Usage can incur fees. No external model calls run during CI.
+POST /api/login accepts a password and sets a seven-day HttpOnly session cookie. POST /api/logout clears it from the browser. Rotate the password to invalidate all sessions. GET /api/assist reports configuration and session status. POST /api/assist requires a valid session. All POST routes require same-origin JSON and X-ProcessLens set to 1. Only confirmed model calls can incur fees.
 
 ### 排查失败
 
@@ -43,9 +39,3 @@ GET /api/assist reports configuration only. POST requires a same-origin JSON req
 | CLIENT_NETWORK / CLIENT_TIMEOUT | 浏览器网络异常或等待超时 |
 
 GET /api/assist 只检查配置及版本，不会验证密钥有效性或消耗模型额度。超时后原请求可能已经送达，请勿连续重发。
-
-### 验证访问码
-
-在请求预览中选择「仅验证访问码」。该操作只向当前工作台发送访问凭据，不上传业务输入，也不调用模型。通过后需另行确认才能生成建议。访问码与密钥须不同，访问码不能以 sk- 开头。服务端忽略首尾空白。
-
-GET /api/assist returns a setup category when disabled. KEY_MISSING and ACCESS_MISSING indicate missing or empty settings. ACCESS_INVALID indicates an invalid workspace code. LOCAL_ONLY means remote calls are disabled. The access-only check sends no model input and does not verify OpenAI credentials.

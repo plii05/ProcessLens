@@ -21,13 +21,16 @@ assert.equal(plainRules('自动付款',x.current,x.activities).clarify,true)
 const origin='https://example.invalid'
 const key='mock-only'
 const access='a'.repeat(40)
-const headers={authorization:'Bearer '+access,'origin':origin,'x-processlens':'1','content-type':'application/json'}
-const call=(task,input,env={OPENAI_API_KEY:key,PROCESSLENS_ACCESS_TOKEN:access},h=headers)=>service.fetch(new Request(origin+'/api/assist',{method:'POST',headers:h,body:JSON.stringify({task,input})}),env)
+const headers={'origin':origin,'x-processlens':'1','content-type':'application/json'}
+const login=await service.fetch(new Request(origin+'/api/login',{method:'POST',headers,body:JSON.stringify({password:access})}),{OPENAI_API_KEY:key,PROCESSLENS_PASSWORD:access,LOGIN_LIMIT:{limit:()=>({success:true})}})
+assert.equal(login.status,200)
+headers.cookie=login.headers.get('set-cookie').split(';')[0]
+const call=(task,input,env={OPENAI_API_KEY:key,PROCESSLENS_PASSWORD:access,LOGIN_LIMIT:{limit:()=>({success:true})}},h=headers)=>service.fetch(new Request(origin+'/api/assist',{method:'POST',headers:h,body:JSON.stringify({task,input})}),env)
 assert.equal((await call('flow',x,{})).status,503)
 assert.equal((await call('flow',x,{}, {...headers,origin:'https://other.invalid'})).status,403)
 assert.equal((await call('flow',{text:'x'.repeat(20000)})).status,413)
 assert.equal((await call('unknown',x)).status,400)
-const get=await service.fetch(new Request(origin+'/api/assist'),{OPENAI_API_KEY:key,PROCESSLENS_ACCESS_TOKEN:access})
+const get=await service.fetch(new Request(origin+'/api/assist'),{OPENAI_API_KEY:key,PROCESSLENS_PASSWORD:access,LOGIN_LIMIT:{limit:()=>({success:true})}})
 assert.ok(!(await get.text()).includes(key))
 let result,calls=0
 globalThis.fetch=async(url,init)=>{

@@ -5,39 +5,42 @@ execFileSync(process.execPath,['scripts/bundle.mjs'])
 const source=readFileSync('worker/index.js')
 const worker=(await import('data:text/javascript;base64,'+source.toString('base64'))).default
 const endpoint='https://example.invalid/api/assist'
-const env={OPENAI_API_KEY:'fake-test-key',PROCESSLENS_ACCESS_TOKEN:'z'.repeat(40)}
-const get=async e=>(await worker.fetch(new Request(endpoint),e)).json()
-assert.equal((await get(env)).configured,true)
-for(const e of [{},{OPENAI_API_KEY:'mock'},{...env,PROCESSLENS_LOCAL_ONLY:'1'},{...env,PROCESSLENS_ACCESS_TOKEN:'weak'}])
- assert.equal((await get(e)).configured,false)
-for(const authorization of ['', 'Bearer wrong']){
- const res=await worker.fetch(new Request(endpoint,{method:'POST',headers:{authorization,origin:new URL(endpoint).origin,'content-type':'application/json','x-processlens':'1'},body:'{}'}),env)
- assert.equal(res.status,401)
-}
-const html=await (await worker.fetch(new Request(new URL(endpoint).origin),env)).text()
-assert.ok(html.includes('detectAI()')&&html.includes('aiAccess'))
-for(const value of Object.values(env))assert.ok(!html.includes(value))
-console.log('PASS · bundled worker opt-in, access controls and secret isolation')
-const token=env.PROCESSLENS_ACCESS_TOKEN
+let attempts=0
+const password='Workspace.测试!123'
+const env={OPENAI_API_KEY:'fake-test-key',PROCESSLENS_PASSWORD:password,LOGIN_LIMIT:{limit:()=>({success:++attempts<=5})}}
+const origin=new URL(endpoint).origin
+const get=async(e=env,cookie='')=>(await worker.fetch(new Request(endpoint,{headers:{cookie}}),e)).json()
+const post=(path,body={},headers={})=>worker.fetch(new Request(origin+'/api/'+path,{method:'POST',
+ headers:{origin,'content-type':'application/json','x-processlens':'1',...headers},body:JSON.stringify(body)}),env)
+globalThis.fetch=async()=>assert.fail('unexpected upstream call')
 for(const [override,issue] of [
- [{OPENAI_API_KEY:' '},'KEY_MISSING'],[{PROCESSLENS_ACCESS_TOKEN:''},'ACCESS_MISSING'],
- [{PROCESSLENS_ACCESS_TOKEN:'x'.repeat(31)},'ACCESS_INVALID'],[{PROCESSLENS_ACCESS_TOKEN:'sk-'+token},'ACCESS_INVALID'],
- [{OPENAI_API_KEY:token},'ACCESS_INVALID'],[{PROCESSLENS_LOCAL_ONLY:'1'},'LOCAL_ONLY']
+ [{OPENAI_API_KEY:' '},'KEY_MISSING'],[{PROCESSLENS_PASSWORD:''},'PASSWORD_MISSING'],
+ [{PROCESSLENS_PASSWORD:'short'},'PASSWORD_INVALID'],[{PROCESSLENS_PASSWORD:'sk-'+password},'PASSWORD_INVALID'],
+ [{OPENAI_API_KEY:password},'PASSWORD_INVALID'],[{PROCESSLENS_LOCAL_ONLY:'1'},'LOCAL_ONLY'],[{LOGIN_LIMIT:null},'LIMIT_MISSING']
 ]){
  const data=await get({...env,...override})
  assert.equal(data.issue,issue)
  assert.equal(data.configured,false)
- assert.ok(!JSON.stringify(data).includes(token))
+ assert.ok(!JSON.stringify(data).includes(password))
 }
-let calls=0
-globalThis.fetch=async()=>{calls++;throw Error('unexpected upstream call')}
-for(const [code,status] of [[token,200],['x'.repeat(40),401]]){
- const response=await worker.fetch(new Request(endpoint,{method:'POST',headers:{
-  authorization:'Bearer '+code,origin:new URL(endpoint).origin,'content-type':'application/json',
-  'x-processlens':'1','x-processlens-check':'access'
- }}),{...env,PROCESSLENS_ACCESS_TOKEN:' '+token+'\n'})
- assert.equal(response.status,status)
- if(status===200)assert.deepEqual(await response.json(),{verified:true})
-}
-assert.equal(calls,0)
-console.log('PASS · setup categories and access-only verification without upstream requests')
+const html=await (await worker.fetch(new Request(origin),env)).text()
+assert.ok(html.includes('aiPassword')&&!html.includes(password)&&!html.includes(env.OPENAI_API_KEY))
+assert.equal((await post('assist',{},{authorization:'Bearer '+env.OPENAI_API_KEY})).status,401)
+assert.equal((await post('login',{password},{origin:'https://other.invalid'})).status,403)
+assert.equal((await post('login',{password:'wrong'})).status,401)
+const res=await post('login',{password})
+assert.equal(res.status,200)
+const header=res.headers.get('set-cookie')
+for(const item of ['__Host-','HttpOnly','Secure','SameSite=Strict','Max-Age=604800'])assert.ok(header.includes(item))
+const cookie=header.split(';')[0]
+assert.equal((await get(env,cookie)).authenticated,true)
+assert.equal((await get(env,cookie+'x')).authenticated,false)
+assert.equal((await get({...env,PROCESSLENS_PASSWORD:password+'2'},cookie)).authenticated,false)
+const now=Date.now
+Date.now=()=>now()+604801000
+assert.equal((await get(env,cookie)).authenticated,false)
+Date.now=now
+assert.match((await post('logout')).headers.get('set-cookie'),/Max-Age=0/)
+for(let i=0;i<3;i++)assert.equal((await post('login')).status,401)
+assert.equal((await post('login',{password})).status,429)
+console.log('PASS · password, same-origin login, session lifetime, rotation, logout and throttling')
