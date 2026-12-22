@@ -90,3 +90,23 @@ button{transition:background-color .13s,border-color .13s}button.link{font-size:
 .reviewCase .scroll{margin-bottom:12px}.reviewCase td:not(:first-child),.reviewCase th:not(:first-child){text-align:right}
 @media(max-width:1220px){.reviewCase .controls{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:700px){.decisionStrip{padding:14px}.decisionStrip .row{width:100%;gap:8px}.decisionStrip button{flex:1;padding:8px 4px;font-size:13px}.reviewCase .controls,.reviewStats{grid-template-columns:repeat(2,minmax(0,1fr))}.reviewStats{padding:10px;gap:12px}.reviewStats b{font-size:17px}}
+.shipGrid{display:grid;grid-template-columns:minmax(0, .93fr) minmax(0, 1.07fr);gap:18px;margin-top:16px;align-items:start}
+.shipGrid section{margin:0;min-width:0}
+.shipInputs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:18px 0}
+.shipInputs.plan{grid-template-columns:repeat(6,minmax(0,1fr))}
+.shipInputs label{display:grid;gap:6px;color:#475e71;font-size:13px;align-content:end}
+.shipInputs input,.shipInputs select{width:100%;min-width:0;height:40px;background:#f8fafb}
+.shipScore{display:flex;align-items:center;gap:24px;flex-wrap:wrap;background:#ebf6f4;border-radius:12px;padding:18px;margin:0 0 20px}
+.shipScore>div:last-child{flex:1;min-width:150px}.shipScore p{margin:5px 0 0}
+.shipScore b{font-size:27px;display:block;color:#075e55;line-height:1.3}
+.shipBars{display:grid;gap:11px;margin:20px 0;font-size:13px}
+.shipBars>div{display:grid;align-items:center;gap:10px;grid-template-columns:104px 1fr 56px}
+.shipBars i{position:relative;height:12px;background:#eff3f6;border-radius:2px}
+.shipBars i:after{position:absolute;content:"";left:var(--axis);height:20px;top:-4px;border-left:1px solid #8fa4ab}
+.shipBars b{height:100%;position:absolute;border-radius:2px}.shipBars strong{text-align:right;font-variant-numeric:tabular-nums}
+@media(max-width:1230px){.shipInputs.plan{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:1000px){.shipGrid{grid-template-columns:1fr}}
+@media(max-width:650px){.shipInputs.plan{grid-template-columns:repeat(2,minmax(0,1fr))}.shipBars>div{grid-template-columns:85px 1fr 50px;gap:6px}.shipScore{gap:12px}}
+.shipUpload{color:#006d60;font-weight:600;cursor:pointer;display:inline-block;position:relative;border:1px solid #aed9d1;border-radius:8px;padding:7px 12px}
+.shipUpload input{position:absolute;inset:0;width:100%;opacity:0;cursor:pointer}
+.shipUpload:focus-within{outline:2px solid #007969}
