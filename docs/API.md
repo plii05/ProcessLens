@@ -21,10 +21,25 @@
 | 材料理解 | 输入的材料文本 |
 | 异常分析 | 输入文本、参考路径、聚合耗时和偏差统计 |
 
-服务端限制请求体 18,000 字节、文本 3,500 字符、单次输出 900 tokens。上游超时 30 秒，不自动重试。单次上限不能代替总费用上限。设置 `PROCESSLENS_LOCAL_ONLY=1` 可停用模型。测试使用模拟响应。
+服务端限制请求体 18,000 字节、文本 3,500 字符、单次输出 900 tokens。上游超时 60 秒，浏览器等待 75 秒，不自动重试。单次上限不能代替总费用上限。设置 `PROCESSLENS_LOCAL_ONLY=1` 可停用模型。测试使用模拟响应。
 
 ## English setup
 
 Use Node 24. Set **OPENAI_API_KEY** and a separate **PROCESSLENS_ACCESS_TOKEN** in a private local .env file, then run `npm run dev`. Generate the latter with the random code command above. It must contain 32–128 URL-safe letters, digits, underscores or hyphens. Enter only the workspace code in the confirmation dialog. Never enter an API key in the browser. Hosted deployments require the same two secrets on the Worker. The default model is gpt-4.1-mini, configurable via PROCESSLENS_MODEL. PROCESSLENS_LOCAL_ONLY=1 disables remote calls.
 
 GET /api/assist reports configuration only. POST requires a same-origin JSON request with a workspace bearer token. Review and redact every preview. Usage can incur fees. No external model calls run during CI.
+
+### 排查失败
+
+出现错误时只需记录错误代号和诊断编号。服务端只记录编号、阶段、状态码、耗时和错误分类，不记录原始请求、凭据或模型内容。日志是否保存取决于 Worker 的日志设置。
+
+| 代号 | 含义 |
+|---|---|
+| CONNECT / READ / TIMEOUT | 服务端连接、读取中断或超时 |
+| UPSTREAM_401 / UPSTREAM_429 | 上游拒绝密钥或限流、额度不足 |
+| REDIRECT | 拒绝跟随重定向 |
+| RESPONSE_JSON / RESULT_JSON | 上游响应或模型输出无法解析 |
+| VALIDATION | 字段或证据不符合要求 |
+| CLIENT_NETWORK / CLIENT_TIMEOUT | 浏览器网络异常或等待超时 |
+
+GET /api/assist 只检查配置及版本，不会验证密钥有效性或消耗模型额度。超时后原请求可能已经送达，请勿连续重发。

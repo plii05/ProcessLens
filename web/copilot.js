@@ -124,12 +124,15 @@ async function sendAI(){
  dlg.close()
  const n=++reqNo,input=aiInput()
  aiPending=true;advice=null;render()
+ const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),75000)
  try{
- const r=await fetch('/api/assist',{method:'POST',redirect:'error',signal:AbortSignal.timeout(35000),headers:{Authorization:'Bearer '+access,'Content-Type':'application/json','X-ProcessLens':'1'},body:JSON.stringify({task:modeAI,input})})
- const body=await r.json()
- if(n===reqNo)advice=r.ok?body:{error:body.message}
- }catch{if(n===reqNo)advice={error:'连接失败，请检查网络或使用本地预演。'}}
- finally{if(n===reqNo){aiPending=false;render()}}
+ const r=await fetch('/api/assist',{method:'POST',redirect:'error',signal:controller.signal,headers:{Authorization:'Bearer '+access,'Content-Type':'application/json','X-ProcessLens':'1'},body:JSON.stringify({task:modeAI,input})})
+ const text=await r.text()
+ let body
+ try{body=JSON.parse(text)}catch{}
+ if(n===reqNo)advice=r.ok&&body?.result?body:{error:body?.message||'工作台响应格式异常 [HTTP '+r.status+']'}
+ }catch{if(n===reqNo)advice={error:controller.signal.aborted?'浏览器等待超过 75 秒，未自动重试。 [CLIENT_TIMEOUT]':'浏览器未能连接工作台服务。 [CLIENT_NETWORK]'}}
+ finally{clearTimeout(timer);if(n===reqNo){aiPending=false;render()}}
 }
 function copilot(){
  const enabled=connection?.configured

@@ -33,6 +33,7 @@ let result,calls=0
 globalThis.fetch=async(url,init)=>{
  calls++
  assert.equal(url,'https://api.openai.com/v1/responses')
+ assert.equal(init.redirect,"manual")
  const request=JSON.parse(init.body)
  assert.equal(request.store,false)
  assert.equal(request.text.format.strict,true)
@@ -59,3 +60,43 @@ assert.equal(err.status,502)
 assert.ok(!(await err.text()).includes('upstream'))
 assert.equal(calls,7)
 console.log('PASS · templates, local parser, mocked Responses API, schema, evidence & errors')
+
+const warnings=[],warn=console.warn,originalTimer=globalThis.setTimeout
+console.warn=event=>warnings.push(JSON.parse(event))
+const sentinel='private-do-not-log'
+const output=text=>Response.json({status:'completed',output:[{content:[{type:'output_text',text}]}]})
+const cases=[
+ ['CONNECT',502,()=>{throw new TypeError(sentinel)}],
+ ['REDIRECT',502,()=>new Response(null,{status:302,headers:{location:'https://example.invalid'}})],
+ ['UPSTREAM_401',502,()=>new Response(sentinel,{status:401})],
+ ['READ',502,()=>({ok:true,status:200,text:async()=>{throw Error(sentinel)}})],
+ ['RESPONSE_JSON',502,()=>new Response(sentinel)],
+ ['RESPONSE_SHAPE',422,()=>Response.json({status:'completed'})],
+ ['INCOMPLETE',422,()=>Response.json({status:'incomplete'})],
+ ['EMPTY_OUTPUT',422,()=>output('')],
+ ['REFUSAL',422,()=>Response.json({status:'completed',output:[{content:[{type:'refusal'}]}]})],
+ ['RESULT_JSON',422,()=>output(sentinel)],
+ ['VALIDATION',422,()=>output('{}')],
+ ['TIMEOUT',504,(_,init)=>new Promise((resolve,reject)=>init.signal.addEventListener('abort',()=>reject(Error(sentinel))))]
+]
+try{
+ for(const [code,status,respond] of cases){
+  let count=0
+  globalThis.fetch=async(url,init)=>{
+   count++
+   if(init.redirect!=='manual')throw Error('Incompatible Workers redirect mode')
+   return respond(url,init)
+  }
+  if(code==='TIMEOUT')globalThis.setTimeout=(fn,ms,...args)=>originalTimer(fn,ms===60000?1:ms,...args)
+  const response=await call('flow',{...x,text:sentinel})
+  const body=await response.json(),log=warnings.at(-1)
+  assert.equal(count,1)
+  assert.equal(response.status,status)
+  assert.equal(body.code,code)
+  assert.equal(log.id,body.id)
+  assert.equal(log.code,code)
+  for(const secret of [sentinel,key,access])assert.ok(!JSON.stringify([body,log]).includes(secret))
+ }
+ assert.equal(warnings.length,cases.length)
+}finally{console.warn=warn;globalThis.setTimeout=originalTimer}
+console.log('PASS · 12 model failure paths, manual redirects, no retries and redacted logs')
