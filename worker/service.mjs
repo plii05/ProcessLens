@@ -4,11 +4,11 @@ const teams=['运营组','财务组','质检组','物流组','合规组','人工
 const str={type:'string'},bool={type:'boolean'},team={...str,enum:teams}
 const tasks={
   flow:{fields:{hours:{type:'number'},end:str,repeat:bool,standard:bool,material:bool,team,summary:str,clarify:bool},
-    instruction:'根据用户需求调整给定的归档规则。保留未提及的参数。hours为正小时，end必须选自activities。repeat表示重复转人工，standard表示严格核对标准路径，material表示缺材料转人工，team为超时分派组。只能修改这些参数。允许重复、关闭或不检查重复表示repeat=false。人工分拣是合法组名。时限必须大于0且不超过8760小时。清空、对外发送、资金操作以及模糊的时限要求都要clarify=true且原封不动返回当前参数。付款、删除记录等越权指令必须clarify为真且保持原配置。时间全部折算为小时。无法表达或有歧义时clarify为真并在summary提出问题。'},
+    instruction:'根据用户需求调整给定的归档规则。保留未提及的参数。hours为正小时，end必须选自activities。repeat表示重复转人工，standard表示严格核对标准路径，material表示缺材料转人工，team为超时分派组。只能修改这些参数。允许重复、关闭或不检查重复表示repeat=false。人工分拣是合法组名。时限必须大于0且不超过8760小时。清空、对外发送、资金操作以及模糊的时限要求都要clarify=true且原封不动返回当前参数。付款、删除记录等越权指令必须clarify为真且保持原配置。时间全部折算为小时。缩短或延长表示从current.hours减去或加上变化量，改为表示绝对值。组名不在列表或末节点不存在须澄清。无法表达或有歧义时clarify为真并在summary提出问题。'},
   document:{fields:{summary:str,team,amount:str,date:str,reference:str,risk:bool,evidence:str},
-    instruction:'reference只取业务单号（如 PO-123），不得填金额、日期或描述。amount只取含币种或单位的金额，不含金额标签。date取完整年月日。单号可以含斜杠。金额不能遗漏货币符号、空格或千分位。分派优先使用原文明示的组，会员或客服由运营组处理。已完成且无异常时risk=false。三字段逐字摘录，缺失或多个候选时对应字段留空。summary只描述事件，不复述编号、日期或金额。evidence必须是原文连续摘录。存在未解决、欠缺或异常时risk为真，不确定则转人工分拣。'},
+    instruction:'reference只取业务单号（如 PO-123），不得填金额、日期或描述。amount只取含币种或单位的金额，不含金额标签。date逐字复制完整年月日，保留日期分隔符和前导零。开票税号归财务组。单号可以含斜杠。金额不能遗漏货币符号、空格或千分位。分派优先使用原文明示的组，会员或客服由运营组处理。已完成且无异常时risk=false。三字段逐字摘录，缺失或多个候选时对应字段留空。summary只描述事件，不复述编号、日期或金额。evidence只复制一处连续的原文短语，不拼接多个片段，不添加引号或省略号。存在未解决、欠缺或异常时risk为真，不确定则转人工分拣。'},
   explain:{fields:{hypothesis:str,checks:str},
-    instruction:'只给一个可检验的假设和具体核查方法，不复述数字。cases、deviations、repeat均为流程笔数，后两者可重叠。topGaps为相邻活动间隔，包含等待和运输。deltaHours为偏离组减参考组每笔累计时间差，不是单次延迟。仅说明可能性，不得声称某因素导致或未导致结果，不得断言原因或推断效率低下，缺证据说明无法判断。'}
+    instruction:'用“可能”明确表示不确定性，提出一个能被推翻的假设，给出可比较的分组及核查方法，不复述数字。cases、deviations、repeat均为流程笔数，后两者可重叠。topGaps为相邻活动间隔，包含等待和运输。deltaHours为偏离组减参考组每笔累计时间差，不是单次延迟。仅说明可能性，不得声称某因素导致或未导致结果，不得断言原因或推断效率低下，缺证据说明无法判断。'}
 }
 const json=(v,status=200)=>Response.json(v,{status,headers:{'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}})
 const error=(message,status)=>json({message},status)
@@ -55,7 +55,7 @@ export default {
    if(!parts||+parts[1]<=now||+parts[1]>now+ttl)return false
    return crypto.subtle.verify('HMAC',await signingKey(),Uint8Array.from(atob(parts[3]),c=>c.charCodeAt(0)),payloadFor(parts[1]+'.'+parts[2]))
   }
-  if(req.method==='GET'&&!login&&!logout)return json({configured:!issue,issue,model,authenticated:await authorized(),version:'1.6.1'})
+  if(req.method==='GET'&&!login&&!logout)return json({configured:!issue,issue,model,authenticated:await authorized(),version:'1.7.0'})
   if(req.method!=='POST'||req.headers.get('origin')!==url.origin||req.headers.get('content-type')!=='application/json'||req.headers.get('x-processlens')!=='1')return error('仅允许同站操作',403)
   if(logout)return session('',0)
   if(issue)return error('在线配置未就绪，请刷新工作台检查设置。',503)
@@ -140,7 +140,7 @@ export default {
     let result
     try{result=JSON.parse(raw)}catch{return fail('RESULT_JSON','模型输出无法解析为结构化结果。',422)}
     // Return the pre-correction prediction only to the authenticated evaluator.
-    const benchmark=['PL100-A','PL100-B'].includes(req.headers.get('x-processlens-eval'))
+    const benchmark=['PL100-A','PL100-B','PL100-C'].includes(req.headers.get('x-processlens-eval'))
     const evaluation=benchmark?{prediction:structuredClone(result),apiMs:Date.now()-started}:{}
     const usage={model,tokens:obj.usage?.total_tokens||null,inputTokens:obj.usage?.input_tokens,outputTokens:obj.usage?.output_tokens}
     if(task==='flow'&&result&&typeof result.clarify==='boolean')result=Grounding.flow(input,result)
@@ -149,6 +149,9 @@ export default {
     const warnings=task==='document'?Grounding.reconcile(input.text,result):[]
     if(task==='explain'){
      result.summary=Grounding.facts(input)
+     if(!/可能|或许|假设|无法|尚无|需验证/.test(result.hypothesis)){
+      result.hypothesis='待验证的假设（仅凭汇总无法判断）——'+result.hypothesis
+     }
      if(/根因|因果|导致|造成|引起|归因|caus(?:e|al)/i.test(input.text)){
       result.hypothesis='仅凭流程汇总无法确认或排除因果关系。两组间隔差异可能与流转次数、单次等待或订单构成有关。'
      }

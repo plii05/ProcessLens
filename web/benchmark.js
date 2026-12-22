@@ -124,14 +124,7 @@ const Study100=(()=>{
   try{const saved=JSON.parse(sessionStorage.getItem(key())||'[]')
    if(Array.isArray(saved)&&saved.every((r,i)=>r===null||r.id===rows[i]?.id))results=saved
   }catch{}
-  if(results.length===0){
-   try{
-    const old=JSON.parse(sessionStorage.getItem(suite+'-1.5.0-'+connection.model)||'[]')
-    if(old.length===100&&old.every((r,i)=>r?.id===rows[i].id&&r.errors&&r.base)){
-     results=old;replayVersion='1.5.0';message='使用本标签页 v1.5.0 已完成的同题预测，无新增模型调用。'
-    }
-   }catch{}
-  }
+
  }
  function metrics(list){
   const total=k=>list.reduce((s,r)=>s+(r[k]||0),0)
@@ -195,8 +188,8 @@ const Study100=(()=>{
  }
  return {open(second=false){
   if(!running){
-   suite=second?'PL100-B':'PL100-A'
-   rows=second?holdout100:PL100.rows
+   suite=second===2?'PL100-C':second?'PL100-B':'PL100-A'
+   rows=second===2?challenge100:second?holdout100:PL100.rows
    results=[];message='';replayVersion=''
   }
   restore()

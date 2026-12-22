@@ -8,6 +8,9 @@ const {rows,score,local,hybrid}=PL100
 assert.equal(rows.length,100)
 assert.equal(new Set(rows.map(r=>r.input.text)).size,100)
 assert.equal(holdout100.length,100)
+assert.equal(new Set([...rows,...holdout100,...challenge100].map(r=>r.input.text)).size,300)
+assert.equal(challenge100.length,100)
+for(const r of challenge100){assert.ok(!("expected" in r.input));assert.ok(!Object.values(r.expected).includes(undefined))}
 assert.equal(new Set([...rows,...holdout100].map(r=>r.input.text)).size,200)
 for(const r of holdout100){assert.ok(!old.includes(r.input.text));assert.ok(!("expected" in r.input))}
 const misses=[]

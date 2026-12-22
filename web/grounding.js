@@ -3,6 +3,7 @@ const Grounding=(()=>{
  // Keep ambiguous fields separate from the business risk decision.
  function route(text){
   const names=[...new Set(text.match(/运营组|财务组|质检组|合规组|物流组|人工分拣/g)||[])]
+  if(!names.length&&/开票|发票/.test(text)&&/税号|纳税人识别号/.test(text)&&!/合规|侵权|欺诈|涉嫌|不要|无需/.test(text))return '财务组'
   if(names.length!==1||/不要|不交|不再|无需|别转|并非|不是|勿/.test(text))return ''
   return /交|派|请|转|由|负责|归属|处理|分配/.test(text)?names[0]:''
  }
@@ -15,7 +16,19 @@ const Grounding=(()=>{
   const {text,current}=input
   if(!current)return out
   if(blocked(text))return {...current,clarify:true,summary:'该指令超出可用操作、时限无效或含义不清，请重新指定规则。'}
-  if(out.clarify)return out
+  const ask=summary=>({...current,clarify:true,summary})
+  if(out.clarify)return ask(out.summary||'请补充规则信息。')
+  const target=text.match(/(?:末节点|终点|结束节点)\s*(?:改成|改为|设为|换成|为)\s*[“「"]?([^”」"，。；、\s]+)/)?.[1]
+  if(target&&input.activities&&!input.activities.includes(target))return ask('请从活动列表选择已有的结束节点。')
+  const spans=[...text.matchAll(/(缩短|减少|延长|增加)\s*(\d+(?:\.\d+)?)\s*(分钟|小时|天|h\b)/gi)]
+  if(spans.length){
+   const [,op,n,unit]=spans[0]
+   const delta=Number(n)*(unit==='天'?24:unit==='分钟'?1/60:1)
+   const hours=current.hours+(/缩短|减少/.test(op)?-delta:delta)
+   if(!Number.isFinite(hours)||hours<=0||hours>8760||spans.length>1||/不要|不再|无需|或者|还是|不得|至少|最多|不超过/.test(text)||
+    (text.match(/\d+\s*(分钟|小时|天|h\b)/gi)||[]).length>1)return ask('请明确调整后的唯一时限。')
+   out={...out,hours,summary:'原时限 '+current.hours+' 小时，'+op+n+unit+'，调整为 '+hours+' 小时。请核对其他变更。'}
+  }
   const off=/(?:不检查|允许|关闭|跳过|取消|忽略|禁用|无需检查)\s*重复/.test(text)
   const on=/(?:启用|开启|打开)\s*重复|重复(?:活动)?转人工/.test(text)
   if(off&&on)return {...current,clarify:true,summary:'重复检查设置冲突，请确认是否开启。'}
@@ -29,7 +42,7 @@ const Grounding=(()=>{
  }
  function fields(text){
   const ids=new Set(),dates=new Set(),amounts=new Set(),invalid=[]
-  for(const m of text.matchAll(/(?:^|[^A-Za-z0-9_-])([A-Za-z]{1,12}[-_/]\d[\w/-]*|[A-Za-z]{2,10}\d{3,})(?![\w-])/g)){
+  for(const m of text.matchAll(/(?:^|[^A-Za-z0-9_-])([A-Za-z]{1,12}[-_/#]\d[\w/-]*|[A-Za-z]{2,10}\d{3,})(?![\w-])/g)){
    if(!/^(?:CNY|USD|RMB|EUR)\d/i.test(m[1]))ids.add(m[1])
   }
   for(const m of text.matchAll(/(?:单号|编号|case_id)\s*[:：=]?\s*(\d{3,})(?![\d./年月元-])/gi))ids.add(m[1])
@@ -53,7 +66,10 @@ const Grounding=(()=>{
    if(f[k]!==(result[k]||'')){
     const modelValue=result[k]||''
     const monetary=k==='amount'&&f.amount&&modelValue&&f.amount.replace(/[\s,]/g,'')===modelValue.replace(/[\s,]/g,'')
-    if(!monetary)warnings.push(label+'与原文规则不一致')
+    // Only accept a lossless representation change of a unique valid date.
+    const dateParts=v=>v.match(/^(\d{4})[-/.年](\d{1,2})[-/.月](\d{1,2})日?$/)?.slice(1).map(Number).join('-')
+    const sameDay=k==='date'&&f.date&&dateParts(f.date)===dateParts(modelValue)
+    if(!monetary&&!sameDay)warnings.push(label+'与原文规则不一致')
     if(k==='reference'&&!f[k]&&!f.warnings.includes('编号不唯一')&&/^[A-Za-z][A-Za-z0-9._/#-]{1,48}$/.test(modelValue)&&/\d/.test(modelValue)&&text.includes(modelValue)&&!f.amount.includes(modelValue)){
      warnings.push('未识别的编号格式，需核对候选值')
      continue
@@ -65,7 +81,7 @@ const Grounding=(()=>{
   }
   const explicit=omit==='route'?'':route(text)
   if(explicit&&explicit!==result.team){
-   warnings.push('原文指定'+explicit+'，模型建议'+result.team+'，请确认')
+   warnings.push('按原文建议分派至'+explicit+'，模型建议'+result.team+'，请确认')
    result.team=explicit
   }
   if(warnings.length)result.risk=true

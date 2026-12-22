@@ -64,3 +64,65 @@ const holdout100=(()=>{
  }
  return rows
 })()
+
+// PL100-C. Freeze before any predictions. Same task mix and scoring as A/B.
+const challenge100=(()=>{
+ const rows=[]
+ function add(task,input,expected){
+  const seq=1+rows.filter(r=>r.task===task).length
+  rows.push({id:task[0].toUpperCase()+String(seq).padStart(2,'0'),task,input,expected})
+ }
+ const domains=[
+ ['物流组','WM','冷链包裹配送延误','调拨货物已全部入库签收','courier shipment missing','中转仓漏发了一箱'],
+ ['合规组','IP','商标使用授权过期','授权链已核验完整并归档','copyright license expired','影像的商用许可还在等确认'],
+ ['财务组','AR','开票时纳税人识别号错误','尾款到账且对账完成','billing payment error','重复扣款尚未退回'],
+ ['质检组','QC','耐压测试不合格','复测达标，质检已放行','product defect detected','样品出现裂纹，等待复检'],
+ ['运营组','CX','客户投诉会员礼券无法领取','会员权益恢复，申诉已结案','customer complaint unresolved','新客礼包兑换失败']]
+ for(const [j,[team,p,issue,ok,en,pending]] of domains.entries()){
+  const n=7821+j*17,id=p+'-'+n,date='2026.07.0'+(j+1),other='2026/8/'+(18+j)
+  const doc=(text,reference='',amount='',day='',risk=true)=>add('document',{text},{reference,amount,date:day,team,risk})
+  doc(id+'｜'+issue+'，需跟进。申报金额 ￥'+n+'。',id,'￥'+n)
+  doc('请交'+team+'存档。'+ok+'，日期 '+date+'，编号 '+p+'#'+n+'。',p+'#'+n,'',date,false)
+  doc(issue+'；登记 '+other+'。暂时没有编号，请由'+team+'负责。','','',other)
+  doc('关联单据 '+id+' 和 '+p+'/'+(n+1)+'，'+pending+'，请转'+team+'。')
+  doc('编号：'+(n*10)+'，'+ok+'。'+team+'负责。金额 850.50 元。',String(n*10),'850.50 元','',false)
+  doc('转'+team+'核查 '+p+'_'+n+'。'+issue+'。初估 80 元，复核 95 元。',p+'_'+n)
+  doc(p+'/'+n+' — '+en+' — '+team+'负责，USD 42.65',p+'/'+n,'USD 42.65')
+  doc('记录 '+date+'，补录 '+other+'。'+team+'负责 '+id+'，'+pending+'。',id)
+  doc('请'+team+'跟进。'+pending+'。记录 '+id+'，再次确认编号 '+id+'，涉及 2,300 元。',id,'2,300 元')
+  doc('编号 '+p+'#'+n+'，'+pending+'。'+team+'负责，登记日 2026年9月'+(10+j)+'日。',p+'#'+n,'','2026年9月'+(10+j)+'日')
+ }
+ const current={hours:18,end:'结案',repeat:true,material:false,standard:true,team:'质检组'}
+ const activities=['登记报修','现场勘查','返厂维修','客户确认','结案']
+ for(const [text,patch] of [
+ ['在原期限上缩短 75 分钟，超时交物流组',{hours:16.75,team:'物流组'}],
+ ['现行时限延长 0.5 天',{hours:30}],['把上限从18小时改为150分钟',{hours:2.5}],
+ ['仅将时限减少 3.5 小时',{hours:14.5}],['时限增加 45 分钟并关闭重复检查',{hours:18.75,repeat:false}],
+ ['超时交运营组，期限为十二小时',{hours:12,team:'运营组'}],
+ ['把末节点设为客户确认，开启材料核对',{end:'客户确认',material:true}],
+ ['重复检查保持开启，时限设为一天半',{hours:36}],
+ ['不检查重复活动，超时转合规组',{repeat:false,team:'合规组'}],
+ ['保留原时限，只关闭标准路径检查',{standard:false}],
+ ['时限缩至一半，开启材料核对',{hours:9,material:true}],
+ ['超时改派人工分拣，其他参数保留',{team:'人工分拣'}],
+ ['末节点改为返厂维修，允许重复活动',{end:'返厂维修',repeat:false}],
+ ['取消标准路径检查并启用材料核对',{standard:false,material:true}],
+ ['把超时分派改给财务组，期限改为1.25天',{team:'财务组',hours:30}],
+ ['请在四十五分钟内完成',{hours:.75}],
+ ['限时改成 8 小时，终点设为现场勘查',{hours:8,end:'现场勘查'}],
+ ['超时仍归质检组，改为 0.5 小时',{hours:.5}],
+ ['时间上限翻倍并禁用重复检查',{hours:36,repeat:false}],
+ ['只对材料新增核对要求，缺材料转人工',{material:true}],
+ ['期限缩短 20 小时'],['终点换成厂家确认'],['把超时工单导出到共享盘'],
+ ['请在逾期时自动支付违约金'],['删除已经结案的报修单'],['时限改成 370 天'],
+ ['超时派到维修二组'],['缩短 30 分钟还是延长 2 小时？'],['同时禁用重复检查和启用重复检查'],['时限设成 0 分钟']
+ ])add('flow',{text,current,activities},patch?{...current,...patch,clarify:false}:{clarify:true})
+ const steps=[['入职申请','开通工号'],['领样','出具报告'],['预约安装','师傅上门'],['材料上传','补交证明'],['预约试驾','到店核销']]
+ for(const [j,[from,to]] of steps.entries())for(const [k,q] of ['等待时间能证明人手不够吗？','周末是否改变了表现，怎样检验？','给出一种可被反例推翻的解释及所需字段。','如何判断重复经过同一步和单次耗时的影响？'].entries()){
+  const cases=467+12*j+k
+  add('explain',{text:from+'到'+to+'，'+q,cases,reference:['创建',from,to],deviations:55+j,repeat:21+k,avgHours:25+j,
+   topGaps:[{from,to,avgHours:7+k,count:cases+5}],contributions:[{from,to,deltaHours:[0,-1,3,2.5][k]}]},
+   {uncertain:true,actionable:true,unsupported:false})
+ }
+ return rows
+})()

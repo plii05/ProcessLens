@@ -38,3 +38,17 @@ for(const text of ['清空历史审批记录','超时自动付款','时限 0 小
 }
 assert.equal(guard.flow({text:'不检查重复活动，超时转人工分拣',current:{}},{repeat:true,team:'物流组',clarify:false}).repeat,false)
 assert.equal(guard.flow({text:'不检查重复活动，超时转人工分拣',current:{}},{repeat:true,team:'物流组',clarify:false}).team,'人工分拣')
+const draft={hours:36,end:'签收',team:'运营组',repeat:true,material:true,standard:false}
+const adjust=text=>guard.flow({text,current:draft,activities:['签收']},{...draft,hours:1,clarify:false})
+assert.equal(adjust('时限缩短 90 分钟').hours,34.5)
+assert.equal(adjust('延长 1.5 天').hours,72)
+for(const text of ['不要缩短 2 小时','减少 36 小时','增加2小时还是增加3小时','终点设为发货'])assert.ok(adjust(text).clarify)
+assert.equal(guard.route('开票税号填错'),'财务组')
+assert.equal(guard.route('开票税号涉及欺诈，请转合规组'),'合规组')
+assert.equal(fields('FA#122、FA#123').reference,'')
+for(const [date,risk] of [['2026-03-08',false],['2026-03-09',true],['',true]]){
+ const doc={reference:'FA#120',amount:'',team:'财务组',date,risk:false}
+ reconcile('FA#120 于 2026/3/8 归档',doc)
+ assert.equal(doc.date,'2026/3/8')
+ assert.equal(doc.risk,risk)
+}

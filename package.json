@@ -1,6 +1,6 @@
 {
   "name": "processlens",
-  "version": "1.6.1",
+  "version": "1.7.0",
   "private": true,
   "scripts": {
     "build": "bash scripts/build.sh",
