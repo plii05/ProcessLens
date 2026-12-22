@@ -32,9 +32,9 @@ function aiInput(){
  topGaps:d.es.slice(0,6).map(e=>({from:e.from,to:e.to,avgHours:+num(e.avg),count:e.h.length})),
  contributions:Lab.drivers(d,a.risk).slice(0,5).map(x=>({from:x.from,to:x.to,deltaHours:+num(x.diff)}))}
 }
-function localAI(x){
- if(modeAI==='flow')return plainRules(x.text,x.current,x.activities)
- if(modeAI==='document'){
+function localAI(x,mode=modeAI){
+ if(mode==='flow')return plainRules(x.text,x.current,x.activities)
+ if(mode==='document'){
   let o=Lab.classify(x.text,training),flag=riskSignal(x.text)
   const f=Grounding.fields(x.text)
   return {...f,summary:'本地提取 · 请核对编号和金额。',team:o.team,risk:!!flag||!!f.warnings.length||!f.reference,evidence:flag||short(x.text,95)}
@@ -183,6 +183,7 @@ function copilot(){
  return '<div class="aiTabs">'+Object.entries(labelsAI).map(([k,v])=>btn(v,"selectAI('"+k+"')",k===modeAI?'primary':'')).join('')+'</div><div class="pair aiPair"><section>'+
  head('输入需求',btn('填入示例','clearAdvice(aiSample());render()'))+'<textarea aria-label="输入需求" maxlength="3500" placeholder="'+esc(aiSample())+'" oninput="clearAdvice(this.value)">'+esc(aiText)+'</textarea>'+
  '<div class="row">'+btn('本地预演','requestAI(false)',enabled?'':'primary')+(enabled&&!aiPending?(connection.authenticated?btn('预览模型请求','requestAI(true)','primary')+btn(english?'Sign out':'退出登录','changeSession(false,this)','tiny'):btn(english?'Enable AI':'启用 AI','showLogin()','primary')):'')+'</div><div class="block">'+tag(enabled?connection.model+' · 已配置':'本地模式','blue')+setupHint()+'<p>'+(enabled?'点击预览可核对外发字段。确认后才调用模型。':'仅使用本机数据、文本分类和规则，不调用在线模型。')+'</p><p>本地模式仅识别预设表达，复杂指令请逐项核对。材料风险由本地关键词规则标记，需人工核对。</p></div></section><section id="aiResult">'+outputAI()+'</section></div>'+
+ (connection?.authenticated&&connection.model==='gpt-4.1-mini'?'<section>'+head(english?'Assistant evaluation':'助手评测',btn(english?'Review 100 cases':'查看 100 条评测','openStudy100()'))+'<p>'+(english?'Synthetic cases only. No workspace logs will be sent.':'仅使用固定模拟样本，不发送当前工作区日志。')+'</p></section>':'')+
  '<section>'+head('业务场景',btn('进入模板库','showTemplates()'))+'<p>先选择业务模板，再试用本地编排、材料理解或异常分析。</p></section>'
 }
 function askTemplate(i){

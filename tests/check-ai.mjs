@@ -54,6 +54,9 @@ result={team:'物流组',reference:'AB-2',date:'',amount:'8 元',risk:true,evide
 const doc={text:'AB-2 物流延迟 8 元'}
 assert.equal((await call('document',doc)).status,200)
 result={...result,amount:'80 元'}
+const pair=await (await call('document',doc,undefined,{...headers,'x-processlens-eval':'PL100-A'})).json()
+assert.equal(pair.prediction.amount,'80 元')
+assert.equal(pair.result.amount,'8 元')
 const guarded=await (await call('document',doc)).json()
 assert.equal(guarded.result.amount,'8 元')
 assert.ok(guarded.warnings.length)
@@ -70,7 +73,7 @@ result=null
 const err=await call('flow',x)
 assert.equal(err.status,502)
 assert.ok(!(await err.text()).includes('upstream'))
-assert.equal(calls,8)
+assert.equal(calls,9)
 console.log('PASS · templates, local parser, mocked Responses API, schema, evidence & errors')
 
 const warnings=[],warn=console.warn,originalTimer=globalThis.setTimeout

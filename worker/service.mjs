@@ -55,7 +55,7 @@ export default {
    if(!parts||+parts[1]<=now||+parts[1]>now+ttl)return false
    return crypto.subtle.verify('HMAC',await signingKey(),Uint8Array.from(atob(parts[3]),c=>c.charCodeAt(0)),payloadFor(parts[1]+'.'+parts[2]))
   }
-  if(req.method==='GET'&&!login&&!logout)return json({configured:!issue,issue,model,authenticated:await authorized(),version:'1.3.1'})
+  if(req.method==='GET'&&!login&&!logout)return json({configured:!issue,issue,model,authenticated:await authorized(),version:'1.4.0'})
   if(req.method!=='POST'||req.headers.get('origin')!==url.origin||req.headers.get('content-type')!=='application/json'||req.headers.get('x-processlens')!=='1')return error('仅允许同站操作',403)
   if(logout)return session('',0)
   if(issue)return error('在线配置未就绪，请刷新工作台检查设置。',503)
@@ -139,6 +139,11 @@ export default {
     stage='result'
     let result
     try{result=JSON.parse(raw)}catch{return fail('RESULT_JSON','模型输出无法解析为结构化结果。',422)}
+    // Return the pre-correction prediction only to the authenticated evaluator.
+    const benchmark=req.headers.get('x-processlens-eval')==='PL100-A'
+    const evaluation=benchmark?{prediction:structuredClone(result),apiMs:Date.now()-started}:{}
+    const usage={model,tokens:obj.usage?.total_tokens||null,inputTokens:obj.usage?.input_tokens,outputTokens:obj.usage?.output_tokens}
+    if(benchmark&&!valid(result,fields,input))return json({...evaluation,...usage,code:'VALIDATION',elapsedMs:Date.now()-started},422)
     if(!valid(result,fields,input))return fail('VALIDATION','未通过字段或原文证据校验，未更改工作区。',422)
     const warnings=task==='document'?Grounding.reconcile(input.text,result):[]
     if(task==='explain'){
@@ -152,7 +157,7 @@ export default {
       warnings.push('模型解释未通过核对，已显示本地核查建议')
      }
     }
-    return json({result,model,warnings,tokens:obj.usage?.total_tokens||null,inputTokens:obj.usage?.input_tokens,outputTokens:obj.usage?.output_tokens,elapsedMs:Date.now()-started})
+    return json({result,warnings,...usage,...evaluation,elapsedMs:Date.now()-started})
   }catch{
     if(controller.signal.aborted)return fail('TIMEOUT','等待模型响应超过 60 秒，未自动重试。',504)
     if(stage==='connect')return fail('CONNECT','服务端无法完成与模型服务的连接。')
