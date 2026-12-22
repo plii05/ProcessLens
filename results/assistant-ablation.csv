@@ -1,0 +1,11 @@
+suite,component,n,full_pass,removed_pass,gained,lost
+A,fields,50,49,36,13,0
+A,route,50,49,49,0,0
+A,review,50,49,48,1,0
+A,flow,30,29,26,3,0
+A,explain,20,20,18,2,0
+B,fields,50,46,31,15,0
+B,route,50,46,46,0,0
+B,review,50,46,46,0,0
+B,flow,30,29,23,6,0
+B,explain,20,17,15,2,0
