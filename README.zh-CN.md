@@ -8,6 +8,8 @@
 
 **无需登录即可体验。** 打开「工单案例」，将每日名额从 2 调到 4。按默认假设，多复核 41 笔能多发现 23 笔最终超时的工单。调整参数不会修改原始日志。
 
+[跨行业验证与适用边界](docs/Transfer.md)　电商模型不适合直接用于医疗采购或市政工单。
+
 **订单预警**　输入订单或上传 CSV，查看 XGBoost 评分与 SHAP 贡献。切换至决策模拟，比较阈值、人力与假设净收益。[模型说明](docs/Delivery.md)
 
 [Olist 复测](docs/Olist-v2.md) · [真实订单与差评验证](docs/Olist.md) · [复核成本与消融](docs/Review-value.md) · [AI 对照评测](docs/PL100-v3.md) · [逐题结果](results/PL100-v3.csv) · [操作手册](docs/Guide.zh-CN.md)
