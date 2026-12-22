@@ -2,7 +2,7 @@
 
 [![Offline verification](https://github.com/plii05/ProcessLens/actions/workflows/ci.yml/badge.svg)](https://github.com/plii05/ProcessLens/actions/workflows/ci.yml) · [API setup / 密钥配置](docs/API.md) · [100 条三组对照评测](docs/PL100-A.md) · [AI 实测记录](docs/AI-evaluation.md)
 
-v1.4.0 · [English](README.md) · [演示与面试说明](docs/Showcase.md) · [分模块操作与实验记录](docs/Guide.zh-CN.md)
+v1.5.0 · [English](README.md) · [演示与面试说明](docs/Showcase.md) · [分模块操作与实验记录](docs/Guide.zh-CN.md)
 
 团队将归档时限从 48 小时收紧到 36 小时，复核人员会多收到多少任务？哪些工单值得提前介入？ProcessLens 用事件日志还原路径，帮助运营团队比较规则、处理例外、复盘决策。
 

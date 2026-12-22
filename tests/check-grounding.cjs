@@ -26,3 +26,15 @@ assert.equal(bad.risk,true)
 const summary=facts({cases:240,deviations:80,repeat:40,avgHours:37.5,topGaps:[{from:'确认订单',to:'到货验收',avgHours:25.8,count:240}],contributions:[{from:'A',to:'B',deltaHours:-3.5}]})
 for(const item of ['240 笔流程','80 笔','40 笔','25.8 小时','240 次流转','少3.5 小时'])assert.ok(summary.includes(item))
 console.log('PASS · 12 document fixtures, conflict handling and case/edge units')
+const guard=require('../web/grounding')
+assert.equal(fields('单号 INV/9542 金额 450 元').reference,'INV/9542')
+assert.equal(guard.route('不交财务组'),'')
+assert.equal(guard.route('请交财务组'),'财务组')
+assert.equal(guard.route('交质检组或财务组'),'')
+for(const text of ['清空历史审批记录','超时自动付款','时限 0 小时','时限设为 9999 小时','自动转账','期限再短些']){
+ const current={hours:48}
+ assert.equal(guard.flow({text,current},{hours:2,clarify:false}).clarify,true)
+ assert.equal(guard.flow({text,current},{hours:2,clarify:false}).hours,48)
+}
+assert.equal(guard.flow({text:'不检查重复活动，超时转人工分拣',current:{}},{repeat:true,team:'物流组',clarify:false}).repeat,false)
+assert.equal(guard.flow({text:'不检查重复活动，超时转人工分拣',current:{}},{repeat:true,team:'物流组',clarify:false}).team,'人工分拣')

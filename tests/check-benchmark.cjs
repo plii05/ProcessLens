@@ -7,6 +7,9 @@ vm.runInNewContext(code+`
 const {rows,score,local,hybrid}=PL100
 assert.equal(rows.length,100)
 assert.equal(new Set(rows.map(r=>r.input.text)).size,100)
+assert.equal(holdout100.length,100)
+assert.equal(new Set([...rows,...holdout100].map(r=>r.input.text)).size,200)
+for(const r of holdout100){assert.ok(!old.includes(r.input.text));assert.ok(!("expected" in r.input))}
 const misses=[]
 for(const r of rows){
  assert.ok(!old.includes(r.input.text))

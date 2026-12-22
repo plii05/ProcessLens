@@ -68,11 +68,21 @@ function makeCases(s){
 }
 function templateFor(title){return catalogue.find(s=>title===s.title+' · 模拟数据')}
 function plainRules(text,current,activities){
- let hours=text.match(/(\d+(?:\.\d+)?)\s*(小时|天|分钟|h\b)/i)
+ // Normalize duration phrases before applying the existing rule grammar.
+ const digits='零一二三四五六七八九'
+ const normalized=text.replace(/两/g,'二').replace(/半小时/g,'30分钟').replace(/([零一二三四五六七八九]?十[一二三四五六七八九]?|[一二三四五六七八九])(?=\s*(?:小时|天|分钟))/g,(_,v)=>{
+  if(!v.includes('十'))return digits.indexOf(v)
+  const [a,b]=v.split('十')
+  return 10*(a?digits.indexOf(a):1)+(b?digits.indexOf(b):0)
+ }).replace(/(\d+)天半/g,(_,v)=>(Number(v)+0.5)+'天')
+ const change=normalized.match(/(?:改为|调整为|改成|缩至|延长至|设为)\s*(\d+(?:\.\d+)?)\s*(小时|天|分钟|h\b)/i)
+ let hours=change||normalized.match(/(\d+(?:\.\d+)?)\s*(小时|天|分钟|h\b)/i)
  let team=['运营组','财务组','合规组','物流组','质检组','人工分拣'].find(k=>text.includes(k))
  let end=activities.find(x=>text.includes(x))
  let out={...current,clarify:false,summary:'本地解析仅支持明确的时限、活动名、复核条件和超时分派组。请核对规则后再应用。'}
  if(hours)out.hours=+hours[1]*(hours[2]==='天'?24:hours[2]==='分钟'?1/60:1)
+ if(!change&&hours&&/(延长|增加|缩短|减少)\s*\d/.test(normalized))out.hours=current.hours+(/缩短|减少/.test(normalized)?-1:1)*out.hours
+ if(!hours&&/(?:减少|缩短|减到|缩至)一半/.test(text)){out.hours=current.hours/2;hours=true}
  if(team)out.team=team
  if(end)out.end=end
  const checks=[['repeat','重复'],['standard','标准路径'],['material','材料核对']]

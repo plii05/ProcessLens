@@ -71,9 +71,9 @@ const PL100=(()=>{
  }
  function local(row){
   const x=row.input
-  if(row.task==='flow')return plainRules(x.text,x.current,x.activities)
+  if(row.task==='flow')return Grounding.flow(x,plainRules(x.text,x.current,x.activities))
   if(row.task==='document'){
-   const f=Grounding.fields(x.text),team=Lab.classify(x.text,[]).team
+   const f=Grounding.fields(x.text),team=Grounding.route(x.text)||Lab.classify(x.text,[]).team
    return {...f,team,risk:!!riskSignal(x.text)||!!f.warnings.length||!f.reference||team==='人工分拣'}
   }
   return localAI(x,'explain')
@@ -88,13 +88,13 @@ const PL100=(()=>{
 })()
 
 const Study100=(()=>{
- const suite='PL100-A'
+ let suite='PL100-A',rows=PL100.rows
  let results=[],running=false,paused=false,message=''
  const key=()=>suite+'-'+connection.version+'-'+connection.model
  function restore(){
   if(results.length)return
   try{const saved=JSON.parse(sessionStorage.getItem(key())||'[]')
-   if(Array.isArray(saved)&&saved.every((r,i)=>r===null||r.id===PL100.rows[i]?.id))results=saved
+   if(Array.isArray(saved)&&saved.every((r,i)=>r===null||r.id===rows[i]?.id))results=saved
   }catch{}
  }
  function metrics(list){
@@ -131,8 +131,8 @@ const Study100=(()=>{
   paused=false;running=true;message='运行中，关闭此面板后继续。刷新页面会中断未完成请求。';renderPanel()
   let index=0
   async function lane(){
-   while(!paused&&index<PL100.rows.length){
-    const i=index++,row=PL100.rows[i]
+   while(!paused&&index<rows.length){
+    const i=index++,row=rows[i]
     if(results[i])continue
     const start=performance.now()
     let base
@@ -156,11 +156,16 @@ const Study100=(()=>{
   try{await Promise.all([lane(),lane(),lane()])}
   finally{running=false;if(!paused)message='已完成。解释项仅筛查不确定性、可核查性与部分过度断言。';renderPanel()}
  }
- return {open(){
+ return {open(second=false){
+  if(!running){
+   suite=second?'PL100-B':'PL100-A'
+   rows=second?holdout100:PL100.rows
+   results=[];message=''
+  }
   restore()
-  popup('助手评测 · '+suite,'<p>固定 100 条模拟数据，分别记录规则、模型原始输出、协同校验结果。三组按整条通过数比较。仅判定解释的措辞和核查建议，不验证因果结论。</p><p>每条发起一次 gpt-4.1-mini 请求，共用同一输出。最多 3 条并发，按实际用量计费。不会应用建议。</p><details><summary>预览全部外发内容</summary><pre>'+esc(JSON.stringify(PL100.rows.map(({task,input})=>({task,input})),null,2))+'</pre></details><div id="study100"></div>')
+  popup('助手评测 · '+suite,'<p>固定 100 条模拟数据，分别记录规则、模型原始输出、协同校验结果。三组按整条通过数比较。仅判定解释的措辞和核查建议，不验证因果结论。</p><p>每条发起一次 gpt-4.1-mini 请求，共用同一输出。最多 3 条并发，按实际用量计费。不会应用建议。</p><details><summary>预览全部外发内容</summary><pre>'+esc(JSON.stringify(rows.map(({task,input})=>({task,input})),null,2))+'</pre></details><div id="study100"></div>')
   renderPanel()
  },run,pause(){paused=true;message='已暂停，等待在途请求。';renderPanel()},
- exportData(){save('processlens-PL100-A.json',JSON.stringify({suite,version:connection.version,metrics:metrics(results.filter(Boolean)),cases:PL100.rows,results},null,2))}}
+ exportData(){save('processlens-'+suite+'.json',JSON.stringify({suite,version:connection.version,metrics:metrics(results.filter(Boolean)),cases:rows,results},null,2))}}
 })()
-function openStudy100(){Study100.open()}
+function openStudy100(second){Study100.open(second)}
