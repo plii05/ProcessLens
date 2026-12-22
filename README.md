@@ -8,7 +8,7 @@ Which orders can a team archive automatically? Which tickets deserve early revie
 
 **Start without a login.** Select **EN**, open **Helpdesk study**, and change the daily cap from 2 to 4. With the default assumptions, 41 extra reviews flag 23 more historical breaches. No ticket data leaves the browser during this replay.
 
-[Real orders and review routing](docs/Olist.md) · [Capacity and costs](docs/Review-value.md) · [Assistant evaluation](docs/PL100-v3.md) · [Component results](results/assistant-ablation.csv)
+[Olist follow-up](docs/Olist-v2.md) · [Real orders and review routing](docs/Olist.md) · [Capacity and costs](docs/Review-value.md) · [Assistant evaluation](docs/PL100-v3.md) · [Component results](results/assistant-ablation.csv)
 
 ## Try a decision in three minutes
 

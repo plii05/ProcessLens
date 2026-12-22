@@ -1,0 +1,69 @@
+{
+  "fit": 24762,
+  "validation": 15118,
+  "train": 41081,
+  "test": 52999,
+  "logistic": {
+    "validation": {
+      "threshold": 0.13,
+      "alerts": 335,
+      "hits": 109,
+      "falseAlerts": 226,
+      "misses": 680,
+      "precision": 0.32537,
+      "recall": 0.13815
+    },
+    "test": {
+      "threshold": 0.13,
+      "alerts": 1477,
+      "hits": 423,
+      "falseAlerts": 1054,
+      "misses": 3509,
+      "precision": 0.28639,
+      "recall": 0.10758
+    },
+    "fixed": {
+      "threshold": 0.1,
+      "alerts": 1670,
+      "hits": 423,
+      "falseAlerts": 1247,
+      "misses": 3509,
+      "precision": 0.25329,
+      "recall": 0.10758
+    },
+    "brier": 0.064065,
+    "average_precision": 0.23695
+  },
+  "xgb": {
+    "validation": {
+      "threshold": 0.14,
+      "alerts": 301,
+      "hits": 111,
+      "falseAlerts": 190,
+      "misses": 678,
+      "precision": 0.36877,
+      "recall": 0.14068
+    },
+    "test": {
+      "threshold": 0.14,
+      "alerts": 1260,
+      "hits": 429,
+      "falseAlerts": 831,
+      "misses": 3503,
+      "precision": 0.34048,
+      "recall": 0.1091
+    },
+    "fixed": {
+      "threshold": 0.1,
+      "alerts": 1569,
+      "hits": 423,
+      "falseAlerts": 1146,
+      "misses": 3509,
+      "precision": 0.2696,
+      "recall": 0.10758
+    },
+    "brier": 0.063972,
+    "average_precision": 0.24545
+  },
+  "selected": "xgb"
+}
