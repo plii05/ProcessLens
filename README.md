@@ -1,7 +1,7 @@
 # ProcessLens
 **Process mining and workflow automation** · v1.1.0 · [简体中文](README.zh-CN.md)
 
-[![Offline verification](https://github.com/plii05/ProceesLens/actions/workflows/ci.yml/badge.svg)](https://github.com/plii05/ProceesLens/actions/workflows/ci.yml) · [API setup / 密钥配置](docs/API.md)
+[![Offline verification](https://github.com/plii05/ProcessLens/actions/workflows/ci.yml/badge.svg)](https://github.com/plii05/ProcessLens/actions/workflows/ci.yml) · [API setup / 密钥配置](docs/API.md)
 
 Which orders can a team archive automatically? Which tickets deserve early review? ProcessLens reconstructs event histories, tests routing rules and lets an operator work through the exceptions. The browser runs the analysis locally, with no model key or package install.
 

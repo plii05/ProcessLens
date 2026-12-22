@@ -1,6 +1,6 @@
 # ProcessLens · 企业流程挖掘与工作流自动化平台
 
-[![Offline verification](https://github.com/plii05/ProceesLens/actions/workflows/ci.yml/badge.svg)](https://github.com/plii05/ProceesLens/actions/workflows/ci.yml) · [API setup / 密钥配置](docs/API.md)
+[![Offline verification](https://github.com/plii05/ProcessLens/actions/workflows/ci.yml/badge.svg)](https://github.com/plii05/ProcessLens/actions/workflows/ci.yml) · [API setup / 密钥配置](docs/API.md)
 
 v1.1.0 · [English](README.md) · [演示与面试说明](docs/Showcase.md) · [分模块操作与实验记录](docs/Guide.zh-CN.md)
 
