@@ -1,0 +1,87 @@
+{
+  "counts": {
+    "train": 41081,
+    "test": 52999,
+    "missing_or_not_delivered": 2972,
+    "purged": 1872,
+    "already_late": 329,
+    "out_of_order": 188
+  },
+  "start": "2018-01-02",
+  "end": "2018-08-29",
+  "days": 206,
+  "trainLate": 1672,
+  "testLate": 3932,
+  "policies": [
+    {
+      "model": "global",
+      "alerts": 0,
+      "hits": 0,
+      "overflow": 0,
+      "misses": 3932,
+      "falseAlarms": 0,
+      "brier": 0.069807,
+      "expectedRandomHits": 0
+    },
+    {
+      "model": "elapsed",
+      "alerts": 0,
+      "hits": 0,
+      "overflow": 0,
+      "misses": 3932,
+      "falseAlarms": 0,
+      "brier": 0.069445,
+      "expectedRandomHits": 0
+    },
+    {
+      "model": "activity",
+      "alerts": 1215,
+      "hits": 216,
+      "overflow": 3356,
+      "misses": 3716,
+      "falseAlarms": 999,
+      "brier": 0.06856,
+      "expectedRandomHits": 98.05
+    },
+    {
+      "model": "both",
+      "alerts": 1162,
+      "hits": 231,
+      "overflow": 1487,
+      "misses": 3701,
+      "falseAlarms": 931,
+      "brier": 0.067561,
+      "expectedRandomHits": 96.35
+    },
+    {
+      "model": "calendar",
+      "alerts": 0,
+      "hits": 0,
+      "overflow": 0,
+      "misses": 3932,
+      "falseAlarms": 0,
+      "brier": 0.069406,
+      "expectedRandomHits": 0
+    },
+    {
+      "model": "activityWeek",
+      "alerts": 1098,
+      "hits": 224,
+      "overflow": 2627,
+      "misses": 3708,
+      "falseAlarms": 874,
+      "brier": 0.068916,
+      "expectedRandomHits": 89.54
+    },
+    {
+      "model": "full",
+      "alerts": 1161,
+      "hits": 236,
+      "overflow": 1288,
+      "misses": 3696,
+      "falseAlarms": 925,
+      "brier": 0.068386,
+      "expectedRandomHits": 96.77
+    }
+  ]
+}
