@@ -13,7 +13,7 @@
 | 业务问题 | 可复现的结果 | 如何解读 |
 |---|---|---|
 | 缩短时限要增加多少人力？ | 240 笔模拟采购订单从 48 小时改为 36 小时，复核量从 55 增加至 136 | 按每笔 6 分钟估算，增加 8.1 小时工作量 |
-| 规则能纠正哪些模型错误？ | 100 条新编模拟题中，纯模型通过 69 条，协同方案通过 92 条。去掉字段校验后，材料题从 46/50 降到 31/50 | 优先保留单号、金额和日期校验。解释题仅检查措辞及核查建议 |
+| 规则能纠正哪些模型错误？ | [C 组新题](PL100-v3.md)中，纯模型通过 81/100，协同通过 100/100。此前 B 组消融中，去掉字段校验后，材料题从 46/50 降到 31/50 | 优先保留单号、金额和日期校验。解释题仅检查措辞及核查建议 |
 | 每天多给两个复核名额有何影响？ | 真实 Helpdesk 测试期 897 笔，按 72 小时和 50% 风险阈值回放。每日上限从 2 调到 4，复核从 93 增至 134，命中从 60 增至 83 | 多复核 41 笔可多发现 23 笔最终超时工单。实际避免的超时数量仍需试点验证 |
 
 ## 面试开场
@@ -25,7 +25,7 @@
 **ProcessLens｜企业流程挖掘与工作流自动化平台 · 独立开发**
 
 - 基于 JavaScript、Node.js、IndexedDB 与 Cloudflare Workers 搭建流程分析与自动化工作台，支持 11 类业务场景、规则模拟、异常分派及人工复核追踪。
-- 设计纯规则、纯模型、规则与模型协同三组对照实验，在 100 条新编模拟题中将整题通过率从纯模型的 69% 提升到 92%，通过单项消融定位主要收益来源。
+- 设计规则、模型及协同方案对照实验，通过消融定位字段校验的贡献。在新一批 80 条模拟材料与编排指令上，协同方案通过 80 条，纯模型通过 62 条。
 - 基于 3,804 笔公开工单开展时间回测与配对重采样，比较七种预警方案，量化不同人力预算下的覆盖率、复核工时及盈亏平衡条件。
 
 ## English
@@ -36,7 +36,7 @@ Independent project · JavaScript, Node.js, IndexedDB, Cloudflare Workers, OpenA
 How much extra work does a tighter deadline create? I built ProcessLens to reconstruct event histories, preview routing changes and trace human review decisions. Visitors can explore the demo without signing in. The optional assistant prepares a draft for review.
 
 - **Workflow simulation.** Reducing the deadline from 48 to 36 hours raised manual reviews from 55 to 136 across 240 simulated orders. At six minutes per review, that adds 8.1 hours of work.
-- **Assistant evaluation.** On 100 previously unused synthetic cases, the model alone passed 69 and the combined system passed 92. Removing source-field checks reduced document passes from 46 to 31 out of 50. The explanation tests screen wording and suggested checks only.
+- **Assistant evaluation.** On [100 new synthetic cases](PL100-v3.md), the model alone passed 81 and the combined system passed 100. In the earlier B study, removing source-field checks reduced document passes from 46 to 31 out of 50. The explanation tests screen wording and suggested checks only.
 - **Historical replay.** I compared seven warning policies using a chronological split of 3,804 public Helpdesk tickets. Among 897 eligible test tickets, raising the daily review limit from two to four flagged 23 additional breaches at the cost of 41 extra reviews. The replay cannot establish how many breaches intervention would prevent.
 
-[Holdout results](../results/PL100-v2.csv) · [Component ablations](../results/assistant-ablation.csv) · [Historical replay](../results/Helpdesk-Case-Study.md) · [Cost assumptions](Review-value.md)
+[Holdout results](../results/PL100-v3.csv) · [Component ablations](../results/assistant-ablation.csv) · [Historical replay](../results/Helpdesk-Case-Study.md) · [Cost assumptions](Review-value.md)
