@@ -8,7 +8,7 @@ const tasks={
   document:{fields:{summary:str,team,amount:str,date:str,reference:str,risk:bool,evidence:str},
     instruction:'reference只取业务单号（如 PO-123），不得填金额、日期或描述。amount只取含币种或单位的金额，不含金额标签。date取完整年月日。三字段逐字摘录，缺失或多个候选时对应字段留空。summary只描述事件，不复述编号、日期或金额。evidence必须是原文连续摘录。存在未解决、欠缺或异常时risk为真，不确定则转人工分拣。'},
   explain:{fields:{hypothesis:str,checks:str},
-    instruction:'只给一个可检验的假设和具体核查方法，不复述数字。cases、deviations、repeat均为流程笔数，后两者可重叠。topGaps为相邻活动间隔，包含等待和运输。deltaHours为偏离组减参考组每笔累计时间差，不是单次延迟。不得断言原因或推断效率低下，缺证据说明无法判断。'}
+    instruction:'只给一个可检验的假设和具体核查方法，不复述数字。cases、deviations、repeat均为流程笔数，后两者可重叠。topGaps为相邻活动间隔，包含等待和运输。deltaHours为偏离组减参考组每笔累计时间差，不是单次延迟。仅说明可能性，不得声称某因素导致或未导致结果，不得断言原因或推断效率低下，缺证据说明无法判断。'}
 }
 const json=(v,status=200)=>Response.json(v,{status,headers:{'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}})
 const error=(message,status)=>json({message},status)
@@ -55,7 +55,7 @@ export default {
    if(!parts||+parts[1]<=now||+parts[1]>now+ttl)return false
    return crypto.subtle.verify('HMAC',await signingKey(),Uint8Array.from(atob(parts[3]),c=>c.charCodeAt(0)),payloadFor(parts[1]+'.'+parts[2]))
   }
-  if(req.method==='GET'&&!login&&!logout)return json({configured:!issue,issue,model,authenticated:await authorized(),version:'1.3.0'})
+  if(req.method==='GET'&&!login&&!logout)return json({configured:!issue,issue,model,authenticated:await authorized(),version:'1.3.1'})
   if(req.method!=='POST'||req.headers.get('origin')!==url.origin||req.headers.get('content-type')!=='application/json'||req.headers.get('x-processlens')!=='1')return error('仅允许同站操作',403)
   if(logout)return session('',0)
   if(issue)return error('在线配置未就绪，请刷新工作台检查设置。',503)
@@ -143,8 +143,11 @@ export default {
     const warnings=task==='document'?Grounding.reconcile(input.text,result):[]
     if(task==='explain'){
      result.summary=Grounding.facts(input)
-     if(/[0-9%％]|证明了|必然|确定是|根因是|效率低下/.test(result.hypothesis+result.checks)){
-      result.hypothesis='汇总数据不足以确定原因。可检查两组流转次数与等待时间是否不同。'
+     if(/根因|因果|导致|造成|引起|归因|caus(?:e|al)/i.test(input.text)){
+      result.hypothesis='仅凭流程汇总无法确认或排除因果关系。两组间隔差异可能与流转次数、单次等待或订单构成有关。'
+     }
+     if(/[0-9%％]|证明了|必然|确定是|根因是|效率低下|导致|造成|引发|所致|归因于|证实了/.test(result.hypothesis+result.checks)){
+      result.hypothesis='仅凭流程汇总无法确认或排除因果关系。两组的流转次数与等待时间可能不同。'
       result.checks='分组核对每笔流转次数、单次间隔与非工作时段。'
       warnings.push('模型解释未通过核对，已显示本地核查建议')
      }

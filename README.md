@@ -1,5 +1,5 @@
 # ProcessLens
-**Process mining and workflow automation** · v1.3.0 · [简体中文](README.zh-CN.md)
+**Process mining and workflow automation** · v1.3.1 · [简体中文](README.zh-CN.md)
 
 [![Offline verification](https://github.com/plii05/ProcessLens/actions/workflows/ci.yml/badge.svg)](https://github.com/plii05/ProcessLens/actions/workflows/ci.yml) · [API setup / 密钥配置](docs/API.md)
 

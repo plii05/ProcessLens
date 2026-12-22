@@ -62,11 +62,15 @@ const checked=await (await call('explain',{text:'说明',cases:240,deviations:80
 assert.match(checked.result.summary,/偏离参考路径 80 笔/)
 assert.ok(checked.warnings.length)
 assert.doesNotMatch(checked.result.hypothesis,/效率低下/)
+result={hypothesis:'物流未导致延迟',checks:'比较两组工作日和非工作日等待时长'}
+const causal=await (await call('explain',{text:'能确定根因吗？',cases:240,deviations:80,repeat:40,avgHours:37.5,topGaps:[],contributions:[]})).json()
+assert.match(causal.result.hypothesis,/无法确认或排除/)
+assert.equal(causal.result.checks,result.checks)
 result=null
 const err=await call('flow',x)
 assert.equal(err.status,502)
 assert.ok(!(await err.text()).includes('upstream'))
-assert.equal(calls,7)
+assert.equal(calls,8)
 console.log('PASS · templates, local parser, mocked Responses API, schema, evidence & errors')
 
 const warnings=[],warn=console.warn,originalTimer=globalThis.setTimeout
