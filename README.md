@@ -1,0 +1,61 @@
+# ProcessLens
+**Process mining and workflow automation** · v1.1.0 · [简体中文](README.zh-CN.md)
+
+[![Offline verification](https://github.com/plii05/ProceesLens/actions/workflows/ci.yml/badge.svg)](https://github.com/plii05/ProceesLens/actions/workflows/ci.yml) · [API setup / 密钥配置](docs/API.md)
+
+Which orders can a team archive automatically? Which tickets deserve early review? ProcessLens reconstructs event histories, tests routing rules and lets an operator work through the exceptions. The browser runs the analysis locally, with no model key or package install.
+
+## Try a decision in three minutes
+
+Open [web/index.html](web/index.html) from the extracted folder in a browser. Use **EN** to switch languages. For reliable browser storage, run `npm run dev` with Node 24 and visit http://127.0.0.1:3911. Save a named snapshot before replacing a log.
+
+1. **Discover** the main procurement path and inspect repeated inspections. Inter-event gaps can include transit and waiting time.
+2. **Simulate** a 48 h limit, then 36 h. In 240 synthetic orders, manual reviews rise from 55 to 136. These counts describe workload. Safety requires independent outcome labels.
+3. **Run** a batch, return a case, resubmit and approve it. Reopen it to inspect the history and fresh deadline. Unresolved work keeps its original deadline across reruns.
+4. **Open Helpdesk study** for a separate real log. Compare policies, inspect missed cases and export predictions or a Markdown report.
+
+## Evidence from the 72 h replay
+
+Of 3,804 tickets, 897 were eligible for early prediction in the later period. Of those, 376 exceeded the illustrative deadline.
+
+| Policy | Reviews | Hits | False alarms | Misses |
+|---|---:|---:|---:|---:|
+| Global median | 56 | 46 | 10 | 330 |
+| Grouped median | 62 | 47 | 15 | 329 |
+| Grouped P90 | 897 | 376 | 521 | 0 |
+
+Grouping increased mean absolute error by 0.68 h. A paired bootstrap over 161 start dates gave a 95% interval of −0.44 to +1.76 h. Keep the simpler comparator for further testing. Both median policies missed most breaches. [Read the study](results/Helpdesk-Case-Study.md) · [Inspect predictions](results/helpdesk-72h.csv)
+
+## Run locally
+
+UTF-8 CSV requires `case_id,activity,timestamp`. Use ISO timestamps with an offset. Equal times retain input order. Files are limited to 8 MB and 50,000 events in the browser. [Sample log](examples/sample.csv)
+
+```sh
+node cli/runner.cjs examples/rules.json examples/sample.csv > run.json
+npm test
+python3 -B -m unittest discover -s tests
+node scripts/prepare-helpdesk.cjs
+node tests/check-study.cjs --report
+npm run build
+node scripts/validate-artifact.mjs
+node scripts/bundle.mjs ProcessLens.html
+```
+
+Node 24, bash and Python 3.12 are the CI targets. No npm dependencies. The final command creates a standalone offline page.
+
+## Code and data
+
+| Path | Responsibility |
+|---|---|
+| web/engine.js, lab.js, operations.js | Trace reconstruction, routing and audit history |
+| web/control.js, vault.js | Sign-offs, tasks and IndexedDB checkpoints |
+| web/science.js, study.js | Temporal validation, queue simulation and paired resampling |
+| worker/ | Optional model service and structured response validation |
+| cli/, examples/ | Batch runner, notification tools and sample inputs |
+| tests/, scripts/ | Regression checks, reproducible reports and offline build |
+| results/ | Eleven [synthetic scenarios](results/scenarios.csv), public workflow replay and Helpdesk results |
+| docs/ | [Walkthrough](docs/Showcase.md) and [detailed guide](docs/Guide.zh-CN.md) |
+
+Use de-identified logs. Browser storage is local to a device and origin. Clearing it removes checkpoints. This single-user prototype does not authenticate reviewers or execute actions in enterprise systems. The default is local. See [optional AI setup](docs/API.md) for server configuration and data boundaries.
+
+[Helpdesk V1](https://doi.org/10.17632/39bp3vv62t.1) by Ilya Verenich (2016) is included under its [MIT license](data/LICENSE-Helpdesk.txt). The separate [pandas Actions](https://github.com/pandas-dev/pandas/actions) sample contains public run metadata. No live fetch is required.

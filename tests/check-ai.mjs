@@ -1,0 +1,61 @@
+import assert from 'node:assert/strict'
+import service from '../worker/service.mjs'
+import scenariosModule from '../web/scenarios.js'
+import engine from '../web/engine.js'
+import lab from '../web/lab.js'
+const {scenarios,makeCases,plainRules,scenarioRules}=scenariosModule
+for(const s of scenarios){
+ const d=engine.mine(makeCases(s))
+ assert.equal(d.list.length,s.count||120)
+ const r={...scenarioRules(s),end:s.seq.at(-1),steps:['end','hours','block'],hours:s.hours,owners:{},docs:{}}
+ const planned=lab.plan(d,r)
+ assert.ok(planned.some(x=>!x.reason)&&planned.some(x=>x.reason))
+ if(!s.count)assert.ok(planned.filter((x,i)=>(i+1)%11===0).every(x=>x.reason.includes('末节点')))
+ console.log(s.title,planned.filter(x=>!x.reason).length)
+}
+const x={text:'36 小时，超时分派给物流组',current:{hours:48,end:'完成入库',repeat:true,standard:false,material:false,team:'运营组'},activities:['完成入库']}
+const flow=plainRules(x.text,x.current,x.activities)
+assert.equal(flow.hours,36)
+assert.equal(flow.team,'物流组')
+assert.equal(plainRules('自动付款',x.current,x.activities).clarify,true)
+const origin='https://example.invalid'
+const key='mock-only'
+const access='a'.repeat(40)
+const headers={authorization:'Bearer '+access,'origin':origin,'x-processlens':'1','content-type':'application/json'}
+const call=(task,input,env={OPENAI_API_KEY:key,PROCESSLENS_ACCESS_TOKEN:access},h=headers)=>service.fetch(new Request(origin+'/api/assist',{method:'POST',headers:h,body:JSON.stringify({task,input})}),env)
+assert.equal((await call('flow',x,{})).status,503)
+assert.equal((await call('flow',x,{}, {...headers,origin:'https://other.invalid'})).status,403)
+assert.equal((await call('flow',{text:'x'.repeat(20000)})).status,413)
+assert.equal((await call('unknown',x)).status,400)
+const get=await service.fetch(new Request(origin+'/api/assist'),{OPENAI_API_KEY:key,PROCESSLENS_ACCESS_TOKEN:access})
+assert.ok(!(await get.text()).includes(key))
+let result,calls=0
+globalThis.fetch=async(url,init)=>{
+ calls++
+ assert.equal(url,'https://api.openai.com/v1/responses')
+ const request=JSON.parse(init.body)
+ assert.equal(request.store,false)
+ assert.equal(request.text.format.strict,true)
+ assert.ok(!init.body.includes(key))
+ if(result===null)return new Response('private upstream response',{status:429})
+ return Response.json({status:'completed',output:[{content:[{type:'output_text',text:JSON.stringify(result)}]}],usage:{total_tokens:99}})
+}
+result=flow
+assert.deepEqual((await (await call('flow',x)).json()).result,flow)
+result={...flow,end:'未知步骤'}
+assert.equal((await call('flow',x)).status,422)
+result={...flow,extra:'bad'}
+assert.equal((await call('flow',x)).status,422)
+result={team:'物流组',reference:'AB-2',amount:'8 元',risk:true,evidence:'延迟',summary:'延迟'}
+const doc={text:'AB-2 物流延迟 8 元'}
+assert.equal((await call('document',doc)).status,200)
+result={...result,amount:'80 元'}
+assert.equal((await call('document',doc)).status,422)
+result={summary:'均值偏高',hypothesis:'可能有积压',checks:'检查时间段'}
+assert.equal((await call('explain',{text:'说明'})).status,200)
+result=null
+const err=await call('flow',x)
+assert.equal(err.status,502)
+assert.ok(!(await err.text()).includes('upstream'))
+assert.equal(calls,7)
+console.log('PASS · templates, local parser, mocked Responses API, schema, evidence & errors')

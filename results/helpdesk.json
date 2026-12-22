@@ -1,0 +1,732 @@
+[
+  {
+    "interval": {
+      "days": 158,
+      "draws": 2000,
+      "low": -0.5380604288499039,
+      "high": 2.3105859010270744
+    },
+    "clean": true,
+    "deadline": 24,
+    "events": 13619,
+    "cases": 3804,
+    "variants": 149,
+    "cut": "2012-01-25",
+    "cutTime": "2012-01-25T16:58:57.000Z",
+    "trainAll": 2620,
+    "testAll": 1142,
+    "purged": 42,
+    "train": 1579,
+    "test": 772,
+    "earlyClosed": 93,
+    "late": 408,
+    "mae": 130.40731361542893,
+    "baseline": 129.53406303972366,
+    "base": 24.03527777777778,
+    "median": 26.463333333333335,
+    "policies": [
+      {
+        "key": "naive",
+        "alerts": 772,
+        "hits": 408,
+        "falseAlarms": 364,
+        "misses": 0,
+        "precision": 0.5284974093264249,
+        "recall": 1
+      },
+      {
+        "key": "p50",
+        "alerts": 303,
+        "hits": 187,
+        "falseAlarms": 116,
+        "misses": 221,
+        "precision": 0.6171617161716172,
+        "recall": 0.4583333333333333
+      },
+      {
+        "key": "p75",
+        "alerts": 772,
+        "hits": 408,
+        "falseAlarms": 364,
+        "misses": 0,
+        "precision": 0.5284974093264249,
+        "recall": 1
+      },
+      {
+        "key": "p90",
+        "alerts": 772,
+        "hits": 408,
+        "falseAlarms": 364,
+        "misses": 0,
+        "precision": 0.5284974093264249,
+        "recall": 1
+      },
+      {
+        "key": "flag",
+        "alerts": 21,
+        "hits": 11,
+        "falseAlarms": 10,
+        "misses": 397,
+        "precision": 0.5238095238095238,
+        "recall": 0.02696078431372549
+      }
+    ]
+  },
+  {
+    "interval": {
+      "days": 158,
+      "draws": 2000,
+      "low": -0.5380604288499039,
+      "high": 2.3105859010270744
+    },
+    "clean": false,
+    "deadline": 24,
+    "events": 13710,
+    "cases": 3804,
+    "variants": 154,
+    "cut": "2012-01-25",
+    "cutTime": "2012-01-25T16:58:57.000Z",
+    "trainAll": 2620,
+    "testAll": 1142,
+    "purged": 42,
+    "train": 1579,
+    "test": 772,
+    "earlyClosed": 93,
+    "late": 408,
+    "mae": 130.40731361542893,
+    "baseline": 129.53406303972366,
+    "base": 24.03527777777778,
+    "median": 26.463333333333335,
+    "policies": [
+      {
+        "key": "naive",
+        "alerts": 772,
+        "hits": 408,
+        "falseAlarms": 364,
+        "misses": 0,
+        "precision": 0.5284974093264249,
+        "recall": 1
+      },
+      {
+        "key": "p50",
+        "alerts": 303,
+        "hits": 187,
+        "falseAlarms": 116,
+        "misses": 221,
+        "precision": 0.6171617161716172,
+        "recall": 0.4583333333333333
+      },
+      {
+        "key": "p75",
+        "alerts": 772,
+        "hits": 408,
+        "falseAlarms": 364,
+        "misses": 0,
+        "precision": 0.5284974093264249,
+        "recall": 1
+      },
+      {
+        "key": "p90",
+        "alerts": 772,
+        "hits": 408,
+        "falseAlarms": 364,
+        "misses": 0,
+        "precision": 0.5284974093264249,
+        "recall": 1
+      },
+      {
+        "key": "flag",
+        "alerts": 21,
+        "hits": 11,
+        "falseAlarms": 10,
+        "misses": 397,
+        "precision": 0.5238095238095238,
+        "recall": 0.02696078431372549
+      }
+    ]
+  },
+  {
+    "interval": {
+      "days": 158,
+      "draws": 2000,
+      "low": -0.4789984608619148,
+      "high": 2.3047549429128393
+    },
+    "clean": true,
+    "deadline": 48,
+    "events": 13619,
+    "cases": 3804,
+    "variants": 149,
+    "cut": "2012-01-25",
+    "cutTime": "2012-01-25T16:58:57.000Z",
+    "trainAll": 2620,
+    "testAll": 1142,
+    "purged": 42,
+    "train": 1738,
+    "test": 844,
+    "earlyClosed": 93,
+    "late": 393,
+    "mae": 134.1680032253818,
+    "baseline": 133.2785781990522,
+    "base": 24.169166666666666,
+    "median": 38.80972222222222,
+    "policies": [
+      {
+        "key": "naive",
+        "alerts": 75,
+        "hits": 61,
+        "falseAlarms": 14,
+        "misses": 332,
+        "precision": 0.8133333333333334,
+        "recall": 0.15521628498727735
+      },
+      {
+        "key": "p50",
+        "alerts": 79,
+        "hits": 59,
+        "falseAlarms": 20,
+        "misses": 334,
+        "precision": 0.7468354430379747,
+        "recall": 0.15012722646310434
+      },
+      {
+        "key": "p75",
+        "alerts": 844,
+        "hits": 393,
+        "falseAlarms": 451,
+        "misses": 0,
+        "precision": 0.4656398104265403,
+        "recall": 1
+      },
+      {
+        "key": "p90",
+        "alerts": 844,
+        "hits": 393,
+        "falseAlarms": 451,
+        "misses": 0,
+        "precision": 0.4656398104265403,
+        "recall": 1
+      },
+      {
+        "key": "flag",
+        "alerts": 17,
+        "hits": 11,
+        "falseAlarms": 6,
+        "misses": 382,
+        "precision": 0.6470588235294118,
+        "recall": 0.027989821882951654
+      }
+    ]
+  },
+  {
+    "interval": {
+      "days": 158,
+      "draws": 2000,
+      "low": -0.4789984608619148,
+      "high": 2.3047549429128393
+    },
+    "clean": false,
+    "deadline": 48,
+    "events": 13710,
+    "cases": 3804,
+    "variants": 154,
+    "cut": "2012-01-25",
+    "cutTime": "2012-01-25T16:58:57.000Z",
+    "trainAll": 2620,
+    "testAll": 1142,
+    "purged": 42,
+    "train": 1738,
+    "test": 844,
+    "earlyClosed": 93,
+    "late": 393,
+    "mae": 134.1680032253818,
+    "baseline": 133.2785781990522,
+    "base": 24.169166666666666,
+    "median": 38.80972222222222,
+    "policies": [
+      {
+        "key": "naive",
+        "alerts": 75,
+        "hits": 61,
+        "falseAlarms": 14,
+        "misses": 332,
+        "precision": 0.8133333333333334,
+        "recall": 0.15521628498727735
+      },
+      {
+        "key": "p50",
+        "alerts": 79,
+        "hits": 59,
+        "falseAlarms": 20,
+        "misses": 334,
+        "precision": 0.7468354430379747,
+        "recall": 0.15012722646310434
+      },
+      {
+        "key": "p75",
+        "alerts": 844,
+        "hits": 393,
+        "falseAlarms": 451,
+        "misses": 0,
+        "precision": 0.4656398104265403,
+        "recall": 1
+      },
+      {
+        "key": "p90",
+        "alerts": 844,
+        "hits": 393,
+        "falseAlarms": 451,
+        "misses": 0,
+        "precision": 0.4656398104265403,
+        "recall": 1
+      },
+      {
+        "key": "flag",
+        "alerts": 17,
+        "hits": 11,
+        "falseAlarms": 6,
+        "misses": 382,
+        "precision": 0.6470588235294118,
+        "recall": 0.027989821882951654
+      }
+    ]
+  },
+  {
+    "interval": {
+      "days": 161,
+      "draws": 2000,
+      "low": -0.4445238554526739,
+      "high": 1.7593522727272717
+    },
+    "clean": true,
+    "deadline": 72,
+    "events": 13619,
+    "cases": 3804,
+    "variants": 149,
+    "cut": "2012-01-25",
+    "cutTime": "2012-01-25T16:58:57.000Z",
+    "trainAll": 2620,
+    "testAll": 1142,
+    "purged": 42,
+    "train": 1843,
+    "test": 897,
+    "earlyClosed": 93,
+    "late": 376,
+    "mae": 137.3302591973243,
+    "baseline": 136.64940325777283,
+    "base": 24.493333333333332,
+    "median": 45.74194444444444,
+    "policies": [
+      {
+        "key": "naive",
+        "alerts": 56,
+        "hits": 46,
+        "falseAlarms": 10,
+        "misses": 330,
+        "precision": 0.8214285714285714,
+        "recall": 0.12234042553191489
+      },
+      {
+        "key": "p50",
+        "alerts": 62,
+        "hits": 47,
+        "falseAlarms": 15,
+        "misses": 329,
+        "precision": 0.7580645161290323,
+        "recall": 0.125
+      },
+      {
+        "key": "p75",
+        "alerts": 897,
+        "hits": 376,
+        "falseAlarms": 521,
+        "misses": 0,
+        "precision": 0.41917502787068006,
+        "recall": 1
+      },
+      {
+        "key": "p90",
+        "alerts": 897,
+        "hits": 376,
+        "falseAlarms": 521,
+        "misses": 0,
+        "precision": 0.41917502787068006,
+        "recall": 1
+      },
+      {
+        "key": "flag",
+        "alerts": 7,
+        "hits": 5,
+        "falseAlarms": 2,
+        "misses": 371,
+        "precision": 0.7142857142857143,
+        "recall": 0.013297872340425532
+      }
+    ]
+  },
+  {
+    "interval": {
+      "days": 161,
+      "draws": 2000,
+      "low": -0.4445238554526739,
+      "high": 1.7593522727272717
+    },
+    "clean": false,
+    "deadline": 72,
+    "events": 13710,
+    "cases": 3804,
+    "variants": 154,
+    "cut": "2012-01-25",
+    "cutTime": "2012-01-25T16:58:57.000Z",
+    "trainAll": 2620,
+    "testAll": 1142,
+    "purged": 42,
+    "train": 1843,
+    "test": 897,
+    "earlyClosed": 93,
+    "late": 376,
+    "mae": 137.3302591973243,
+    "baseline": 136.64940325777283,
+    "base": 24.493333333333332,
+    "median": 45.74194444444444,
+    "policies": [
+      {
+        "key": "naive",
+        "alerts": 56,
+        "hits": 46,
+        "falseAlarms": 10,
+        "misses": 330,
+        "precision": 0.8214285714285714,
+        "recall": 0.12234042553191489
+      },
+      {
+        "key": "p50",
+        "alerts": 62,
+        "hits": 47,
+        "falseAlarms": 15,
+        "misses": 329,
+        "precision": 0.7580645161290323,
+        "recall": 0.125
+      },
+      {
+        "key": "p75",
+        "alerts": 897,
+        "hits": 376,
+        "falseAlarms": 521,
+        "misses": 0,
+        "precision": 0.41917502787068006,
+        "recall": 1
+      },
+      {
+        "key": "p90",
+        "alerts": 897,
+        "hits": 376,
+        "falseAlarms": 521,
+        "misses": 0,
+        "precision": 0.41917502787068006,
+        "recall": 1
+      },
+      {
+        "key": "flag",
+        "alerts": 7,
+        "hits": 5,
+        "falseAlarms": 2,
+        "misses": 371,
+        "precision": 0.7142857142857143,
+        "recall": 0.013297872340425532
+      }
+    ]
+  },
+  {
+    "interval": {
+      "days": 163,
+      "draws": 2000,
+      "low": -2.321575963718819,
+      "high": 0.5073989029212922
+    },
+    "clean": true,
+    "deadline": 120,
+    "events": 13619,
+    "cases": 3804,
+    "variants": 149,
+    "cut": "2012-01-25",
+    "cutTime": "2012-01-25T16:58:57.000Z",
+    "trainAll": 2620,
+    "testAll": 1142,
+    "purged": 42,
+    "train": 2011,
+    "test": 946,
+    "earlyClosed": 93,
+    "late": 336,
+    "mae": 136.76808168898282,
+    "baseline": 137.6038187103594,
+    "base": 26.50777777777778,
+    "median": 64.54833333333333,
+    "policies": [
+      {
+        "key": "naive",
+        "alerts": 23,
+        "hits": 20,
+        "falseAlarms": 3,
+        "misses": 316,
+        "precision": 0.8695652173913043,
+        "recall": 0.05952380952380952
+      },
+      {
+        "key": "p50",
+        "alerts": 50,
+        "hits": 38,
+        "falseAlarms": 12,
+        "misses": 298,
+        "precision": 0.76,
+        "recall": 0.1130952380952381
+      },
+      {
+        "key": "p75",
+        "alerts": 943,
+        "hits": 334,
+        "falseAlarms": 609,
+        "misses": 2,
+        "precision": 0.35418875927889715,
+        "recall": 0.9940476190476191
+      },
+      {
+        "key": "p90",
+        "alerts": 946,
+        "hits": 336,
+        "falseAlarms": 610,
+        "misses": 0,
+        "precision": 0.35517970401691334,
+        "recall": 1
+      },
+      {
+        "key": "flag",
+        "alerts": 7,
+        "hits": 4,
+        "falseAlarms": 3,
+        "misses": 332,
+        "precision": 0.5714285714285714,
+        "recall": 0.011904761904761904
+      }
+    ]
+  },
+  {
+    "interval": {
+      "days": 163,
+      "draws": 2000,
+      "low": -2.321575963718819,
+      "high": 0.5073989029212922
+    },
+    "clean": false,
+    "deadline": 120,
+    "events": 13710,
+    "cases": 3804,
+    "variants": 154,
+    "cut": "2012-01-25",
+    "cutTime": "2012-01-25T16:58:57.000Z",
+    "trainAll": 2620,
+    "testAll": 1142,
+    "purged": 42,
+    "train": 2011,
+    "test": 946,
+    "earlyClosed": 93,
+    "late": 336,
+    "mae": 136.76808168898282,
+    "baseline": 137.6038187103594,
+    "base": 26.50777777777778,
+    "median": 64.54833333333333,
+    "policies": [
+      {
+        "key": "naive",
+        "alerts": 23,
+        "hits": 20,
+        "falseAlarms": 3,
+        "misses": 316,
+        "precision": 0.8695652173913043,
+        "recall": 0.05952380952380952
+      },
+      {
+        "key": "p50",
+        "alerts": 50,
+        "hits": 38,
+        "falseAlarms": 12,
+        "misses": 298,
+        "precision": 0.76,
+        "recall": 0.1130952380952381
+      },
+      {
+        "key": "p75",
+        "alerts": 943,
+        "hits": 334,
+        "falseAlarms": 609,
+        "misses": 2,
+        "precision": 0.35418875927889715,
+        "recall": 0.9940476190476191
+      },
+      {
+        "key": "p90",
+        "alerts": 946,
+        "hits": 336,
+        "falseAlarms": 610,
+        "misses": 0,
+        "precision": 0.35517970401691334,
+        "recall": 1
+      },
+      {
+        "key": "flag",
+        "alerts": 7,
+        "hits": 4,
+        "falseAlarms": 3,
+        "misses": 332,
+        "precision": 0.5714285714285714,
+        "recall": 0.011904761904761904
+      }
+    ]
+  },
+  {
+    "interval": {
+      "days": 163,
+      "draws": 2000,
+      "low": -3.3678505629477966,
+      "high": 0.059241416444955834
+    },
+    "clean": true,
+    "deadline": 168,
+    "events": 13619,
+    "cases": 3804,
+    "variants": 149,
+    "cut": "2012-01-25",
+    "cutTime": "2012-01-25T16:58:57.000Z",
+    "trainAll": 2620,
+    "testAll": 1142,
+    "purged": 42,
+    "train": 2151,
+    "test": 980,
+    "earlyClosed": 93,
+    "late": 285,
+    "mae": 138.45592318594106,
+    "baseline": 140.04045776643986,
+    "base": 28.187777777777782,
+    "median": 74.39611111111111,
+    "policies": [
+      {
+        "key": "naive",
+        "alerts": 15,
+        "hits": 11,
+        "falseAlarms": 4,
+        "misses": 274,
+        "precision": 0.7333333333333333,
+        "recall": 0.03859649122807018
+      },
+      {
+        "key": "p50",
+        "alerts": 59,
+        "hits": 34,
+        "falseAlarms": 25,
+        "misses": 251,
+        "precision": 0.576271186440678,
+        "recall": 0.11929824561403508
+      },
+      {
+        "key": "p75",
+        "alerts": 696,
+        "hits": 205,
+        "falseAlarms": 491,
+        "misses": 80,
+        "precision": 0.29454022988505746,
+        "recall": 0.7192982456140351
+      },
+      {
+        "key": "p90",
+        "alerts": 980,
+        "hits": 285,
+        "falseAlarms": 695,
+        "misses": 0,
+        "precision": 0.29081632653061223,
+        "recall": 1
+      },
+      {
+        "key": "flag",
+        "alerts": 8,
+        "hits": 4,
+        "falseAlarms": 4,
+        "misses": 281,
+        "precision": 0.5,
+        "recall": 0.014035087719298246
+      }
+    ]
+  },
+  {
+    "interval": {
+      "days": 163,
+      "draws": 2000,
+      "low": -3.3678505629477966,
+      "high": 0.059241416444955834
+    },
+    "clean": false,
+    "deadline": 168,
+    "events": 13710,
+    "cases": 3804,
+    "variants": 154,
+    "cut": "2012-01-25",
+    "cutTime": "2012-01-25T16:58:57.000Z",
+    "trainAll": 2620,
+    "testAll": 1142,
+    "purged": 42,
+    "train": 2151,
+    "test": 980,
+    "earlyClosed": 93,
+    "late": 285,
+    "mae": 138.45592318594106,
+    "baseline": 140.04045776643986,
+    "base": 28.187777777777782,
+    "median": 74.39611111111111,
+    "policies": [
+      {
+        "key": "naive",
+        "alerts": 15,
+        "hits": 11,
+        "falseAlarms": 4,
+        "misses": 274,
+        "precision": 0.7333333333333333,
+        "recall": 0.03859649122807018
+      },
+      {
+        "key": "p50",
+        "alerts": 59,
+        "hits": 34,
+        "falseAlarms": 25,
+        "misses": 251,
+        "precision": 0.576271186440678,
+        "recall": 0.11929824561403508
+      },
+      {
+        "key": "p75",
+        "alerts": 696,
+        "hits": 205,
+        "falseAlarms": 491,
+        "misses": 80,
+        "precision": 0.29454022988505746,
+        "recall": 0.7192982456140351
+      },
+      {
+        "key": "p90",
+        "alerts": 980,
+        "hits": 285,
+        "falseAlarms": 695,
+        "misses": 0,
+        "precision": 0.29081632653061223,
+        "recall": 1
+      },
+      {
+        "key": "flag",
+        "alerts": 8,
+        "hits": 4,
+        "falseAlarms": 4,
+        "misses": 281,
+        "precision": 0.5,
+        "recall": 0.014035087719298246
+      }
+    ]
+  }
+]

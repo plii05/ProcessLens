@@ -1,0 +1,46 @@
+# ProcessLens · 企业流程挖掘与工作流自动化平台
+
+[![Offline verification](https://github.com/plii05/ProceesLens/actions/workflows/ci.yml/badge.svg)](https://github.com/plii05/ProceesLens/actions/workflows/ci.yml) · [API setup / 密钥配置](docs/API.md)
+
+v1.1.0 · [English](README.md) · [演示与面试说明](docs/Showcase.md) · [分模块操作与实验记录](docs/Guide.zh-CN.md)
+
+团队将归档时限从 48 小时收紧到 36 小时，复核人员会多收到多少任务？哪些工单值得提前介入？ProcessLens 用事件日志还原路径，帮助运营团队比较规则、处理例外、复盘决策。
+
+## 快速体验
+
+解压后双击 web/index.html。也可以在项目根目录运行 `npm run dev`，打开 http://127.0.0.1:3911。推荐使用固定地址保存本机工作区。切换数据前先保存快照。
+
+1. 在采购验收示例中查看主路径、重复验收和财务复核。相邻事件的时间差可能包含等待和运输。
+2. 进入方案模拟，保留末节点与重复活动限制，对比两种时限。240 笔模拟订单中，人工复核量从 55 笔增到 136 笔。
+3. 执行后尝试退回、补正、会签与归档。已归档事项重新打开时重新计算期限。重跑批次会继承未结事项原期限。
+4. 打开独立的工单案例，切换五档时限及原始、去重两种口径，下载逐笔 CSV 和 Markdown 报告。
+
+## 数据与验证
+
+导入 [UTF-8 示例](examples/sample.csv) 同格式文件，必填列为 case_id、activity、timestamp。建议使用带时区的 ISO 时间，同秒事件保持行序。单文件上限 8 MB、50,000 条事件。仅使用脱敏数据。
+
+| 数据 | 可回答的问题 | 结果 |
+|---|---|---|
+| [11 类合成流程](results/scenarios.csv) | 规则变更对复核量和排班的影响 | 2,520 笔模拟实例，收益依赖输入假设 |
+| [pandas 公开运行](results/public-forecast.json) | 只看执行时长会漏掉哪些失败 | 独立于采购示例，可追溯至公开运行记录 |
+| [Helpdesk 工单](results/Helpdesk-Case-Study.md) | 分组预测能否降低剩余时长误差 | 72 小时假设下，897 笔测试工单的 MAE 从 136.65 增至 137.33 小时 |
+
+按工单开始日配对重采样 2,000 次，误差差值 95% 区间为 −0.44 至 +1.76 小时。现有证据不足以支持更换基线。详见[逐笔预测](results/helpdesk-72h.csv)和[全部实验](results/helpdesk.json)。
+
+## 复现
+
+使用 Node 24、Python 3.12 和 Bash，无需安装第三方依赖。以下命令分别检查功能、重建工单数据和报告、验证构建并输出离线单文件。
+
+```sh
+npm test
+python3 -B -m unittest discover -s tests
+node scripts/prepare-helpdesk.cjs
+node tests/check-study.cjs --report
+npm run build
+node scripts/validate-artifact.mjs
+node scripts/bundle.mjs ProcessLens.html
+```
+
+数据保存在当前浏览器，清理浏览器数据会删除快照。单人原型不校验审批人身份，不向企业系统写入结果，模型默认关闭，启用方法见[服务端配置](docs/API.md)。请在切换设备前导出所需记录。
+
+真实数据来自 Ilya Verenich 的 [Helpdesk V1](https://doi.org/10.17632/39bp3vv62t.1)，随附 [MIT 许可](data/LICENSE-Helpdesk.txt)。公开运行记录来自 [pandas Actions](https://github.com/pandas-dev/pandas/actions)。

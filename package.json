@@ -1,0 +1,21 @@
+{
+  "name": "processlens",
+  "version": "1.1.0",
+  "private": true,
+  "scripts": {
+    "build": "bash scripts/build.sh",
+    "dev": "node --env-file-if-exists=.env dev.mjs",
+    "test": "node tests/test.cjs && node tests/check-ai.mjs && node tests/check-science.cjs && node tests/check-ops.cjs && node tests/check-study.cjs && node tests/check-release.cjs && node tests/check-worker.mjs",
+    "offline": "node scripts/bundle.mjs ProcessLens.html",
+    "study": "node scripts/prepare-helpdesk.cjs && node tests/check-study.cjs --report",
+    "demo": "node cli/runner.cjs examples/rules.json examples/sample.csv"
+  },
+  "description": "Local-first process mining, workflow simulation and human review",
+  "engines": {
+    "node": ">=24"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/plii05/ProceesLens.git"
+  }
+}
