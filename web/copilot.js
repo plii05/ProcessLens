@@ -100,18 +100,47 @@ async function detectAI(){
   const response=await fetch('/api/assist',{cache:'no-store',redirect:'error'})
   if(!response.ok)return
   const data=await response.json()
-  if(data.configured===true&&typeof data.model==='string'){
+  if(typeof data.configured==='boolean'&&typeof data.model==='string'){
    connection=data
    if(page===11&&!dlg.open)render()
   }
  }catch{/* Static hosts continue in local mode. */}
+}
+function setupHint(){
+ const tips={
+  LOCAL_ONLY:['请关闭 PROCESSLENS_LOCAL_ONLY。','Disable PROCESSLENS_LOCAL_ONLY.'],
+  KEY_MISSING:['请检查生产环境的 OPENAI_API_KEY 是否存在且非空。','Check that OPENAI_API_KEY is set in production.'],
+  ACCESS_MISSING:['未读取到 PROCESSLENS_ACCESS_TOKEN，请核对生产环境的完整变量名。','Check the exact name PROCESSLENS_ACCESS_TOKEN in production.'],
+  ACCESS_INVALID:['请使用独立的 32–128 位随机访问码，只含英文字母、数字、下划线或短横线，不能以 sk- 开头。','Use a separate 32–128 character access code with letters, digits, hyphens or underscores. Avoid the sk- prefix.']
+ }
+ const tip=tips[connection?.issue]
+ return tip?'<p role="status">'+tip[english?1:0]+'</p>':''
+}
+async function verifyAccess(button){
+ const field=$('#aiAccess'),message=$('#accessError'),access=field.value.trim()
+ if(!/^[a-zA-Z0-9_-]{32,128}$/.test(access)||access.startsWith('sk-')){
+  message.textContent=english?'Enter the workspace code, never an API key.':'请填写独立的工作台访问码。'
+  return
+ }
+ button.disabled=true
+ const timer=new AbortController(),stop=setTimeout(()=>timer.abort(),12000)
+ try{
+  const response=await fetch('/api/assist',{method:'POST',redirect:'error',signal:timer.signal,
+   headers:{Authorization:'Bearer '+access,'Content-Type':'application/json','X-ProcessLens':'1','X-ProcessLens-Check':'access'}})
+  const data=await response.json()
+  if(field.value.trim()===access)message.textContent=response.ok&&data.verified===true?
+   (english?'Access verified. No model call made.':'访问码验证通过，尚未调用模型。'):
+   (data.message||'未通过验证')
+ }catch{message.textContent=english?'Could not verify access.':'暂时无法验证访问码。'}
+ finally{clearTimeout(stop);button.disabled=false}
 }
 function requestAI(remote){
  if(!aiText.trim())return toast('请先输入内容或填入示例')
  let input=aiInput()
  if(!remote){reqNo++;aiPending=false;advice={model:'本地预演',result:localAI(input)};render();return}
  if(aiPending||!connection?.configured)return
- popup('确认本次模型请求','<p>以下内容将发送至 OpenAI API，可能产生费用。请先去除敏感信息。每次点击只发起一次请求。</p><pre>'+esc(JSON.stringify(input,null,2))+'</pre><label>工作台访问码（请勿填写 API Key）<input id="aiAccess" type="password" maxlength="128" autocomplete="off"></label><p id="accessError" role="alert"></p>'+btn('发送并生成建议','sendAI()','primary'))
+ popup('确认本次模型请求','<p>以下内容将发送至 OpenAI API，可能产生费用。请先去除敏感信息。每次点击只发起一次请求。</p><pre>'+esc(JSON.stringify(input,null,2))+'</pre><label>工作台访问码（请勿填写 API Key）<input id="aiAccess" oninput="document.getElementById(&quot;accessError&quot;).textContent=&quot;&quot;" type="password" maxlength="128" autocomplete="off"></label><p id="accessError" role="alert"></p><div class="row">'+btn(english?'Check access only':'仅验证访问码','verifyAccess(this)','tiny')+btn('发送并生成建议','sendAI()','primary')+'</div>')
+ dlg.addEventListener('close',()=>{const input=$('#aiAccess');if(input)input.value=''},{once:true})
 }
 async function sendAI(){
  if(aiPending||!connection?.configured)return
@@ -138,7 +167,7 @@ function copilot(){
  const enabled=connection?.configured
  return '<div class="aiTabs">'+Object.entries(labelsAI).map(([k,v])=>btn(v,"selectAI('"+k+"')",k===modeAI?'primary':'')).join('')+'</div><div class="pair aiPair"><section>'+
  head('输入需求',btn('填入示例','clearAdvice(aiSample());render()'))+'<textarea aria-label="输入需求" maxlength="3500" placeholder="'+esc(aiSample())+'" oninput="clearAdvice(this.value)">'+esc(aiText)+'</textarea>'+
- '<div class="row">'+btn('本地预演','requestAI(false)',enabled?'':'primary')+(enabled&&!aiPending?btn('预览模型请求','requestAI(true)','primary'):'')+'</div><div class="block">'+tag(enabled?connection.model+' · 已配置':'本地模式','blue')+'<p>'+(enabled?'点击预览可核对外发字段。确认后才调用模型。':'仅使用本机数据、文本分类和规则，不调用在线模型。')+'</p><p>本地模式仅识别预设表达，复杂指令请逐项核对。材料风险由本地关键词规则标记，需人工核对。</p></div></section><section id="aiResult">'+outputAI()+'</section></div>'+
+ '<div class="row">'+btn('本地预演','requestAI(false)',enabled?'':'primary')+(enabled&&!aiPending?btn('预览模型请求','requestAI(true)','primary'):'')+'</div><div class="block">'+tag(enabled?connection.model+' · 已配置':'本地模式','blue')+setupHint()+'<p>'+(enabled?'点击预览可核对外发字段。确认后才调用模型。':'仅使用本机数据、文本分类和规则，不调用在线模型。')+'</p><p>本地模式仅识别预设表达，复杂指令请逐项核对。材料风险由本地关键词规则标记，需人工核对。</p></div></section><section id="aiResult">'+outputAI()+'</section></div>'+
  '<section>'+head('业务场景',btn('进入模板库','showTemplates()'))+'<p>先选择业务模板，再试用本地编排、材料理解或异常分析。</p></section>'
 }
 function askTemplate(i){

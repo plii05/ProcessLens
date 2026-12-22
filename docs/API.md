@@ -43,3 +43,9 @@ GET /api/assist reports configuration only. POST requires a same-origin JSON req
 | CLIENT_NETWORK / CLIENT_TIMEOUT | 浏览器网络异常或等待超时 |
 
 GET /api/assist 只检查配置及版本，不会验证密钥有效性或消耗模型额度。超时后原请求可能已经送达，请勿连续重发。
+
+### 验证访问码
+
+在请求预览中选择「仅验证访问码」。该操作只向当前工作台发送访问凭据，不上传业务输入，也不调用模型。通过后需另行确认才能生成建议。访问码与密钥须不同，访问码不能以 sk- 开头。服务端忽略首尾空白。
+
+GET /api/assist returns a setup category when disabled. KEY_MISSING and ACCESS_MISSING indicate missing or empty settings. ACCESS_INVALID indicates an invalid workspace code. LOCAL_ONLY means remote calls are disabled. The access-only check sends no model input and does not verify OpenAI credentials.

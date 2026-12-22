@@ -27,14 +27,17 @@ export default {
   const url=new URL(req.url)
   if(req.method==='GET'&&url.pathname==='/')return new Response(page,{headers:{'Content-Type':'text/html;charset=utf-8','Cache-Control':'no-store','Referrer-Policy':'no-referrer','Content-Security-Policy':"default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"}})
   if(url.pathname!=='/api/assist')return error('找不到该接口',404)
-  const access=env.PROCESSLENS_ACCESS_TOKEN||''
-  const authorizedSetup=/^[a-zA-Z0-9_-]{32,128}$/.test(access)&&access!==env.OPENAI_API_KEY
-  const key=env.PROCESSLENS_LOCAL_ONLY==='1'||!authorizedSetup?null:env.OPENAI_API_KEY
+  const access=typeof env.PROCESSLENS_ACCESS_TOKEN==='string'?env.PROCESSLENS_ACCESS_TOKEN.trim():''
+  const key=typeof env.OPENAI_API_KEY==='string'?env.OPENAI_API_KEY.trim():''
+  const issue=env.PROCESSLENS_LOCAL_ONLY==='1'?'LOCAL_ONLY':
+    !key?'KEY_MISSING':!access?'ACCESS_MISSING':
+    !/^[a-zA-Z0-9_-]{32,128}$/.test(access)||access.startsWith('sk-')||access===key?'ACCESS_INVALID':null
   const model=env.PROCESSLENS_MODEL||'gpt-4.1-mini'
-  if(req.method==='GET')return json({configured:!!key,model,version:'1.1.1'})
+  if(req.method==='GET')return json({configured:!issue,issue,model,version:'1.1.2'})
   if(req.method!=='POST'||req.headers.get('origin')!==url.origin||req.headers.get('content-type')!=='application/json'||req.headers.get('x-processlens')!=='1')return error('仅允许同站操作',403)
-  if(!key)return error('服务端尚未配置 API 密钥，请使用本地预演。',503)
+  if(issue)return error('在线配置未就绪，请刷新工作台检查设置。',503)
   if(req.headers.get('authorization')!=='Bearer '+access)return error('访问码无效，请使用独立的工作台访问码。',401)
+  if(req.headers.get('x-processlens-check')==='access')return json({verified:true})
   if(!req.body||Number(req.headers.get('content-length'))>18000)return error('请求过大或为空',413)
   let input,task
   try{
