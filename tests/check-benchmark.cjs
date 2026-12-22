@@ -42,3 +42,12 @@ Study100.run()
  assert.ok(completed.every(r=>r.errors.raw.length))
  console.log('PASS · PL100-A transport and scoring')
 })
+vm.runInNewContext(code+`
+const first=PL100.rows[0],truth=first.expected
+const saved={id:first.id,base:PL100.local(first),prediction:{...truth,amount:'wrong'},result:{...truth},errors:{hybrid:[]}}
+const reduced=PL100.ablate([saved],PL100.rows)
+assert.equal(reduced[0].gained,1)
+assert.equal(reduced[1].gained,0)
+assert.equal(saved.prediction.amount,'wrong')
+assert.equal(PL100.ablate([{...saved,result:null,errors:{hybrid:['missing']}}],PL100.rows)[0].reduced,0)
+`,{assert,console,structuredClone,clearTimeout,document:{querySelector:()=>el},window:{scrollTo(){}}})

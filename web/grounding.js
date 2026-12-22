@@ -45,8 +45,10 @@ const Grounding=(()=>{
   }
   return {reference:single(ids,'编号'),amount:single(amounts,'金额'),date:single(dates,'日期'),warnings:invalid}
  }
- function reconcile(text,result){
-  const f=fields(text),warnings=[...f.warnings]
+ function reconcile(text,result,omit){
+  const f=fields(text),warnings=[]
+  if(omit!=='fields'){
+  warnings.push(...f.warnings)
   for(const [k,label] of Object.entries({reference:'编号',amount:'金额',date:'日期'})){
    if(f[k]!==(result[k]||'')){
     const modelValue=result[k]||''
@@ -60,7 +62,8 @@ const Grounding=(()=>{
    result[k]=f[k]
   }
   if(!f.reference)warnings.push('请手动核对编号')
-  const explicit=route(text)
+  }
+  const explicit=omit==='route'?'':route(text)
   if(explicit&&explicit!==result.team){
    warnings.push('原文指定'+explicit+'，模型建议'+result.team+'，请确认')
    result.team=explicit

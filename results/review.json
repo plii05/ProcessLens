@@ -1,0 +1,369 @@
+{
+  "cut": "2012-01-25T16:58:57.000Z",
+  "train": 1843,
+  "test": 897,
+  "days": 167,
+  "summary": [
+    {
+      "model": "global",
+      "alerts": 0,
+      "hits": 0,
+      "overflow": 0,
+      "misses": 376,
+      "falseAlarms": 0,
+      "brier": 0.2435130342722561,
+      "hours": 0,
+      "cost": 0,
+      "net": 0,
+      "breakEven": null,
+      "lossMinusFull": [
+        0.004728406214022861,
+        0.01654260557697202
+      ]
+    },
+    {
+      "model": "elapsed",
+      "alerts": 48,
+      "hits": 39,
+      "overflow": 5,
+      "misses": 337,
+      "falseAlarms": 9,
+      "brier": 0.2359359861218096,
+      "hours": 8,
+      "cost": 480,
+      "net": 300.0000000000001,
+      "breakEven": 0.06153846153846154,
+      "lossMinusFull": [
+        -0.0027060320811529807,
+        0.00857478347595423
+      ]
+    },
+    {
+      "model": "activity",
+      "alerts": 24,
+      "hits": 10,
+      "overflow": 1,
+      "misses": 366,
+      "falseAlarms": 14,
+      "brier": 0.24397332217813192,
+      "hours": 4,
+      "cost": 240,
+      "net": -40,
+      "breakEven": 0.12,
+      "lossMinusFull": [
+        0.004476197624131313,
+        0.01741288586544734
+      ]
+    },
+    {
+      "model": "both",
+      "alerts": 56,
+      "hits": 41,
+      "overflow": 6,
+      "misses": 335,
+      "falseAlarms": 15,
+      "brier": 0.23542500452189774,
+      "hours": 9.333333333333334,
+      "cost": 560,
+      "net": 260.0000000000001,
+      "breakEven": 0.06829268292682927,
+      "lossMinusFull": [
+        -0.0029880029232286546,
+        0.007982265739398264
+      ]
+    },
+    {
+      "model": "calendar",
+      "alerts": 112,
+      "hits": 69,
+      "overflow": 117,
+      "misses": 307,
+      "falseAlarms": 43,
+      "brier": 0.23390003947156113,
+      "hours": 18.666666666666668,
+      "cost": 1120,
+      "net": 260,
+      "breakEven": 0.08115942028985507,
+      "lossMinusFull": [
+        -0.001799409010222315,
+        0.0031780117376265797
+      ]
+    },
+    {
+      "model": "activityWeek",
+      "alerts": 66,
+      "hits": 36,
+      "overflow": 112,
+      "misses": 340,
+      "falseAlarms": 30,
+      "brier": 0.2382133905239004,
+      "hours": 11,
+      "cost": 660,
+      "net": 60,
+      "breakEven": 0.09166666666666666,
+      "lossMinusFull": [
+        0.0005659521357245605,
+        0.009430476904021488
+      ]
+    },
+    {
+      "model": "full",
+      "alerts": 93,
+      "hits": 60,
+      "overflow": 56,
+      "misses": 316,
+      "falseAlarms": 33,
+      "brier": 0.23320190437071522,
+      "hours": 15.5,
+      "cost": 930,
+      "net": 270,
+      "breakEven": 0.0775,
+      "lossMinusFull": [
+        0,
+        0
+      ]
+    }
+  ],
+  "sensitivity": [
+    {
+      "threshold": 0.4,
+      "cap": 1,
+      "model": "full",
+      "alerts": 130,
+      "hits": 66,
+      "overflow": 343,
+      "misses": 310,
+      "falseAlarms": 64,
+      "brier": 0.23320190437071522,
+      "net": [
+        -640,
+        20,
+        1340
+      ]
+    },
+    {
+      "threshold": 0.4,
+      "cap": 2,
+      "model": "full",
+      "alerts": 220,
+      "hits": 109,
+      "overflow": 253,
+      "misses": 267,
+      "falseAlarms": 111,
+      "brier": 0.23320190437071522,
+      "net": [
+        -1110,
+        -20,
+        2160
+      ]
+    },
+    {
+      "threshold": 0.4,
+      "cap": 4,
+      "model": "full",
+      "alerts": 345,
+      "hits": 170,
+      "overflow": 128,
+      "misses": 206,
+      "falseAlarms": 175,
+      "brier": 0.23320190437071522,
+      "net": [
+        -1750,
+        -50,
+        3350
+      ]
+    },
+    {
+      "threshold": 0.45,
+      "cap": 1,
+      "model": "full",
+      "alerts": 75,
+      "hits": 47,
+      "overflow": 136,
+      "misses": 329,
+      "falseAlarms": 28,
+      "brier": 0.23320190437071522,
+      "net": [
+        -280,
+        190,
+        1130
+      ]
+    },
+    {
+      "threshold": 0.45,
+      "cap": 2,
+      "model": "full",
+      "alerts": 116,
+      "hits": 72,
+      "overflow": 95,
+      "misses": 304,
+      "falseAlarms": 44,
+      "brier": 0.23320190437071522,
+      "net": [
+        -440,
+        280,
+        1720
+      ]
+    },
+    {
+      "threshold": 0.45,
+      "cap": 4,
+      "model": "full",
+      "alerts": 161,
+      "hits": 96,
+      "overflow": 50,
+      "misses": 280,
+      "falseAlarms": 65,
+      "brier": 0.23320190437071522,
+      "net": [
+        -650,
+        310,
+        2230
+      ]
+    },
+    {
+      "threshold": 0.5,
+      "cap": 1,
+      "model": "full",
+      "alerts": 60,
+      "hits": 40,
+      "overflow": 89,
+      "misses": 336,
+      "falseAlarms": 20,
+      "brier": 0.23320190437071522,
+      "net": [
+        -200,
+        200,
+        1000
+      ]
+    },
+    {
+      "threshold": 0.5,
+      "cap": 2,
+      "model": "full",
+      "alerts": 93,
+      "hits": 60,
+      "overflow": 56,
+      "misses": 316,
+      "falseAlarms": 33,
+      "brier": 0.23320190437071522,
+      "net": [
+        -330,
+        270,
+        1470
+      ]
+    },
+    {
+      "threshold": 0.5,
+      "cap": 4,
+      "model": "full",
+      "alerts": 134,
+      "hits": 83,
+      "overflow": 15,
+      "misses": 293,
+      "falseAlarms": 51,
+      "brier": 0.23320190437071522,
+      "net": [
+        -510,
+        320,
+        1980
+      ]
+    },
+    {
+      "threshold": 0.55,
+      "cap": 1,
+      "model": "full",
+      "alerts": 2,
+      "hits": 2,
+      "overflow": 0,
+      "misses": 374,
+      "falseAlarms": 0,
+      "brier": 0.23320190437071522,
+      "net": [
+        0,
+        20,
+        60
+      ]
+    },
+    {
+      "threshold": 0.55,
+      "cap": 2,
+      "model": "full",
+      "alerts": 2,
+      "hits": 2,
+      "overflow": 0,
+      "misses": 374,
+      "falseAlarms": 0,
+      "brier": 0.23320190437071522,
+      "net": [
+        0,
+        20,
+        60
+      ]
+    },
+    {
+      "threshold": 0.55,
+      "cap": 4,
+      "model": "full",
+      "alerts": 2,
+      "hits": 2,
+      "overflow": 0,
+      "misses": 374,
+      "falseAlarms": 0,
+      "brier": 0.23320190437071522,
+      "net": [
+        0,
+        20,
+        60
+      ]
+    },
+    {
+      "threshold": 0.6,
+      "cap": 1,
+      "model": "full",
+      "alerts": 1,
+      "hits": 1,
+      "overflow": 0,
+      "misses": 375,
+      "falseAlarms": 0,
+      "brier": 0.23320190437071522,
+      "net": [
+        0,
+        10,
+        30
+      ]
+    },
+    {
+      "threshold": 0.6,
+      "cap": 2,
+      "model": "full",
+      "alerts": 1,
+      "hits": 1,
+      "overflow": 0,
+      "misses": 375,
+      "falseAlarms": 0,
+      "brier": 0.23320190437071522,
+      "net": [
+        0,
+        10,
+        30
+      ]
+    },
+    {
+      "threshold": 0.6,
+      "cap": 4,
+      "model": "full",
+      "alerts": 1,
+      "hits": 1,
+      "overflow": 0,
+      "misses": 375,
+      "falseAlarms": 0,
+      "brier": 0.23320190437071522,
+      "net": [
+        0,
+        10,
+        30
+      ]
+    }
+  ]
+}

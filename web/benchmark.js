@@ -84,18 +84,54 @@ const PL100=(()=>{
   if(row.task==='document')out.risk=!!(out.risk||data.warnings?.length||riskSignal(row.input.text)||out.team==='人工分拣'||(base.team!=='人工分拣'&&base.team!==out.team)||base.risk!==out.risk)
   return out
  }
- return {rows,score,local,hybrid}
+ // Counterfactuals use the same raw prediction and retain validation failures.
+ function ablate(items,set){
+  const modes=['fields','route','review','flow','explain']
+  return modes.map(mode=>{
+   let n=0,full=0,reduced=0,gained=0,lost=0
+   const changed=[]
+   items.forEach((r,i)=>{
+    const row=set[i]
+    if(!r||r.id!==row.id||row.task!==(['flow','explain'].includes(mode)?mode:'document'))return
+    n++
+    const ok=!r.errors.hybrid.length
+    let out=null
+    if(r.prediction&&r.result){
+     if(mode==='flow'||mode==='explain')out=r.prediction
+     else if(mode==='review')out=r.result
+     else{
+      const result={...r.prediction}
+      const warnings=Grounding.reconcile(row.input.text,result,mode)
+      out=hybrid(row,{result,warnings},r.base)
+     }
+    }
+    const pass=!score(row,out).length
+    full+=Number(ok);reduced+=Number(pass)
+    if(ok!==pass){changed.push((ok?'+':'-')+row.id);if(ok)gained++;else lost++}
+   })
+   return {mode,n,full,reduced,gained,lost,changed}
+  })
+ }
+ return {rows,score,local,hybrid,ablate}
 })()
 
 const Study100=(()=>{
  let suite='PL100-A',rows=PL100.rows
- let results=[],running=false,paused=false,message=''
+ let replayVersion='',results=[],running=false,paused=false,message=''
  const key=()=>suite+'-'+connection.version+'-'+connection.model
  function restore(){
   if(results.length)return
   try{const saved=JSON.parse(sessionStorage.getItem(key())||'[]')
    if(Array.isArray(saved)&&saved.every((r,i)=>r===null||r.id===rows[i]?.id))results=saved
   }catch{}
+  if(results.length===0){
+   try{
+    const old=JSON.parse(sessionStorage.getItem(suite+'-1.5.0-'+connection.model)||'[]')
+    if(old.length===100&&old.every((r,i)=>r?.id===rows[i].id&&r.errors&&r.base)){
+     results=old;replayVersion='1.5.0';message='使用本标签页 v1.5.0 已完成的同题预测，无新增模型调用。'
+    }
+   }catch{}
+  }
  }
  function metrics(list){
   const total=k=>list.reduce((s,r)=>s+(r[k]||0),0)
@@ -116,6 +152,7 @@ const Study100=(()=>{
   })
   const errorCount=list.filter(r=>r.code).length
   const bits=['local','raw','hybrid'].map(k=>k+' '+list.map(r=>r.errors[k].length?0:1).join('')).join('\n')
+  const ablation=n===100?'<h3>单项消融 · 相同模型输出</h3>'+table('移除项|样本|完整|移除后|增益|损失',PL100.ablate(results,rows).map((a,i)=>[['材料字段校验','原文明示分派修正','前端风险合并','编排校验','解释约束'][i],a.n,a.full,a.reduced,a.gained,a.lost]))+'<p>增益与损失均按完整方案相对移除单项的结果计算。校验失败保留为失败。</p>':''
   box.innerHTML='<div class="row"><b>进度 '+n+' / 100</b>'+tag('异常响应 '+errorCount,errorCount?'warm':'blue')+'</div>'+
    '<progress max="100" value="'+n+'" style="width:100%"></progress>'+
    table('类别|已测|规则|纯 AI|协同',groups)+
@@ -124,7 +161,7 @@ const Study100=(()=>{
    '<p role="status">'+esc(message)+'</p><div class="row">'+
    (running?btn('暂停新请求','Study100.pause()'):n<100?btn(n?'继续剩余样本':'确认发送 100 条模拟样本','Study100.run()','primary'):'')+
    (n?btn('导出逐条结果 JSON','Study100.exportData()'):'')+'</div>'+
-   (n?'<details><summary>逐条结果与错误字段</summary><pre>'+esc(bits)+'</pre>'+table('样本|规则|纯 AI|协同|状态',list.map(r=>[esc(r.id),...['local','raw','hybrid'].map(k=>esc(r.errors[k].join(',')||'✓')),esc(r.code||'OK')]))+'</details>':'')
+   ablation+(n?'<details><summary>逐条结果与错误字段</summary><pre>'+esc(bits)+'</pre>'+table('样本|规则|纯 AI|协同|状态',list.map(r=>[esc(r.id),...['local','raw','hybrid'].map(k=>esc(r.errors[k].join(',')||'✓')),esc(r.code||'OK')]))+'</details>':'')
  }
  async function run(){
   if(running||!connection?.authenticated||connection.model!=='gpt-4.1-mini')return
@@ -160,12 +197,12 @@ const Study100=(()=>{
   if(!running){
    suite=second?'PL100-B':'PL100-A'
    rows=second?holdout100:PL100.rows
-   results=[];message=''
+   results=[];message='';replayVersion=''
   }
   restore()
   popup('助手评测 · '+suite,'<p>固定 100 条模拟数据，分别记录规则、模型原始输出、协同校验结果。三组按整条通过数比较。仅判定解释的措辞和核查建议，不验证因果结论。</p><p>每条发起一次 gpt-4.1-mini 请求，共用同一输出。最多 3 条并发，按实际用量计费。不会应用建议。</p><details><summary>预览全部外发内容</summary><pre>'+esc(JSON.stringify(rows.map(({task,input})=>({task,input})),null,2))+'</pre></details><div id="study100"></div>')
   renderPanel()
  },run,pause(){paused=true;message='已暂停，等待在途请求。';renderPanel()},
- exportData(){save('processlens-'+suite+'.json',JSON.stringify({suite,version:connection.version,metrics:metrics(results.filter(Boolean)),cases:rows,results},null,2))}}
+ exportData(){save('processlens-'+suite+'.json',JSON.stringify({suite,version:replayVersion||connection.version,ablation:PL100.ablate(results,rows),metrics:metrics(results.filter(Boolean)),cases:rows,results},null,2))}}
 })()
 function openStudy100(second){Study100.open(second)}
