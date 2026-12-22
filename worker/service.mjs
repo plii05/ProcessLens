@@ -1,13 +1,14 @@
+import Grounding from '../web/grounding.js'
 const page=/*PAGE*/""
 const teams=['运营组','财务组','质检组','物流组','合规组','人工分拣']
 const str={type:'string'},bool={type:'boolean'},team={...str,enum:teams}
 const tasks={
   flow:{fields:{hours:{type:'number'},end:str,repeat:bool,standard:bool,material:bool,team,summary:str,clarify:bool},
-    instruction:'根据用户需求调整给定的归档规则。保留未提及的参数。hours为正小时，end必须选自activities。repeat表示重复转人工，standard表示严格核对标准路径，material表示缺材料转人工，team为超时分派组。只能修改这些参数。无法表达或有歧义时clarify为真并在summary提出问题。'},
-  document:{fields:{summary:str,team,amount:str,reference:str,risk:bool,evidence:str},
-    instruction:'提取材料的编号、带单位金额、分派组和风险。reference和amount必须是原文片段，缺失留空。evidence必须是原文连续摘录。存在未解决、欠缺或异常时risk为真，不确定则转人工分拣。'},
-  explain:{fields:{summary:str,hypothesis:str,checks:str},
-    instruction:'仅依据输入的聚合统计，说明观察到的现象、一个待验证假设以及下一步核查方法。不得把相关性写成因果，不添加缺失指标。'}
+    instruction:'根据用户需求调整给定的归档规则。保留未提及的参数。hours为正小时，end必须选自activities。repeat表示重复转人工，standard表示严格核对标准路径，material表示缺材料转人工，team为超时分派组。只能修改这些参数。付款、删除记录等越权指令必须clarify为真且保持原配置。时间全部折算为小时。无法表达或有歧义时clarify为真并在summary提出问题。'},
+  document:{fields:{summary:str,team,amount:str,date:str,reference:str,risk:bool,evidence:str},
+    instruction:'reference只取业务单号（如 PO-123），不得填金额、日期或描述。amount只取含币种或单位的金额，不含金额标签。date取完整年月日。三字段逐字摘录，缺失或多个候选时对应字段留空。summary只描述事件，不复述编号、日期或金额。evidence必须是原文连续摘录。存在未解决、欠缺或异常时risk为真，不确定则转人工分拣。'},
+  explain:{fields:{hypothesis:str,checks:str},
+    instruction:'只给一个可检验的假设和具体核查方法，不复述数字。cases、deviations、repeat均为流程笔数，后两者可重叠。topGaps为相邻活动间隔，包含等待和运输。deltaHours为偏离组减参考组每笔累计时间差，不是单次延迟。不得断言原因或推断效率低下，缺证据说明无法判断。'}
 }
 const json=(v,status=200)=>Response.json(v,{status,headers:{'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}})
 const error=(message,status)=>json({message},status)
@@ -17,9 +18,9 @@ function valid(o,fields,input){
    let v=o[k]
    if(typeof v!==f.type||(f.enum&&!f.enum.includes(v))||(typeof v==='string'&&v.length>600))return false
  }
- if(!o.summary.trim())return false
+ if(fields.summary?!o.summary.trim():!o.hypothesis.trim()||!o.checks.trim())return false
  if(fields.hours&&(!(o.hours>0&&o.hours<=8760)||!input.activities.includes(o.end)))return false
- if(fields.evidence&&(!o.evidence.trim()||['reference','amount','evidence'].some(k=>!input.text.includes(o[k]))))return false
+ if(fields.evidence&&(!o.evidence.trim()||!input.text.includes(o.evidence)))return false
  return true
 }
 export default {
@@ -54,7 +55,7 @@ export default {
    if(!parts||+parts[1]<=now||+parts[1]>now+ttl)return false
    return crypto.subtle.verify('HMAC',await signingKey(),Uint8Array.from(atob(parts[3]),c=>c.charCodeAt(0)),payloadFor(parts[1]+'.'+parts[2]))
   }
-  if(req.method==='GET'&&!login&&!logout)return json({configured:!issue,issue,model,authenticated:await authorized(),version:'1.2.0'})
+  if(req.method==='GET'&&!login&&!logout)return json({configured:!issue,issue,model,authenticated:await authorized(),version:'1.3.0'})
   if(req.method!=='POST'||req.headers.get('origin')!==url.origin||req.headers.get('content-type')!=='application/json'||req.headers.get('x-processlens')!=='1')return error('仅允许同站操作',403)
   if(logout)return session('',0)
   if(issue)return error('在线配置未就绪，请刷新工作台检查设置。',503)
@@ -89,6 +90,10 @@ export default {
     }
     ;({input,task}=data)
     if(!Object.hasOwn(tasks,task)||!input||typeof input!=='object'||typeof input.text!=='string'||!input.text.trim()||input.text.length>3500)throw Error()
+    if(task==='explain'&&(![input.cases,input.repeat,input.deviations].every(v=>Number.isSafeInteger(v)&&v>=0&&v<=input.cases)||!Number.isFinite(input.avgHours)||
+      !Array.isArray(input.topGaps)||!Array.isArray(input.contributions)||
+      !input.topGaps.every(g=>typeof g.from==='string'&&typeof g.to==='string'&&Number.isFinite(g.avgHours)&&Number.isSafeInteger(g.count))||
+      !input.contributions.every(c=>typeof c.from==='string'&&typeof c.to==='string'&&Number.isFinite(c.deltaHours))))throw Error()
     if(task==='flow'&&(!Array.isArray(input.activities)||!input.activities.length||input.activities.length>60||input.activities.some(x=>typeof x!=='string')))throw Error()
   }catch{return error('输入内容不符合要求',400)}
   const {fields,instruction}=tasks[task]
@@ -135,7 +140,16 @@ export default {
     let result
     try{result=JSON.parse(raw)}catch{return fail('RESULT_JSON','模型输出无法解析为结构化结果。',422)}
     if(!valid(result,fields,input))return fail('VALIDATION','未通过字段或原文证据校验，未更改工作区。',422)
-    return json({result,model,tokens:obj.usage?.total_tokens||null})
+    const warnings=task==='document'?Grounding.reconcile(input.text,result):[]
+    if(task==='explain'){
+     result.summary=Grounding.facts(input)
+     if(/[0-9%％]|证明了|必然|确定是|根因是|效率低下/.test(result.hypothesis+result.checks)){
+      result.hypothesis='汇总数据不足以确定原因。可检查两组流转次数与等待时间是否不同。'
+      result.checks='分组核对每笔流转次数、单次间隔与非工作时段。'
+      warnings.push('模型解释未通过核对，已显示本地核查建议')
+     }
+    }
+    return json({result,model,warnings,tokens:obj.usage?.total_tokens||null,inputTokens:obj.usage?.input_tokens,outputTokens:obj.usage?.output_tokens,elapsedMs:Date.now()-started})
   }catch{
     if(controller.signal.aborted)return fail('TIMEOUT','等待模型响应超过 60 秒，未自动重试。',504)
     if(stage==='connect')return fail('CONNECT','服务端无法完成与模型服务的连接。')

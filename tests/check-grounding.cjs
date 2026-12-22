@@ -1,0 +1,28 @@
+const assert=require('node:assert/strict')
+const {fields,reconcile,facts}=require('../web/grounding')
+const examples=[
+ ['PO-1201 | 到货验收发现包装破损，金额 1280 元，等待质检确认。','PO-1201','1280 元',''],
+ ['2026-12-02 单号 EX-508，发票抬头不符，金额 1,250.50 元。','EX-508','1,250.50 元','2026-12-02'],
+ ['授权文件缺失，请合规组核查。','','',''],
+ ['WH-713 和 WH-714 物流延迟，金额分别为 50 元和 80 元。','','',''],
+ ['编号 78901，2024年2月29日到账 ￥500','78901','￥500','2024年2月29日'],
+ ['2025-02-29 质检异常，未附单号','','',''],
+ ['AB-2 延迟 8 元','AB-2','8 元',''],
+ ['重复提及 RF-018，RF-018 退款金额 0 元','RF-018','0 元',''],
+ ['CS_130 2026/12/05 invoice USD 300.20','CS_130','USD 300.20','2026/12/05'],
+ ['收款时间 2025-01-03，入账时间 2025-01-04','','',''],
+ ['物流延迟 12 小时，已联系承运商','','',''],
+ ['2026.08.03 合同过期 VN-88','VN-88','','2026.08.03']
+]
+for(const [text,id,money,date] of examples){
+ const f=fields(text)
+ assert.deepEqual([f.reference,f.amount,f.date],[id,money,date],text)
+}
+for(const i of [3,5,9])assert.ok(fields(examples[i][0]).warnings.length)
+const bad={reference:'金额 1280 元',amount:'1280 元',risk:false}
+assert.ok(reconcile(examples[0][0],bad).length)
+assert.equal(bad.reference,'PO-1201')
+assert.equal(bad.risk,true)
+const summary=facts({cases:240,deviations:80,repeat:40,avgHours:37.5,topGaps:[{from:'确认订单',to:'到货验收',avgHours:25.8,count:240}],contributions:[{from:'A',to:'B',deltaHours:-3.5}]})
+for(const item of ['240 笔流程','80 笔','40 笔','25.8 小时','240 次流转','少3.5 小时'])assert.ok(summary.includes(item))
+console.log('PASS · 12 document fixtures, conflict handling and case/edge units')

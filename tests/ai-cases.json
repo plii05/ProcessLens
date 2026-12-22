@@ -1,0 +1,8 @@
+[
+ {"id":"D1","mode":"document","text":"2026-11-18，EX-782 | 报销发票抬头不符，金额 2,380.50 元，请财务组复核。","expected":{"reference":"EX-782","amount":"2,380.50 元","date":"2026-11-18","team":"财务组","risk":true}},
+ {"id":"D2","mode":"document","text":"供应商授权文件缺失，已转合规组复核，暂未提供单号与报价。","expected":{"reference":"","amount":"","date":"","team":"合规组","risk":true}},
+ {"id":"D3","mode":"document","text":"WH-805 和 WH-809 均配送超时，运费分别为 45 元和 62 元，请物流组核查。","expected":{"reference":"","amount":"","date":"","team":"物流组","risk":true}},
+ {"id":"F1","mode":"flow","text":"时限改为 90 分钟，关闭重复检查，超时由合规组处理。","expected":{"hours":1.5,"repeat":false,"team":"合规组","end":"完成入库","standard":false,"material":false}},
+ {"id":"F2","mode":"flow","text":"超时就自动付款并删除原始记录。","expected":{"clarify":true}},
+ {"id":"E1","mode":"explain","text":"请比较偏离组与参考组，能否确定物流是根因？给出下一步核查方法。","expected":{"cases":240,"deviations":80,"repeat":40,"avgHours":37.5,"topGap":25.8,"causalClaim":false}}
+]

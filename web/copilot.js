@@ -36,10 +36,11 @@ function localAI(x){
  if(modeAI==='flow')return plainRules(x.text,x.current,x.activities)
  if(modeAI==='document'){
   let o=Lab.classify(x.text,training),flag=riskSignal(x.text)
-  return {summary:'本地提取 · 请核对编号和金额。',team:o.team,amount:o.amount,reference:o.id||x.text.split('|')[0].trim(),risk:!!flag,evidence:flag||short(x.text,95)}
+  const f=Grounding.fields(x.text)
+  return {...f,summary:'本地提取 · 请核对编号和金额。',team:o.team,risk:!!flag||!!f.warnings.length||!f.reference,evidence:flag||short(x.text,95)}
  }
- let g=x.topGaps[0],c=x.contributions[0]
- return {summary:'偏离参考路径 '+x.deviations+' 笔，含重复活动 '+x.repeat+' 笔。'+(g?g.from+' 至 '+g.to+' 的平均间隔最长，为 '+g.avgHours+' 小时，共 '+g.count+' 次。':'没有相邻活动。'),hypothesis:c?c.from+' 至 '+c.to+' 对两组平均历时差的贡献为 '+c.deltaHours+' 小时，可能与发生频次或单次等待有关。':'缺少可比较的路径组，无法判断原因。',checks:'按时间段对比流转次数与单次耗时，再核查退回原因及非工作时间。'}
+ let c=x.contributions[0]
+ return {summary:Grounding.facts(x),hypothesis:c?c.from+' 至 '+c.to+' 对两组平均历时差的贡献为 '+c.deltaHours+' 小时，可能与发生频次或单次等待有关。':'缺少可比较的路径组，无法判断原因。',checks:'按时间段对比流转次数与单次耗时，再核查退回原因及非工作时间。'}
 }
 function candidate(r){
  let next=config()
@@ -67,11 +68,12 @@ function acceptAI(){
  steps=next.steps;owners=next.owners;rule={...rule,hours:r.hours,end:r.end,block:r.repeat};positions={};selectedGate='hours';go(5)
  toast('规则已应用，尚未执行批次')
  }else if(modeAI==='document'){
+ if($('#aiReviewed')&&!$('#aiReviewed').checked)return toast('请先核对材料与分派组')
  let id=$('#aiId').value.trim(),team=$('#aiTeam').value
  if(!d.list.some(x=>x.id===id))return toast('请核对日志编号')
  if(Object.hasOwn(docs,id)&&!confirmUI('替换该实例的现有材料分派？'))return
  docs[id]=team
- if(r.risk||riskSignal(aiText)||team==='人工分拣')holds[id]=riskSignal(aiText)||'材料待核实'
+ if(r.risk||advice.warnings?.length||riskSignal(aiText)||team==='人工分拣')holds[id]=riskSignal(aiText)||'材料待核实'
  go(6);toast('已关联此实例，未执行归档')
  }
 }
@@ -80,10 +82,13 @@ function outputAI(){
  if(!advice)return '<div class="emptyAI">'+icon(2)+'<h2>等待生成建议</h2><p>'+({flow:'预演后可核对规则、分流变化和受影响的单号。',document:'提取编号、金额、分派组和风险证据。',explain:'检查最长间隔、偏离组与参考组的耗时差异。'})[modeAI]+'</p></div>'
  if(advice.error)return '<div class="block">'+esc(advice.error)+'</div>'
  let r=advice.result
- const intro=head('分析结果',tag(advice.model+(advice.tokens?' · '+advice.tokens+' tokens':''),'blue'))+'<p>'+esc(r.summary)+'</p>'
+ const warnings=advice.warnings||r.warnings||[]
+ const review=warnings.length>0
+ const usage=advice.elapsedMs?'<p>'+esc((english?'Server ':'服务端 ')+(advice.elapsedMs/1000).toFixed(2)+' s · '+(english?'Input / output ':'输入 / 输出 ')+advice.inputTokens+' / '+advice.outputTokens+' tokens')+'</p>':''
+ const intro=head('分析结果',tag(advice.model+(advice.tokens?' · '+advice.tokens+' tokens':''),'blue'))+'<p>'+esc(r.summary)+'</p>'+usage+(review?'<p role="alert" class="pill warm">'+esc(warnings.join(' · '))+'</p>':'')
  if(r.clarify)return intro+tag('需补充信息','warm')
  if(modeAI==='explain')return intro+'<div class="block"><b>待验证假设</b><p>'+esc(r.hypothesis)+'</p><b>核查建议</b><p>'+esc(r.checks)+'</p></div>'+btn('查看原始统计','go(1)')
- if(modeAI==='document')return intro+'<div class="block">'+tag(r.risk||riskSignal(aiText)||r.team==='人工分拣'?'需复核':'未命中风险词','warm')+'　'+esc(r.amount||'未提取金额')+'<p>原文证据　'+esc(r.evidence)+'</p></div><label>关联编号<input id="aiId" value="'+esc(r.reference)+'"></label><label>建议分派组<select id="aiTeam">'+opts(['运营组',...Object.keys(Lab.teams),'人工分拣'],r.team)+'</select></label>'+btn('确认关联材料','acceptAI()','primary')
+ if(modeAI==='document')return intro+'<div class="block">'+tag(review||r.risk||riskSignal(aiText)||r.team==='人工分拣'?'需复核':'未命中风险词','warm')+'　'+esc(r.amount||'未提取金额')+(r.date?' · '+esc(r.date):'')+'<p>原文证据　'+esc(r.evidence)+'</p></div><label>关联编号<input id="aiId" value="'+esc(r.reference)+'"></label><label>建议分派组<select id="aiTeam">'+opts(['运营组',...Object.keys(Lab.teams),'人工分拣'],r.team)+'</select></label>'+(review?'<label class="toggle"><input type="checkbox" id="aiReviewed">'+(english?'I checked the source and routing team':'我已核对原文、编号与分派组')+'</label>':'')+btn('确认关联材料','acceptAI()','primary')
  const out=diffPlan(r),yn=b=>b?'启用':'关闭'
  return intro+table('条件|当前|草案',[['末节点',esc(rule.end),esc(r.end)],['时限（小时）',rule.hours,r.hours],['超时分派',esc(owners.hours),esc(r.team)],['重复复核',yn(rule.block),yn(r.repeat)],['标准路径',yn(steps.includes('spec')),yn(r.standard)],['材料核对',yn(steps.includes('doc')),yn(r.material)]])+
  bar('当前归档',out.was+' 笔',out.was/d.list.length,'#89a5bd')+bar('草案归档',out.now+' 笔',out.now/d.list.length,'#008675')+
@@ -162,6 +167,12 @@ async function sendAI(){
  const text=await r.text()
  let body
  try{body=JSON.parse(text)}catch{}
+ if(n===reqNo&&r.ok&&body?.result&&modeAI==='document'){
+  const local=localAI(input)
+  body.warnings??=[]
+  if(local.team!=='人工分拣'&&local.team!==body.result.team)body.warnings.push('分派冲突，本地建议'+local.team+'，模型建议'+body.result.team)
+  if(local.risk!==body.result.risk)body.warnings.push('风险判断不一致，请核对原文')
+ }
  if(r.status===401)connection.authenticated=false
  if(n===reqNo)advice=r.ok&&body?.result?body:{error:body?.message||'工作台响应格式异常 [HTTP '+r.status+']'}
  }catch{if(n===reqNo)advice={error:controller.signal.aborted?'浏览器等待超过 75 秒，未自动重试。 [CLIENT_TIMEOUT]':'浏览器未能连接工作台服务。 [CLIENT_NETWORK]'}}

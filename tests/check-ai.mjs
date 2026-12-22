@@ -50,13 +50,18 @@ result={...flow,end:'未知步骤'}
 assert.equal((await call('flow',x)).status,422)
 result={...flow,extra:'bad'}
 assert.equal((await call('flow',x)).status,422)
-result={team:'物流组',reference:'AB-2',amount:'8 元',risk:true,evidence:'延迟',summary:'延迟'}
+result={team:'物流组',reference:'AB-2',date:'',amount:'8 元',risk:true,evidence:'延迟',summary:'延迟'}
 const doc={text:'AB-2 物流延迟 8 元'}
 assert.equal((await call('document',doc)).status,200)
 result={...result,amount:'80 元'}
-assert.equal((await call('document',doc)).status,422)
-result={summary:'均值偏高',hypothesis:'可能有积压',checks:'检查时间段'}
-assert.equal((await call('explain',{text:'说明'})).status,200)
+const guarded=await (await call('document',doc)).json()
+assert.equal(guarded.result.amount,'8 元')
+assert.ok(guarded.warnings.length)
+result={hypothesis:'80个环节效率低下',checks:'检查时间段'}
+const checked=await (await call('explain',{text:'说明',cases:240,deviations:80,repeat:40,avgHours:37.5,topGaps:[],contributions:[]})).json()
+assert.match(checked.result.summary,/偏离参考路径 80 笔/)
+assert.ok(checked.warnings.length)
+assert.doesNotMatch(checked.result.hypothesis,/效率低下/)
 result=null
 const err=await call('flow',x)
 assert.equal(err.status,502)
