@@ -54,3 +54,8 @@ assert.equal(reduced[1].gained,0)
 assert.equal(saved.prediction.amount,'wrong')
 assert.equal(PL100.ablate([{...saved,result:null,errors:{hybrid:['missing']}}],PL100.rows)[0].reduced,0)
 `,{assert,console,structuredClone,clearTimeout,document:{querySelector:()=>el},window:{scrollTo(){}}})
+vm.runInNewContext(code+`
+assert.equal(RouteTrial.parse('  olá  \\n  \\n atraso ')[1].text,'atraso')
+assert.throws(()=>RouteTrial.parse('a\\n'.repeat(101)))
+assert.throws(()=>RouteTrial.parse('x'.repeat(3501)))
+`,{assert,console,structuredClone,clearTimeout,document:{querySelector:()=>el},window:{scrollTo(){}}})

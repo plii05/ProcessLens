@@ -55,7 +55,7 @@ export default {
    if(!parts||+parts[1]<=now||+parts[1]>now+ttl)return false
    return crypto.subtle.verify('HMAC',await signingKey(),Uint8Array.from(atob(parts[3]),c=>c.charCodeAt(0)),payloadFor(parts[1]+'.'+parts[2]))
   }
-  if(req.method==='GET'&&!login&&!logout)return json({configured:!issue,issue,model,authenticated:await authorized(),version:'1.7.0'})
+  if(req.method==='GET'&&!login&&!logout)return json({configured:!issue,issue,model,authenticated:await authorized(),version:'1.7.1'})
   if(req.method!=='POST'||req.headers.get('origin')!==url.origin||req.headers.get('content-type')!=='application/json'||req.headers.get('x-processlens')!=='1')return error('仅允许同站操作',403)
   if(logout)return session('',0)
   if(issue)return error('在线配置未就绪，请刷新工作台检查设置。',503)
@@ -140,7 +140,7 @@ export default {
     let result
     try{result=JSON.parse(raw)}catch{return fail('RESULT_JSON','模型输出无法解析为结构化结果。',422)}
     // Return the pre-correction prediction only to the authenticated evaluator.
-    const benchmark=['PL100-A','PL100-B','PL100-C'].includes(req.headers.get('x-processlens-eval'))
+    const benchmark=['PL100-A','PL100-B','PL100-C','routing'].includes(req.headers.get('x-processlens-eval'))
     const evaluation=benchmark?{prediction:structuredClone(result),apiMs:Date.now()-started}:{}
     const usage={model,tokens:obj.usage?.total_tokens||null,inputTokens:obj.usage?.input_tokens,outputTokens:obj.usage?.output_tokens}
     if(task==='flow'&&result&&typeof result.clarify==='boolean')result=Grounding.flow(input,result)
