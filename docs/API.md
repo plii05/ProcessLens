@@ -1,6 +1,8 @@
 # ProcessLens · 可选模型服务 / Optional model service
 
 访客可直接使用本地预演。在线 AI 需登录，预览并确认后才会产生模型请求。
+团队协作独立使用成员密钥与会话。创建团队时如未配置 `PROCESSLENS_TEAM_PASSWORD`，部署会沿用工作台密码。详见[团队配置与限制](Team.md)。
+
 
 ## 配置
 

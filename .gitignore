@@ -15,3 +15,8 @@ ProcessLens.html
 *.pem
 *.key
 run.json
+
+# Local development collaboration storage, including SQLite sidecar files.
+.processlens/
+*.sqlite
+*.sqlite-*

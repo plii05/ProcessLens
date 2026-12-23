@@ -1,12 +1,14 @@
 # ProcessLens · 企业流程挖掘与工作流自动化平台
 
-[在线体验](https://processlens.lee00c-05.workers.dev/) · [项目介绍](docs/Portfolio.md) · [三分钟演示](docs/Showcase.md) · [English](README.md) · v2.5.0
+[在线体验](https://processlens.lee00c-05.workers.dev/) · [项目介绍](docs/Portfolio.md) · [三分钟演示](docs/Showcase.md) · [English](README.md) · v2.6.0
 
 [![Offline verification](https://github.com/plii05/ProcessLens/actions/workflows/ci.yml/badge.svg)](https://github.com/plii05/ProcessLens/actions/workflows/ci.yml)
 
 团队将归档时限从 48 小时收紧到 36 小时，复核人员会多收到多少任务？哪些工单值得提前介入？ProcessLens 用事件日志还原路径，帮助运营团队比较规则、处理例外、复盘决策。
 
 **无需登录即可体验。** 打开「工单案例」，将每日名额从 2 调到 4。按默认假设，多复核 41 笔能多发现 23 笔最终超时的工单。调整参数不会修改原始日志。
+
+**[体验团队复核](https://processlens.lee00c-05.workers.dev/#team-demo)**　查看零售邮件方案如何从 16,000 个名额调整到 8,000 个，逐版检查修改项、复核意见与操作记录。示例使用模拟成员和记录，任何人都能查看。[团队协作](https://processlens.lee00c-05.workers.dev/#team)支持单独的成员密钥、角色授权、评论和历史恢复。只有确认共享的汇总与说明才会写入团队数据库。[权限与部署](docs/Team.md)
 
 **[8,000 封邮件应该发给谁？](https://processlens.lee00c-05.workers.dev/#targeting)**　在 32,000 人验证集上比较按增量、按购买倾向和随机选人。按增量选人比随机选人估计多带来 43 位购买者，销售额差异仍不确定。可调整名额、邮件和成本，导出决策简报。[按行业查看 7 个案例](https://processlens.lee00c-05.workers.dev/#decisions) · [回测口径与复算](docs/Targeting.md)
 
