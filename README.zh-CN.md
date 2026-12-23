@@ -1,12 +1,14 @@
 # ProcessLens · 企业流程挖掘与工作流自动化平台
 
-[在线体验](https://processlens.lee00c-05.workers.dev/) · [项目介绍](docs/Portfolio.md) · [三分钟演示](docs/Showcase.md) · [English](README.md) · v1.9.0
+[在线体验](https://processlens.lee00c-05.workers.dev/) · [项目介绍](docs/Portfolio.md) · [三分钟演示](docs/Showcase.md) · [English](README.md) · v2.0.0
 
 [![Offline verification](https://github.com/plii05/ProcessLens/actions/workflows/ci.yml/badge.svg)](https://github.com/plii05/ProcessLens/actions/workflows/ci.yml)
 
 团队将归档时限从 48 小时收紧到 36 小时，复核人员会多收到多少任务？哪些工单值得提前介入？ProcessLens 用事件日志还原路径，帮助运营团队比较规则、处理例外、复盘决策。
 
 **无需登录即可体验。** 打开「工单案例」，将每日名额从 2 调到 4。按默认假设，多复核 41 笔能多发现 23 笔最终超时的工单。调整参数不会修改原始日志。
+
+**[行业预测](https://processlens.lee00c-05.workers.dev/#industry)**　选择市政工单、医疗采购或电商履约，查看单笔 SHAP 或导入匿名 CSV。在「校准与漂移」查看 89,800 条后期样本的分行业结果，在「决策回放」比较复核名额和成本。[实验设计与适用范围](docs/Industries.md)
 
 [跨行业验证与适用边界](docs/Transfer.md)　电商模型不适合直接用于医疗采购或市政工单。
 
@@ -37,7 +39,7 @@
 
 ## 复现
 
-使用 Node 24、Python 3.12 和 Bash，无需安装第三方依赖。以下命令分别检查功能、重建工单数据和报告、验证构建并输出离线单文件。
+常规测试和构建使用 Node 24、Python 3.12 和 Bash。单独重训行业模型需要[科学计算依赖与原始数据](docs/Industries.md)。以下命令分别检查功能、重建工单数据和报告、验证构建并输出离线单文件。
 
 ```sh
 npm test
@@ -49,6 +51,6 @@ node scripts/validate-artifact.mjs
 node scripts/bundle.mjs ProcessLens.html
 ```
 
-数据保存在当前浏览器，清理浏览器数据会删除快照。单人原型不校验审批人身份，不向企业系统写入结果，模型默认关闭，启用方法见[服务端配置](docs/API.md)。请在切换设备前导出所需记录。
+数据保存在当前浏览器，清理浏览器数据会删除快照。单人原型不校验审批人身份，不向企业系统写入结果，外部 AI 助手默认关闭，启用方法见[服务端配置](docs/API.md)。请在切换设备前导出所需记录。
 
-真实数据来自 Ilya Verenich 的 [Helpdesk V1](https://doi.org/10.17632/39bp3vv62t.1)，随附 [MIT 许可](data/LICENSE-Helpdesk.txt)。公开运行记录来自 [pandas Actions](https://github.com/pandas-dev/pandas/actions)。
+行业模型使用 [Olist、SCMS 和 Boston 311](docs/Industries.md)。工单案例数据来自 Ilya Verenich 的 [Helpdesk V1](https://doi.org/10.17632/39bp3vv62t.1)，随附 [MIT 许可](data/LICENSE-Helpdesk.txt)。公开运行记录来自 [pandas Actions](https://github.com/pandas-dev/pandas/actions)。

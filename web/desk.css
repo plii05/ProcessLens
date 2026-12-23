@@ -110,3 +110,14 @@ button{transition:background-color .13s,border-color .13s}button.link{font-size:
 .shipUpload{color:#006d60;font-weight:600;cursor:pointer;display:inline-block;position:relative;border:1px solid #aed9d1;border-radius:8px;padding:7px 12px}
 .shipUpload input{position:absolute;inset:0;width:100%;opacity:0;cursor:pointer}
 .shipUpload:focus-within{outline:2px solid #007969}
+.riskPanel{padding:16px 20px}.riskChoices,.riskTabs{display:flex;gap:9px;flex-wrap:wrap}.riskChoices button{flex:1;font-weight:600}
+.riskControls,.shipInputs.riskCosts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));align-items:end;gap:16px}
+.riskControls{padding-top:14px}.riskControls label,.riskCosts label,.shipGrid form label{margin:0;min-width:0}
+.riskControls input,.riskControls select{width:100%;background:#f7fafb}.riskControls>div{border-left:2px solid #8fcac4;padding:0 0 0 16px;align-self:center}
+.riskControls b{display:block;font-size:19px;color:#174657}.riskTabs{border-bottom:1px solid #d8e4eb}
+.riskTabs button{padding:9px 14px;background:none;color:#4e6978;border:0;border-bottom:3px solid transparent;border-radius:0;font-weight:600}
+.riskTabs button.chosen,.riskTabs button:hover{color:#006d62;border-bottom-color:#00836f}
+.riskWide{grid-column:1/-1}.riskFoot{margin:18px 0}.riskWarn,#indEdit:not(:empty){padding:9px 12px;background:#fff5e5;color:#874012;border-radius:8px;margin-top:12px}
+.riskGap{width:90px;background:#eef3f5;border-radius:3px}.riskGap i{display:block;height:6px;border-radius:2px;background:#5274ad}.riskGap i+i{background:#008778;margin-top:3px}
+@media(max-width:820px){.riskControls,.shipInputs.riskCosts{grid-template-columns:repeat(2,minmax(0,1fr))}.riskChoices button{flex:1 1 180px}.riskTabs{gap:4px}.riskTabs button{font-size:13px;padding:7px}.riskPanel{padding:13px}}
+@media(max-width:540px){.shipGrid form .shipInputs{grid-template-columns:minmax(0,1fr)}.riskTabs button{flex:1 1 40%}}

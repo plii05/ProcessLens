@@ -1,12 +1,14 @@
 # ProcessLens
 
-[Live demo](https://processlens.lee00c-05.workers.dev/) · [Project brief](docs/Portfolio.md#english) · [简体中文](README.zh-CN.md) · v1.9.0
+[Live demo](https://processlens.lee00c-05.workers.dev/) · [Project brief](docs/Portfolio.md#english) · [简体中文](README.zh-CN.md) · v2.0.0
 
 [![Offline verification](https://github.com/plii05/ProcessLens/actions/workflows/ci.yml/badge.svg)](https://github.com/plii05/ProcessLens/actions/workflows/ci.yml)
 
 Which orders can a team archive automatically? Which tickets deserve early review? ProcessLens reconstructs event histories, tests routing rules and lets an operator work through the exceptions. The browser runs the analysis locally, with no model key or package install.
 
 **Start without a login.** Select **EN**, open **Helpdesk study**, and change the daily cap from 2 to 4. With the default assumptions, 41 extra reviews flag 23 more historical breaches. No ticket data leaves the browser during this replay.
+
+**[Industry risk](https://processlens.lee00c-05.workers.dev/#industry)** · Score an order, supply shipment or city request with its own model. Inspect SHAP contributions, compare raw and calibrated probabilities, then replay staffing decisions. The three later cohorts contain 89,800 records. [Methods, uncertainty and limitations](docs/Industries.md)
 
 [Cross-domain validation](docs/Transfer.md) · The retail model does not transfer reliably to public services or medical procurement.
 
@@ -57,6 +59,7 @@ Node 24, bash and Python 3.12 are the CI targets. No npm dependencies. The final
 | Path | Responsibility |
 |---|---|
 | web/engine.js, lab.js, operations.js | Trace reconstruction, routing and audit history |
+| web/industries.js, industry-engine.js, industry-batch.js | Local scoring, SHAP, calibration, threshold replay and review queues |
 | web/control.js, vault.js | Sign-offs, tasks and IndexedDB checkpoints |
 | web/science.js, study.js | Temporal validation, queue simulation and paired resampling |
 | worker/ | Optional model service and structured response validation |

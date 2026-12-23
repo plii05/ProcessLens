@@ -1,0 +1,2 @@
+// Derived from results/industry-sensitivity.json
+const risk_audit={"closed_only":{"n":63404,"overdue":9565,"overdue_rate":0.15085799003217462,"mean":0.20080572076672967,"auc":0.8313625529687374,"ap":0.4420436391630023,"brier":0.10930487585928214},"including_missing_closure":{"n":68636,"overdue":14796,"overdue_rate":0.21557200303047963,"mean":0.2108749722192131,"auc":0.8054313458729658,"ap":0.49845110714820356,"brier":0.1395331370960094}}

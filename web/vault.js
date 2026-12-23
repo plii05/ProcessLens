@@ -3,12 +3,12 @@ let db,ready=false,saveTick,dbState='连接中',lastSaved=0,saveVersion=0
 let holds=Object.create(null)
 let agentText='',floor=35,proposal=null,selectedGate='hours',zoom=1,positions={},agentLog=null
 function initDesk(){
- resetAI();resetResearch();resetOps();
+ resetAI();resetResearch();resetOps();Ship.restore();Industries.restore()
  holds=Object.create(null)
  agentText='';proposal=null;agentLog=null;selectedGate='hours';positions={};zoom=1
 }
 function picture(){
- return {shipping:Ship.snapshot(),reviewSettings:[...reviewSettings],studyHours,studyClean,spaceName,ctrl,pathA,pathB,priorRuns,signals,rows:d.rows,title,rule,rev,run,holds,steps,standard,owners,docs,training,budget,mins,sla,limit,positions,zoom,floor:Number.isFinite(floor)&&floor>=16&&floor<=100?floor:35,agentLog,page,currentBatch,settings,rsTab,onPublic}
+ return {industries:Industries.snapshot(),shipping:Ship.snapshot(),reviewSettings:[...reviewSettings],studyHours,studyClean,spaceName,ctrl,pathA,pathB,priorRuns,signals,rows:d.rows,title,rule,rev,run,holds,steps,standard,owners,docs,training,budget,mins,sla,limit,positions,zoom,floor:Number.isFinite(floor)&&floor>=16&&floor<=100?floor:35,agentLog,page,currentBatch,settings,rsTab,onPublic}
 }
 function applyPicture(s){
  const data=mine(s.rows)
@@ -17,7 +17,7 @@ function applyPicture(s){
  holds=Object.assign(Object.create(null),s.holds);owners=s.owners;docs=Object.assign(Object.create(null),s.docs);training=s.training
  budget=s.budget;mins=s.mins;sla=s.sla;limit=s.limit;positions=s.positions;zoom=s.zoom;floor=s.floor;agentLog=s.agentLog
  currentBatch=s.currentBatch||null;settings={...defaults(),...s.settings};rsTab=s.rsTab||0;onPublic=!!s.onPublic
- Ship.restore(s.shipping)
+ Ship.restore(s.shipping);Industries.restore(s.industries)
  reviewSettings=reviewDefaults.map((v,i)=>{const x=s.reviewSettings?.[i];return Number.isInteger(x)&&x>=0&&x<=reviewMax[i]?x:v})
  studyHours=[24,48,72,120,168].includes(s.studyHours)?s.studyHours:72;studyClean=s.studyClean!==false
  go(s.page)
@@ -63,6 +63,7 @@ async function boot(){
  state=await tx('readonly',s=>s.get('latest'))
  }catch{db=null}
  try{if(state){spaceName=state.spaceName||spaceName;applyPicture(state)}else restoreDemo()}catch{db=null;restoreDemo()}
+ if(typeof location!=='undefined'&&location.hash==='#industry')go(20)
  ready=true
  if(db){lastSaved=state?.time||0;statusDB('已保存到本机');persist()}else statusDB('仅本次会话')
  document.addEventListener('change',dirty)

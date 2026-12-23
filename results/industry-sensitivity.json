@@ -1,0 +1,55 @@
+{
+  "model": "boston311",
+  "score": "Frozen browser raw risk. No fitting, calibration or threshold selection.",
+  "source_sha256": "afdb6d7cba51a39b89156485d0a68473b16975d4693c119420794b65010d090b",
+  "start_inclusive": "2019-09-01",
+  "end_inclusive": "2019-12-31",
+  "outcome": "Source on_time flag. OVERDUE = 1 and ONTIME = 0.",
+  "interpretation": "Missing closure timestamps may reflect unresolved cases or incomplete records. Their flags describe the source snapshot and do not confirm final closure times. This sensitivity comparison changes eligibility, not the scoring model.",
+  "counts": {
+    "source_rows": 256705,
+    "missing_open_dt": 0,
+    "later_starts": 80583,
+    "later_missing_by_field": {
+      "open_dt": 0,
+      "sla_target_dt": 11941,
+      "subject": 0,
+      "reason": 0,
+      "source": 0,
+      "closed_dt": 7249,
+      "on_time": 0
+    },
+    "later_deadline_before_open": 6,
+    "valid_deadline": 68636,
+    "valid_deadline_undefined_flag": 0,
+    "valid_deadline_closed_before_open": 0,
+    "included_missing_closed_dt": 5232,
+    "included_missing_closed_dt_overdue": 5231,
+    "included_missing_closed_dt_ontime": 1
+  },
+  "closed_only": {
+    "n": 63404,
+    "overdue": 9565,
+    "overdue_rate": 0.15085799003217462,
+    "mean": 0.20080572076672967,
+    "auc": 0.8313625529687374,
+    "ap": 0.4420436391630023,
+    "brier": 0.10930487585928214
+  },
+  "including_missing_closure": {
+    "n": 68636,
+    "overdue": 14796,
+    "overdue_rate": 0.21557200303047963,
+    "mean": 0.2108749722192131,
+    "auc": 0.8054313458729658,
+    "ap": 0.49845110714820356,
+    "brier": 0.1395331370960094
+  },
+  "change_from_closed_only": {
+    "overdue_rate": 0.06471401299830501,
+    "mean": 0.010069251452483441,
+    "auc": -0.02593120709577157,
+    "ap": 0.05640746798520124,
+    "brier": 0.030228261236727255
+  }
+}

@@ -1,4 +1,4 @@
-const sections8=[['工作台',[17,18,12,15,4]],['流程分析',[0,16,1,13]],['模拟与决策',[19,2,7,14]],['自动化',[5,6,3]],['更多工具',[10,11,8,9]]]
+const sections8=[['工作台',[17,18,12,15,4]],['流程分析',[0,16,1,13]],['模拟与决策',[20,19,2,7,14]],['自动化',[5,6,3]],['更多工具',[10,11,8,9]]]
 const paths8=[
 'M4 3h6v5H4zM14 16h6v5h-6zM4 16h6v5H4zM7 8v8m0-5h10v5',
 'M4 20V5m0 15h17M8 16v-5m5 5V6m5 10v-3',
@@ -30,7 +30,7 @@ function menu8(){
  const pending=run?.rows.filter(isOpen).length
  return sections8.map(([n,items],j)=>{
  const open=!folded.has(j)||items.includes(page)
- return '<div class="navset"><button class="caption" aria-expanded="'+open+'" onclick="toggleSection('+j+')">'+n+glyph(19)+'</button><div '+(open?'':'hidden')+'>'+items.map(i=>'<button '+(page===i?'class="sel" aria-current="page"':'')+' onclick="go('+i+')">'+glyph(i===19?1:i===18?4:i)+tabs[i]+(i===15&&pending?'<em>'+pending+'</em>':'')+'</button>').join('')+'</div></div>'
+ return '<div class="navset"><button class="caption" aria-expanded="'+open+'" onclick="toggleSection('+j+')">'+n+glyph(19)+'</button><div '+(open?'':'hidden')+'>'+items.map(i=>'<button '+(page===i?'class="sel" aria-current="page"':'')+' onclick="go('+i+')">'+glyph(i===20?13:i===19?1:i===18?4:i)+tabs[i]+(i===15&&pending?'<em>'+pending+'</em>':'')+'</button>').join('')+'</div></div>'
  }).join('')
 }
 function toggleSection(j){
@@ -93,7 +93,7 @@ function dashboard(){
  const rows=run?run.rows:routing(),{bins,step,lo,hi}=buckets8(d.list)
  const cards=[['流程实例',d.list.length,d.rows.length+' 条事件',12,0],['平均历时',num(d.avg)+' h','P90 为 '+num(d.list.map(x=>x.h).sort((a,b)=>a-b)[Math.ceil(.9*d.list.length)-1])+' h',22,1],['重复活动率',pct(d.repeat/d.list.length),d.repeat+' 笔含重复活动',23,16],['流程变体',d.paths.length,d.ns.length+' 个活动节点',5,16]]
  return '<div class="row homeTitle"><div><h1>流程总览</h1><p>'+esc(short(title,54))+'</p></div><div class="date8">'+glyph(21)+day8(lo)+'　–　'+day8(hi)+'</div></div>'+
- '<div class="decisionStrip"><div><b>'+(english?'What changes when the deadline moves?':'调整时限后，多少流程需要人工复核？')+'</b><p>'+(english?'Compare rules on this log or explore a separate historical dataset.':'用当前日志模拟分流，或打开独立的真实工单案例。')+'</p></div><div class="row">'+btn(english?'Simulate rules':'模拟分流','go(2)','primary')+btn(english?'Helpdesk study':'查看真实工单','go(18)','secondary')+btn(english?'Delivery risk':'订单预警','go(19)','secondary')+'</div></div>'+
+ '<div class="decisionStrip"><div><b>'+(english?'What changes when the deadline moves?':'调整时限后，多少流程需要人工复核？')+'</b><p>'+(english?'Compare rules on this log or explore a separate historical dataset.':'用当前日志模拟分流，或打开独立的真实工单案例。')+'</p></div><div class="row">'+btn(english?'Simulate rules':'模拟分流','go(2)','primary')+btn(english?'Helpdesk study':'查看真实工单','go(18)','secondary')+btn(english?'Industry risk':'行业预测','go(20)','secondary')+'</div></div>'+
  '<div class="kpis8">'+cards.map(([n,v,h,i,p])=>'<button onclick="go('+p+')"><span>'+n+'</span><i>'+glyph(i)+'</i><b>'+v+'</b><small>'+h+'</small></button>').join('')+'</div>'+
  '<div class="grid8"><section>'+head('流程趋势',switch8(['实例数','平均历时'],trendMode,'changeTrend'))+'<p>按开始时间统计 · UTC · '+(step===1?'每天':'每 '+step+' 天')+' · '+(trendMode?'小时':'笔')+'（点击数据点查看明细）</p>'+trend8(bins)+'</section>'+allocation8(rows)+'</div>'+
  '<div class="grid8"><section>'+head('耗时最长的流转',btn('瓶颈诊断 →','go(1)'))+'<p>按相邻活动的平均间隔排序</p><div class="rank8">'+(d.es.slice(0,5).map((e,i)=>'<button onclick="showEdge('+i+')"><span>'+esc(e.from+' → '+e.to)+'</span><i><em style="width:'+100*e.avg/(d.es[0].avg||1)+'%"></em></i><b>'+num(e.avg)+' h</b></button>').join('')||'<p>暂无相邻事件</p>')+'</div></section>'+
