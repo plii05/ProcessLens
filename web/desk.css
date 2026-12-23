@@ -210,3 +210,62 @@ button{transition:background-color .13s,border-color .13s}button.link{font-size:
 @media(max-width:1160px){.fieldGrid{grid-template-columns:190px minmax(0,1fr);gap:12px}.fieldPanel{padding:17px}.fieldItem{padding:10px 7px}.fieldStats>div{padding:0 12px}.fieldMenu{padding:8px}}
 @media(max-width:810px){.fieldGrid{grid-template-columns:minmax(0,1fr)}.fieldMenu{display:none}.fieldSelect{display:block;width:100%}}
 @media(max-width:590px){.fieldStats{grid-auto-flow:row;grid-template-columns:1fr 1fr;row-gap:13px;padding:13px 0}.fieldStats>div:nth-child(3){grid-column:1/-1;border:0}.fieldPanel{padding:14px}.fieldControls{border:0}.fieldControls .riskTabs{width:100%;border-bottom:1px solid var(--line)}.fieldSwitch{margin-top:4px}.fieldBar{gap:7px;grid-template-columns:85px 1fr auto}.fieldPanel h2{font-size:18px}.fieldChecks summary{font-size:12px}.fieldGrid{margin:10px 0}.fieldFoot button{white-space:normal}}
+/* Decision cases and the retail holdout. */
+.dcTabs,.dcFilters{display:flex;gap:4px;align-items:center;flex-wrap:wrap}
+.dcTabs{border-radius:10px;background:#e3eaee;padding:4px}
+.dcTabs button,.dcFilters button{font-size:13px;border:0;padding:7px 14px;border-radius:7px;color:#486277;background:transparent;font-weight:600}
+.dcTabs button[aria-pressed=true]{color:#006f62;background:white;box-shadow:0 1px 4px #12374518}
+.dcTabs button:hover,.dcFilters button:hover{color:#006f62;background:#ddf1ed}
+.dcFilters{margin:21px 0 14px}
+.dcFilters button[aria-pressed=true]{background:#0b746a;color:white}
+.dcFeature{background:#e2f4f1;border-color:#c6e7e2;display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;padding:21px 24px}
+.dcFeature small{color:#006e64;font-size:12px;font-weight:700;letter-spacing:.07em}
+.dcFeature h2{font-size:21px;color:#103f42;line-height:1.4;margin:6px 0}
+.dcFeature p{color:#41635f;margin:0;max-width:64ch}.dcFeature button{flex-shrink:0}
+.dcGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.dcGrid .dcCard{margin:0;padding:21px;min-width:0;display:flex;flex-direction:column}
+.dcEyebrow{font-size:13px;color:#087568;display:flex;align-items:center;gap:6px;font-weight:600;flex-wrap:wrap}
+.dcEyebrow small{color:var(--muted);margin-left:auto;font-size:12px;font-weight:500}
+.dcCard h2{font-size:18px;line-height:1.42;margin:12px 0 6px}
+.dcCard p{margin:0 0 14px;font-size:14px;color:#475d70}
+.dcNext{background:#f2f6fa;border-radius:8px;padding:10px 12px;font-size:13px;margin-top:auto;color:#304c63}
+.dcNext b{color:#204258;margin-right:9px}
+.dcAction{display:flex;justify-content:space-between;margin-top:12px;gap:14px;align-items:baseline}
+.dcAction button{white-space:nowrap}.dcAction details,.tgPanel details{min-width:0;font-size:13px;color:var(--muted)}
+.dcAction details p,.tgPanel details p{margin:8px 0;font-size:13px}
+.dcAction a,.tgPanel a{color:#006e64;overflow-wrap:anywhere}
+.tgControl,.tgPanel{padding:19px 22px;margin-bottom:16px;min-width:0}
+.tgControl h2,.tgPanel h2{margin:0;font-size:18px;line-height:1.5}
+.tgInputs{display:grid;grid-template-columns:1.3fr 1.1fr 1fr 1fr 1fr;gap:17px;align-items:end;margin:14px 0 10px}
+.tgInputs label{display:grid;gap:6px;min-width:0;font-size:13px;color:#425f73;margin:0}
+.tgInputs select,.tgInputs input{min-width:0;width:100%;height:39px;padding:6px 9px;background:#f8fbfd;color:#143345;border-radius:7px;border:1px solid #cedce4}
+.tgInputs input[type=range]{accent-color:#00786b;padding:0;cursor:pointer}
+.tgInputs b{color:#006e62;float:right}
+.tgPanel small,.tgControl small{font-size:12px;color:#526c80;line-height:1.6}
+.tgTiles{margin-top:15px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));background:#edf7f6;padding:14px 0;border-radius:10px}
+.tgTiles>div{padding:0 18px;display:grid;align-content:start;border-left:1px solid #c8e5e2;overflow-wrap:anywhere}
+.tgTiles>div:first-child{border-left:0}
+.tgTiles strong{font-size:25px;color:#0c4b49;font-weight:680;line-height:1.5;font-variant-numeric:tabular-nums}
+.tgPanel p{font-size:13px;line-height:1.7;margin:11px 0 0}
+.tgPanel .tgConclusion{margin:11px 0 17px;color:#2a4a5f;font-size:14px}
+.tgPanel h3{margin:16px 0 10px;font-size:15px}
+.tgPanel .scroll{margin-top:14px}
+.tgPanel summary{margin:16px 0 0;cursor:pointer}
+.tgPlot{display:grid;gap:13px;font-size:13px;font-variant-numeric:tabular-nums;margin:12px 0}
+.tgLine{display:grid;grid-template-columns:114px minmax(0,1fr) 70px 115px;gap:14px;align-items:center}
+.tgLine strong,.tgLine small{text-align:right}
+.tgTrack{position:relative;height:5px;background:#f1f5f8;border-radius:3px;color:#587797}
+.tgLine:first-child .tgTrack,.tgLine:first-child strong,.tgLine:first-child>span{color:#007c6e;font-weight:700}
+.tgTrack i,.tgTrack b,.tgTrack em{position:absolute;top:50%;transform:translateY(-50%);display:block}
+.tgTrack i{height:22px;border-left:1px dashed #94acbb}
+.tgTrack em{height:4px;border-radius:3px;background:currentColor;opacity:.68}
+.tgTrack b{height:11px;width:11px;border-radius:50%;background:currentColor;transform:translate(-50%,-50%);box-shadow:0 0 0 2px #fff}
+@media(max-width:1100px){.tgInputs{grid-template-columns:1fr 1fr 1fr}.tgInputs label:first-child{grid-column:span 2}}
+@media(max-width:760px){.dcGrid{grid-template-columns:minmax(0,1fr)}.dcGrid .dcCard,.dcFeature,.tgPanel,.tgControl{padding:16px}
+.dcFeature h2{font-size:18px}.dcFilters{gap:2px}.dcFilters button{padding:6px 9px}.tgInputs{gap:10px;grid-template-columns:1fr 1fr}.tgInputs label:first-child{grid-column:span 2}
+.tgLine{grid-template-columns:92px minmax(0,1fr) 62px;gap:4px 9px;font-size:12px}.tgLine small{grid-column:2/-1}
+.tgTiles>div{padding:0 9px}.tgTiles strong{font-size:19px}.tgTiles small{font-size:11px}}
+@media(max-width:540px){.tgTiles{grid-template-columns:1fr 1fr;row-gap:10px}
+.tgTiles>div:first-child{grid-column:span 2;display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}.tgTiles>div:nth-child(2){border-left:0}
+.dcTabs button{padding:6px 10px}.dcAction{gap:4px}.tgPanel .scroll{overflow-x:auto;max-width:100%}}
+.dcBottom{display:flex;justify-content:flex-end;margin-top:14px}

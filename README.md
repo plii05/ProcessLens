@@ -1,12 +1,14 @@
 # ProcessLens
 
-[Live demo](https://processlens.lee00c-05.workers.dev/) · [Project brief](docs/Portfolio.md#english) · [简体中文](README.zh-CN.md) · v2.4.0
+[Live demo](https://processlens.lee00c-05.workers.dev/) · [Project brief](docs/Portfolio.md#english) · [简体中文](README.zh-CN.md) · v2.5.0
 
 [![Offline verification](https://github.com/plii05/ProcessLens/actions/workflows/ci.yml/badge.svg)](https://github.com/plii05/ProcessLens/actions/workflows/ci.yml)
 
 Which orders can a team archive automatically? Which tickets deserve early review? ProcessLens reconstructs event histories, tests routing rules and lets an operator work through the exceptions. The browser runs the analysis locally, with no model key or package install.
 
 **Start without a login.** Select **EN**, open **Helpdesk study**, and change the daily cap from 2 to 4. With the default assumptions, 41 extra reviews flag 23 more historical breaches. No ticket data leaves the browser during this replay.
+
+**[Who gets the 8,000 emails?](https://processlens.lee00c-05.workers.dev/#targeting)** Compare uplift, purchase propensity and random selection on a 32,000-customer holdout. The default policy added an estimated 43 buyers vs random selection, with no clear sales advantage. Adjust coverage, offer and costs, then export the decision brief. [Seven cases by industry](https://processlens.lee00c-05.workers.dev/#decisions) · [Methods and reproduction](docs/Targeting.md#english)
 
 **[Explore seven field experiments](https://processlens.lee00c-05.workers.dev/#field)** · Compare two retail emails, check whether donation lift translates to higher receipts, or examine what 150 unknown appointments mean for a reminder trial. [Import existing assignments](https://processlens.lee00c-05.workers.dev/#field-import) for 2–12 arms with unequal allocation, control comparisons and separate cost and revenue fields. [Sources and calculation guide](docs/Field-experiments.md#english)
 

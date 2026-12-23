@@ -212,7 +212,7 @@ const TrialDesk=(()=>{
   if(!b?.trial)return
   const t=b.trial,m=C.evaluate(b.rows,t)
   const spend=m.economics.incrementalCost==null?null:m.economics.incrementalCost*m.n+t.fixed
-  save(t.id+'-report.json',JSON.stringify({version:'2.4.0',model:b.model,simulated:!!demo,maskedOutcomes:demo?.masked?100:0,
+  save(t.id+'-report.json',JSON.stringify({version:'2.5.0',model:b.model,simulated:!!demo,maskedOutcomes:demo?.masked?100:0,
    design:{...t,allocation:'1:1 within five raw-risk bands',endpoint:'ITT A minus B late rate',alpha:.05,power:.8},
    evaluation:m,addedSpend:spend,roiAssumed:spend>0&&m.economics.totalNet!==null?m.economics.totalNet/spend:null,
    roiRecorded:spend>0&&m.economics.observed?m.economics.observed.totalNet/spend:null,

@@ -95,7 +95,7 @@ const FieldView=(()=>{
   const controls='<div class="row fieldControls"><div class="riskTabs">'+btnTab(0,tr('干预效果','Effects'))+btnTab(1,tr('收入与收益','Economics'))+'</div>'+variants+'</div>'
   const source=study?'<a href="'+esc(study.url)+'" target="_blank" rel="noopener noreferrer">'+esc(study.source)+' ↗</a>':btn(tr('移除本机汇总','Remove local summary'),'FieldDesk.clear()','tiny')
   return title(tr('真实实验','Field experiments'),tr('查看 7 项公开实验，或导入已有分组，比较干预效果与收益。','Inspect seven published trials or analyze your own assigned groups.'),
-   btn(tr('设计新实验 →','Design a trial →'),'go(23)','secondary'))+
+   btn(tr('决策案例','Decision cases'),'DecisionDesk.open(0)','secondary')+(study?.id==='retail'?btn(tr('投放回测','Targeting'),'DecisionDesk.open(1)','primary'):'')+btn(tr('设计新实验 →','Design a trial →'),'go(23)','secondary'))+
    '<div class="fieldGrid">'+picker(index,local,example)+'<section class="fieldPanel"><div class="row">'+
    '<h2>'+name+'</h2>'+pill(kind,!study&&example)+'</div><p>'+desc+'</p>'+
    '<div class="fieldStats">'+col(tr('总样本','Units'),number(all.n))+col(tr('对照组','Control'),label(all.control))+stat+'</div>'+

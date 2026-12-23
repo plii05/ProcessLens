@@ -4,7 +4,7 @@ const RiskDesk=(()=>{
  const C=OutcomeCore,M=OutcomeMetrics,tr=(zh,en)=>english?en:zh
  const models={boston311:risk_boston311,scms:risk_scms,olist:risk_olist}
  const names={boston311:'Boston 311',scms:'SCMS',olist:'Olist'}
- const version='2.4.0'
+ const version='2.5.0'
  let batches=[],current=null,demo=null,tab=0,filter='all',term='',offset=0
  let generation=0,preview=null,proposal=null,notice='',selection=null
  const list=()=>demo?[demo,...batches]:batches
