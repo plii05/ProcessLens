@@ -108,12 +108,13 @@ const extraUI={
  "替换该实例的现有材料分派？": "Replace the existing assignment for this case?",
  "移除下次执行的统计异常标记？历史批次不变。": "Clear anomaly flags for the next run? Past batches will stay unchanged.",
  "载入公开日志将替换当前日志、材料、定时和运行记录。继续？": "Replace the log, materials, schedule and runs with public data?",
- "用此快照替换当前工作区并取消定时？": "Restore this snapshot and cancel scheduled runs?",
+ "恢复快照会替换当前工作区并取消定时。快照之后新增的预警批次、复核和回填记录也会被替换。继续吗？": "Replace this workspace and cancel scheduled runs? This also replaces risk batches, reviews and outcomes added since the snapshot.",
  "删除此快照？": "Delete this snapshot?",
  "永久清除本机的 ProcessLens 工作区和全部快照，恢复示例？": "Permanently clear local ProcessLens workspaces and snapshots and restore the demo?",
  "请检查 CSV 表头": "Check CSV headers",
  "CSV 列名或映射重复": "Duplicate column names or mappings",
  "引号未闭合": "Unclosed CSV quote",
+ "请使用有效的 UTF-8 CSV 文件": "Use a valid UTF-8 CSV file",
  "没有可导出的记录": "No records to export",
  "已恢复快照": "Snapshot restored",
  "快照保存失败，请检查存储空间": "Cannot save snapshot. Check available space.",
@@ -153,7 +154,7 @@ const extraUI={
  "笔": "cases"
 ,
 '流程开始时间趋势':'Case start trend','已完成':'Completed','按开始时间统计':'By start time',
-'行业预测':'Industry risk','订单预警':'Delivery risk','工单案例':'Helpdesk study','默认工作区':'Default workspace','切换工作区':'Switch workspace','本机存档':'Snapshots','已保存到本机':'Saved locally','正在保存':'Saving','连接中':'Connecting','仅本次会话':'Session only','日志保存在本机':'Local storage','使用说明':'Help','打开导航':'Open navigation','关闭菜单':'Close menu','关闭':'Close','模拟数据':'simulated','预览变化':'Preview changes','查看记录':'View run','工作区样本':'Workspace data','返回工作区样本':'Return to workspace','新工作区名称':'Workspace name','创建并切换':'Create and switch','打开':'Open','新建快照':'Save snapshot','快照名称':'Snapshot name','历史快照':'Saved snapshots','恢复':'Restore','删除':'Delete','当前工作区':'Current workspace','清空所有本机工作区和快照':'Clear all workspaces and snapshots','还没有手动快照':'No snapshots yet',
+'预警复核':'Risk reviews','行业预测':'Industry risk','订单预警':'Delivery risk','工单案例':'Helpdesk study','默认工作区':'Default workspace','切换工作区':'Switch workspace','本机存档':'Snapshots','已保存到本机':'Saved locally','正在保存':'Saving','连接中':'Connecting','仅本次会话':'Session only','日志保存在本机':'Local storage','使用说明':'Help','打开导航':'Open navigation','关闭菜单':'Close menu','关闭':'Close','模拟数据':'simulated','预览变化':'Preview changes','查看记录':'View run','工作区样本':'Workspace data','返回工作区样本':'Return to workspace','新工作区名称':'Workspace name','创建并切换':'Create and switch','打开':'Open','新建快照':'Save snapshot','快照名称':'Snapshot name','历史快照':'Saved snapshots','恢复':'Restore','删除':'Delete','当前工作区':'Current workspace','清空所有本机工作区和快照':'Clear all workspaces and snapshots','还没有手动快照':'No snapshots yet',
 '导入事件日志':'Import event log','预检文件':'Check file','恢复示例':'Reset demo','确认替换并导入':'Replace and import','重新选择':'Choose again','导入预检':'Import checks','下载全部错误':'Download errors','通用流程 · 自动识别末节点':'Generic · detect end event','应用业务规则（按活动名精确匹配）':'Business template (exact activity match)','载入模板':'Load scenario','活动关键词':'Activity','按活动筛选备选路径':'Filter by activity','任务检索':'Search tasks','编号、负责人或处理组':'ID, owner or team','处理组':'Team','状态筛选':'Status','搜索编号':'Search ID','搜索实例编号':'Search case ID','否':'No','间隔':'Delay','时间（UTC）':'Time (UTC)','已退回':'Returned','退回':'Return','批准归档':'Approve','转派':'Reassign','补正':'Correct','补正提交':'Resubmit','重新打开':'Reopen','复核':'Review','未分配':'Unassigned','处理中':'In progress','暂无任务':'No tasks','高':'High','紧急':'Urgent','负责人':'Owner','截止时间（本地）':'Due (local)','保存任务':'Save task','经办人':'Operator','处理说明或补正依据':'Decision notes or evidence','接收组（仅转派时填写）':'New team (reassignment only)','确认通过':'Sign off','已通过':'Signed','待补正':'Awaiting changes','移除':'Remove','出现重复':'Repeated event','缺少材料':'Missing documents','材料风险待复核':'Flagged document','上批未结':'Carried forward','统计异常待核查':'Statistical flag','会签':'Sign-off','截止':'Due','超时升级':'Overdue','分配任务':'Assign task','节点设置':'Node settings','已启用路径核对':'Path check enabled','全局':'Global','路径与历时':'Path + time','当前环节':'Current step','路径':'Path','预警分位数':'Alert quantile','加入下次复核':'Queue for review','活动重复':'Repeated activity','仅转派时填写':'For reassignment','末节点':'Last event','手动':'Manual','定时':'Scheduled','预览':'Preview','当前方案':'Current plan','模拟结果':'Simulation','仍需人工复核':'Manual review','预计释放工时':'Hours released','对应人工成本':'Labor value','基础复核建议人数':'Suggested staff','重复':'Repeat','处理说明':'Notes','导出变化清单':'Export changes','下载变化清单':'Download changes','本机工作区':'Local workspace','时间':'Time','成功':'Success','创建':'Created','多个工作区':'Workspaces','当前':'Current','下一页':'Next','上一页':'Previous','复核队列':'Review queue','批次':'Batch','自动分派':'Auto routing','待确认':'Pending','差异':'Gap','工作流结果':'Result','保留原分派':'Keep team','分派组':'Team','相似度':'Similarity','处置':'Decision','试算结果':'Estimate','时间（小时）':'Time (hours)','下载 JSON':'Download JSON','执行时间':'Run time','未结':'Open','历史批次':'Previous runs','完整记录':'Records','下载 CSV':'Download CSV','笔流程实例':'cases','条事件':'events','笔含重复活动':'with repeats','个活动节点':'activities','种活动':'activities','笔模拟实例':'simulated cases','笔实例':'cases','次失败':'failures','次新增会签':'additional approvals','次':'occurrences','种变体':'variants','笔可归档':'eligible','笔转人工':'for review','笔偏离':'deviations','种路径':'paths','种':'types','种活动':'activities','笔':'cases','小时':'h','分钟':'min','分':'min','人':'staff','批':'batches','组':'teams','多出':'Extra','缺少':'Missing','不超过':'Up to','为':'','阈值':'Threshold','实际间隔':'Actual gap','历史中位数':'Median','分数':'Score','证据':'Evidence','注入标签':'Injected label','无':'None','测试集占比':'Test share','误差减少':'MAE reduction','平均历时差':'Mean gap','偏离组':'Variants','参考组':'Reference','覆盖率':'Coverage','转人工':'Review','总时限':'Deadline','截止时间':'Due time','一致':'match','当前状态':'Current status','会签组':'Approvals','活动节点':'activities','节点':'node','操作说明':'Instructions','无可行解':'No feasible plan','执行流程':'Execution','无重复':'No repeats','推荐':'Recommended','天':'days','每天':'daily','请选择条件并填写未使用的组名，最多 6 组。':'Select criteria and enter a unique name. Up to six teams.','请填写经办人和处理说明':'Enter an operator and a note.','请先完成所有会签':'Complete all sign-offs first.'
 }
 const words=Object.assign(Object.create(null),englishUI,extraUI)
@@ -163,6 +164,7 @@ function translate9(s){
  if(Object.hasOwn(words,k))return s.replace(k,words[k])
  if(k.startsWith('新建批次并'))return 'Re-evaluate closed cases and keep open reviews? '+(k.includes('最早')?'The oldest run will be removed. Export it first if needed.':'The last five runs are retained.')
  const patterns=[
+ [/^CSV 引号位置错误 · (\d+)$/,'Misplaced CSV quote in record $1'],
  [/^CSV 数据行列数不符 · (\d+)$/,'Wrong number of columns in data row $1'],
  [/^将 (\d+) 笔异常加入/,'Flag $1 anomalies for review in the next run? Existing evidence will be updated.'],
  [/^漏掉 ([\d.]+%) 的失败$/,'Missed $1 of failures'],
@@ -180,7 +182,7 @@ function translate9(s){
  [/^选择 UTF-8 CSV/,'UTF-8 CSV · 50,000 events, 8 MB maximum. Confirmation replaces the current log, assignments, schedule and run history.'],
  [/^无时区时/,'Timestamps without offsets use local time. One activity per row.'],
  [/^切换前自动保存/,'Switching saves the current project and cancels scheduled runs. Snapshots are shared locally.'],
- [/^自动保存当前日志/,'Logs, rules and decisions are saved in this browser. Timers and drafts are not saved.'],
+ [/^自动保存当前日志/,'Logs, rules, decisions and tracked risk batches are saved in this browser. Timers and drafts are not saved.'],
  [/^载入 (\d+) 笔模拟/,'Loading $1 simulated cases replaces the current log, rules, schedule and runs. Save a snapshot first.'],
  [/^选择已走过的 (\d+) 个节点/,'Select $1 observed steps and enter elapsed hours.'],
  [/^共 (\d+) 笔，按/,'$1 cases by status. Returned cases take precedence.'],
@@ -235,7 +237,7 @@ function toggleLanguage(){
  }
  english=!english
  try{localStorage.setItem('pl-lang',english?'en':'zh')}catch{}
- if([11,17,18,19,20].includes(page))render()
+ if([11,17,18,19,20,21].includes(page))render()
  lang9()
 }
 

@@ -1,4 +1,4 @@
-const sections8=[['工作台',[17,18,12,15,4]],['流程分析',[0,16,1,13]],['模拟与决策',[20,19,2,7,14]],['自动化',[5,6,3]],['更多工具',[10,11,8,9]]]
+const sections8=[['工作台',[17,18,12,15,21,4]],['流程分析',[0,16,1,13]],['模拟与决策',[20,19,2,7,14]],['自动化',[5,6,3]],['更多工具',[10,11,8,9]]]
 const paths8=[
 'M4 3h6v5H4zM14 16h6v5h-6zM4 16h6v5H4zM7 8v8m0-5h10v5',
 'M4 20V5m0 15h17M8 16v-5m5 5V6m5 10v-3',
@@ -27,10 +27,10 @@ function glyph(i){return '<svg viewBox="0 0 24 24" width="18" height="18" fill="
 let pages8=[0,0,0]
 let folded=new Set([4]),trendMode=0,boardMode=0,taskMode=0
 function menu8(){
- const pending=run?.rows.filter(isOpen).length
+ const pending=run?.rows.filter(isOpen).length,reviewPending=RiskDesk.openCount()
  return sections8.map(([n,items],j)=>{
  const open=!folded.has(j)||items.includes(page)
- return '<div class="navset"><button class="caption" aria-expanded="'+open+'" onclick="toggleSection('+j+')">'+n+glyph(19)+'</button><div '+(open?'':'hidden')+'>'+items.map(i=>'<button '+(page===i?'class="sel" aria-current="page"':'')+' onclick="go('+i+')">'+glyph(i===20?13:i===19?1:i===18?4:i)+tabs[i]+(i===15&&pending?'<em>'+pending+'</em>':'')+'</button>').join('')+'</div></div>'
+ return '<div class="navset"><button class="caption" aria-expanded="'+open+'" onclick="toggleSection('+j+')">'+n+glyph(19)+'</button><div '+(open?'':'hidden')+'>'+items.map(i=>'<button '+(page===i?'class="sel" aria-current="page"':'')+' onclick="go('+i+')">'+glyph(i===20?13:i===19?1:i===18?4:i)+tabs[i]+(i===15&&pending?'<em>'+pending+'</em>':i===21&&reviewPending?'<em>'+reviewPending+'</em>':'')+'</button>').join('')+'</div></div>'
  }).join('')
 }
 function toggleSection(j){

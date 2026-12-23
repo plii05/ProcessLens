@@ -11,6 +11,7 @@ const IndustryBatch=(()=>{
  let rows=[],offset=0,error='',domain='',generation=0
  function reset(){
   rows=[];offset=0;error='';domain='';generation++
+  Industries.dropBatch?.()
  }
  // Reject incomplete quoting or silently shifted columns before scoring any row.
  function decode(text){
@@ -92,6 +93,13 @@ const IndustryBatch=(()=>{
    return sum+(p-q)*Math.log(p/q)
   },0)
  }
+ function summary(q=queue()){
+  const model=Industries.model()
+  if(!q.length||domain!==model.id)return null
+  const counts={total:q.length,review:0,overflow:0,routine:0}
+  for(const {status} of q)counts[status]++
+  return {...counts,psi:psi(q,model.drift.reference)}
+ }
  function redraw(){
   const el=document.querySelector('#industryBatch')
   if(el)el.outerHTML=view()
@@ -105,7 +113,8 @@ const IndustryBatch=(()=>{
    const text=await file.text()
    if(token!==generation||id!==Industries.model().id)return
    const parsed=parse(text)
-   rows=parsed;domain=id;offset=0;error=''
+   generation++;rows=parsed;domain=id;offset=0;error=''
+   Industries.dropBatch?.()
   }catch(e){
    if(token!==generation||id!==Industries.model().id)return
    error=tr('未导入。','Import cancelled. ')+(rows.length?tr('仍显示上批结果。','Previous results retained. '):'')+e.message
@@ -129,7 +138,11 @@ const IndustryBatch=(()=>{
  function view(){
   const m=Industries.model(),{threshold,cap}=Industries.settings()
   if(domain&&domain!==m.id)reset()
-  const q=queue(),n=q.length,count=k=>q.filter(r=>r.status===k).length
+  const q=queue(),n=q.length,totals=summary(q)
+  const tracking=typeof RiskDesk==='undefined'?'':'<div class="decisionStrip"><div><b>'+tr('从预警到复核','From alert to review')+'</b><p>'+
+   (n?tr('下方为单个文件的试算。确认跟踪时会扣除本行业当天已用名额，锁定评分和策略，为所有记录保留回填入口。','This preview covers one file. Tracking deducts prior daily allocations in this industry, freezes scores and keeps all cases for follow-up.'):
+    tr('先选择本行业 CSV，或用模拟批次体验复核和回填。','Choose an industry CSV or try a simulated batch.'))+'</p></div>'+
+    (n?btn(tr('创建复核批次','Create review batch'),'RiskDesk.request()','primary'):btn(tr('体验模拟批次','Try demo batch'),'RiskDesk.example()','secondary'))+'</div>'
   const labels=tr({review:'优先复核',overflow:'名额已满',routine:'常规跟踪'},{review:'Review',overflow:'Over cap',routine:'Routine'})
   const date='YYYY-MM-DD',stamp=date+'THH:mm:ss'
   return '<section id="industryBatch">'+head(tr('批量预测','Batch scoring'),'<div class="row">'+btn(tr('下载模板','Template'),'IndustryBatch.template()','tiny')+
@@ -141,16 +154,17 @@ const IndustryBatch=(()=>{
    (m.id==='olist'?'<p>'+tr('交运前小时数、商品行数、商品总价和运费（BRL）、收货州与发货州。','Hours before dispatch, item count, price and freight (BRL), destination and seller state.')+'</p><p>'+Delivery.states.join(' · ')+'</p>':
     '<p>'+tr('按原文大小写填写，列表外的类别请明确填 __OTHER__。','Use exact case. Enter __OTHER__ for unlisted categories.')+'</p>'+
     Object.entries(m.categories).map(([k,v])=>'<p><b>'+esc(k)+'</b>　'+esc(v.join(' · '))+'</p>').join(''))+'</details>'+
-   (error?'<p role="alert">'+esc(error)+'</p>':'')+
-   (n?'<div class="reviewStats">'+[[tr('总数','Records'),n],[labels.review,count('review')],[labels.overflow,count('overflow')],[labels.routine,count('routine')]].map(([k,v])=>'<div><small>'+k+'</small><b>'+v+'</b></div>').join('')+'</div>'+
-    '<p>PSI '+psi(q,m.drift.reference).toFixed(3)+' · n = '+n+' · '+tr('原始风险与参考分布对比，10 个等宽区间。','Raw scores vs reference, 10 equal bins. ')+(n<100?tr('样本不足 100 条，漂移值仅供参考。','Small sample under 100. Interpret with caution.'):'')+'</p>'+
+   (error?'<p role="alert">'+esc(error)+'</p>':'')+tracking+
+   (n?'<div class="reviewStats">'+[[tr('总数','Records'),n],[labels.review,totals.review],[labels.overflow,totals.overflow],[labels.routine,totals.routine]].map(([k,v])=>'<div><small>'+k+'</small><b>'+v+'</b></div>').join('')+'</div>'+
+    '<p>PSI '+totals.psi.toFixed(3)+' · n = '+n+' · '+tr('原始风险与参考分布对比，10 个等宽区间。','Raw scores vs reference, 10 equal bins. ')+(n<100?tr('样本不足 100 条，漂移值仅供参考。','Small sample under 100. Interpret with caution.'):'')+'</p>'+
     '<div class="row"><div>'+btn(tr('导出全部','Export all'),'IndustryBatch.download()')+btn(tr('清空批次','Clear batch'),'IndustryBatch.clear()')+'</div><div>'+
     (offset?btn(tr('上一页','Previous'),'IndustryBatch.move(-20)'):'')+(offset+1)+'–'+Math.min(offset+20,n)+' / '+n+
     (offset+20<n?btn(tr('下一页','Next'),'IndustryBatch.move(20)'):'')+'</div></div>'+
     table(tr('匿名编号|开始时间|原始分数|所选风险|建议|解释','ID|Start|Raw|Selected risk|Action|Explanation'),q.slice(offset,offset+20).map(({row,raw,risk,status},i)=>
      [esc(row.id),esc(row.start.replace('T',' ')),(100*raw).toFixed(2)+'%',(100*risk).toFixed(2)+'%',labels[status],btn('SHAP','IndustryBatch.inspect('+(offset+i)+')','tiny')])):'')+'</section>'
  }
- return {view,load,template,download,reset,parse,queue,psi,clear(){reset();redraw()},
+ return {view,load,template,download,reset,parse,queue,psi,summary,revision:()=>generation,clear(){reset();redraw()},
+  status(id){return domain===Industries.model().id?queue().find(r=>r.row.id===id)?.status:null},
   move(n){if(offset+n>=0&&offset+n<rows.length)offset+=n;redraw()},
   inspect(i){if(rows[i]&&domain===Industries.model().id)Industries.inspect({...rows[i].row})}}
 })()

@@ -86,6 +86,16 @@ Download the template for one industry. Keep `id,start,due` and the following co
 
 Use `YYYY-MM-DD` or `YYYY-MM-DDTHH:mm:ss`. Olist expects hours to dispatch, BRL amounts, and one two-letter state each for destination and origin. For SCMS and Boston, enter exact category labels or `__OTHER__`. The browser processes the batch locally. Export the queue to retain scores, policy settings and suggested actions. A queue export triggers no assignment.
 
+## Review and outcome tracking
+
+[Run the simulated workflow](https://processlens.lee00c-05.workers.dev/#review-demo) · [Historical replay](Feedback-validation.md#english)
+
+Select **Create review batch** and confirm to save the original scores, decisions, deadline and policy in this browser. Grouped SHAP contributions are optional and checked by default for up to 100 assigned cases. Raw feature columns stay out of tracked records. Import split files chronologically. Already allocated slots in the same workspace, industry and start day count toward the cap even after completion. Reusing the same set of case IDs opens the saved batch. Partial overlaps block admission.
+
+Use **Risk reviews** to assign a team, record an action and reopen a case. Finishing a task leaves its observed outcome unchanged. Under **Outcomes**, download the template for all cases. Keep `batch_id` and `id`, then set `outcome` to `late`, `ontime` or blank. Preview the changes before applying them. Blanks preserve existing values. Case and history CSVs include identifiers. The aggregate JSON omits individual IDs and notes. Named snapshots retain their copies after a batch is removed.
+
+Check coverage separately for assigned, over-cap and routine cases. Recall and false positive rates use known outcomes only. The evaluation compares threshold, allocation and completion, and shows calibration errors and ranking quality when defined. It cannot measure the effect of an intervention. The simulated demo is isolated and resets on reload.
+
 ## Sources and reproduction
 
 - [Olist Brazilian E-Commerce](https://www.kaggle.com/datasets/olistbr/brazilian-ecommerce) supplies the original ZIP. The retail model and derived scores follow [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/). Attribute Olist, retain the license on adaptations and limit use to non-commercial purposes.

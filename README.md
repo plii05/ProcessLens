@@ -1,6 +1,6 @@
 # ProcessLens
 
-[Live demo](https://processlens.lee00c-05.workers.dev/) · [Project brief](docs/Portfolio.md#english) · [简体中文](README.zh-CN.md) · v2.0.0
+[Live demo](https://processlens.lee00c-05.workers.dev/) · [Project brief](docs/Portfolio.md#english) · [简体中文](README.zh-CN.md) · v2.1.0
 
 [![Offline verification](https://github.com/plii05/ProcessLens/actions/workflows/ci.yml/badge.svg)](https://github.com/plii05/ProcessLens/actions/workflows/ci.yml)
 
@@ -9,6 +9,8 @@ Which orders can a team archive automatically? Which tickets deserve early revie
 **Start without a login.** Select **EN**, open **Helpdesk study**, and change the daily cap from 2 to 4. With the default assumptions, 41 extra reviews flag 23 more historical breaches. No ticket data leaves the browser during this replay.
 
 **[Industry risk](https://processlens.lee00c-05.workers.dev/#industry)** · Score an order, supply shipment or city request with its own model. Inspect SHAP contributions, compare raw and calibrated probabilities, then replay staffing decisions. The three later cohorts contain 89,800 records. [Methods, uncertainty and limitations](docs/Industries.md)
+
+**[Risk review demo](https://processlens.lee00c-05.workers.dev/#review-demo)** · Review one simulated alert. Under **Outcomes**, preview and confirm the 12 demo results. See which late cases fell below the threshold and which exceeded the daily cap. For your own CSV, confirm tracking in Industry risk to save decisions locally. [Replay across three industries](docs/Feedback-validation.md#english)
 
 [Cross-domain validation](docs/Transfer.md) · The retail model does not transfer reliably to public services or medical procurement.
 

@@ -47,6 +47,8 @@ async function testLocal(){
  const req=(body,headers={})=>fetch('http://127.0.0.1:8787/run',{method:'POST',headers:{'Content-Type':'text/csv',...headers},body})
  assert.equal((await (await req(fs.readFileSync(__dirname+'/../examples/sample.csv'))).json()).summary.archived,185)
  assert.equal((await req('bad')).status,400)
+ assert.equal((await req(h+'x,完成入库,2025-02-30T12:00:00Z')).status,400)
+ assert.equal((await req(h+'x,完成""入库,2024-02-29T12:00:00Z')).status,400)
  assert.equal((await req('bad',{origin:'https://example.invalid'})).status,403)
  } finally {server.close()}
 }

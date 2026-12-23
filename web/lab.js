@@ -52,6 +52,11 @@ function audit(data,seq){
  const base=ref?ref.sum/ref.ids.length:null
  return {risk,base,groups:[...groups.values()].map(g=>({...g,avg:g.sum/g.ids.length,delta:base===null?null:g.sum-g.ids.length*base})).sort((a,b)=>b.delta-a.delta)}
 }
+function reviewTeam(r,id,gate){
+ if(gate==='policy')return r.policy.owner
+ const doc=Object.hasOwn(r.docs||{},id)?r.docs[id]:null
+ return doc||r.owners?.[gate]||'运营组'
+}
 function plan(data,r){
  const risks=(r.steps.includes('spec')||r.groups?.some(g=>g.keys.includes('spec')))?audit(data,r.seq).risk:new Map()
  return data.list.map(x=>{
@@ -67,7 +72,7 @@ function plan(data,r){
  }
  const checks=(r.groups||[]).filter(g=>g.keys.length&&g.keys[g.all?'every':'some'](k=>!!failed[k])).map(g=>({team:g.team,key:JSON.stringify(g),ok:false}))
  if(checks.length){failed.parallel='会签 '+checks.map(c=>c.team).join(' / ');reasons.push('parallel')}
- return {...(checks.length?{checks}:{}),id:x.id,h:x.h,status:reasons.length?'待复核':'自动归档',reason:reasons.map(k=>failed[k]).join('、'),first:reasons[0]||'',team:reasons.length?(reasons[0]==='policy'?r.policy.owner:doc||r.owners[reasons[0]]||"运营组"):'归档库'}
+ return {...(checks.length?{checks}:{}),id:x.id,h:x.h,status:reasons.length?'待复核':'自动归档',reason:reasons.map(k=>failed[k]).join('、'),first:reasons[0]||'',team:reasons.length?reviewTeam(r,x.id,reasons[0]):'归档库'}
  })
 }
 // FIFO discrete-event replay. One arrival per observed case end, one completion per review.
@@ -108,6 +113,6 @@ function drivers(data,risks){
  return [...a.values()].map(e=>({...e,diff:e.other-e.ref})).sort((a,b)=>Math.abs(b.diff)-Math.abs(a.diff))
 }
 
-return {drivers,audit,plan,queue,teams,gates,classify,evaluate}
+return {drivers,audit,plan,queue,teams,gates,classify,evaluate,reviewTeam}
 })()
 if(typeof module!=='undefined')module.exports=Lab

@@ -121,3 +121,26 @@ button{transition:background-color .13s,border-color .13s}button.link{font-size:
 .riskGap{width:90px;background:#eef3f5;border-radius:3px}.riskGap i{display:block;height:6px;border-radius:2px;background:#5274ad}.riskGap i+i{background:#008778;margin-top:3px}
 @media(max-width:820px){.riskControls,.shipInputs.riskCosts{grid-template-columns:repeat(2,minmax(0,1fr))}.riskChoices button{flex:1 1 180px}.riskTabs{gap:4px}.riskTabs button{font-size:13px;padding:7px}.riskPanel{padding:13px}}
 @media(max-width:540px){.shipGrid form .shipInputs{grid-template-columns:minmax(0,1fr)}.riskTabs button{flex:1 1 40%}}
+/* Risk reviews */
+.ocEmpty{display:grid;grid-template-columns:1.35fr 1fr;gap:32px;padding:clamp(20px,4vw,56px);align-items:center}
+.ocEmpty h2{font-size:clamp(21px,2.1vw,30px);line-height:1.4;margin:16px 0 10px;max-width:22em}
+.ocEmpty p{max-width:38em;margin-bottom:22px}.ocSteps{background:#f2f8f8;border-radius:12px;padding:6px 20px}
+.ocSteps>div{display:flex;align-items:center;padding:14px 0;gap:12px}.ocSteps>div+div{border-top:1px solid #dceae9}
+.ocSteps b{color:#007367;font-variant-numeric:tabular-nums;font-size:13px}
+.ocSummary{margin-top:16px;padding:17px 20px}
+.ocSummary>p{margin:10px 0 0}.ocSummary .row{gap:8px;max-width:100%}
+.ocSummary select{font-weight:600;max-width:100%;color:#18475a;background:#f7fafb}
+.ocTiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin-top:14px;border-top:1px solid var(--line);padding-top:14px}
+.ocTiles>div{padding:0 20px}.ocTiles>div:first-child{padding-left:0}.ocTiles>div+div{border-left:1px solid var(--line)}
+.ocTiles b{display:block;font:650 26px/1.25 system-ui;font-variant-numeric:tabular-nums;margin-top:4px;color:#123e4b}
+.ocTiles b small{font-size:14px;font-weight:500}.ocTiles .bar{height:5px;margin-top:8px;max-width:205px}
+.ocTiles>div:nth-child(3) b{color:#a04f16}.ocTiles>div:last-child .bar i{background:#5479af}
+.ocList td:nth-child(3),.ocEvidence b{font-variant-numeric:tabular-nums}.ocList td [data-original]{display:block;max-width:17em;white-space:normal;overflow-wrap:anywhere}
+.ocList td button{white-space:nowrap}.ocList .scroll{margin:12px 0}.ocPager{margin-top:12px}
+.ocSearch{display:flex;align-items:center;gap:7px;flex-wrap:wrap}.ocSearch input,.ocSearch select{font-size:13px;padding:7px 10px;min-width:0}
+.ocSearch input{width:175px}.ocSearch button{padding:7px 12px}
+.ocPreview{background:#f3faf8;border:1px solid #bee1da;border-radius:10px;padding:14px 18px;margin-top:16px}
+.ocPreview .toolrow{margin:14px 0 8px}.ocError:empty{display:none}.ocError{color:#a13425}
+.ocEvidence{margin:14px 0}.ocEvidence .row{padding:5px 0}.ocEvidence summary{color:#007367;font-weight:600;margin:4px 0}
+.pill.quiet{color:#4d6270;background:#eaf0f4}dialog [data-original]{overflow-wrap:anywhere}
+@media(max-width:840px){.ocEmpty{grid-template-columns:1fr;gap:18px}.ocTiles{grid-template-columns:repeat(2,minmax(0,1fr));row-gap:20px}.ocTiles>div{padding:0 12px}.ocTiles>div:nth-child(3){border-left:0;padding-left:0}.ocTiles b{font-size:22px}.ocSummary{padding:14px}.ocSearch{width:100%}.ocSearch input{flex:1 1 80px}.ocSummary select{font-size:13px}.ocPreview{padding:10px}.ocList .scroll td{font-size:13px}}

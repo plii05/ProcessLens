@@ -26,9 +26,29 @@ function addBranch(){
  cancelFrozen();render();toast('已更新会签条件，原预约已取消')
 }
 function dropBranch(i){ctrl.groups.splice(i,1);cancelFrozen();render()}
-function inheritTasks(row,old){
+// A check's key records the branch definition. Its thresholds and evidence live
+// in the frozen batch rules, including in snapshots created before this check.
+function reviewChanges(before,after){
+ const changed=new Set(['hours','end'].filter(k=>before[k]!==after[k]))
+ if(before.seq?.length!==after.seq?.length||before.seq?.some((v,i)=>v!==after.seq[i]))changed.add('spec')
+ const fields=new Map()
+ const value=(rule,k,id)=>Object.hasOwn(rule[k]||{},id)?rule[k][id]:null
+ return (check,id)=>{
+  // A removed branch can still have an outstanding obligation from an older run.
+  if(!fields.has(check.key)){
+   let keys
+   try{keys=JSON.parse(check.key).keys}catch{}
+   fields.set(check.key,Array.isArray(keys)?keys:null)
+  }
+  const keys=fields.get(check.key)
+  return !keys||keys.some(k=>changed.has(k)||
+   k==='doc'&&['docs','holds'].some(f=>value(before,f,id)!==value(after,f,id))||
+   k==='signal'&&JSON.stringify(value(before,'signals',id))!==JSON.stringify(value(after,'signals',id)))
+ }
+}
+function inheritTasks(row,old,needsReview){
  row.task=old.task?{...old.task}:null
- const merged=new Map((old.checks||[]).map(c=>[c.team,{...c}]))
+ const merged=new Map((old.checks||[]).map(c=>[c.team,{...c,ok:c.ok&&!needsReview(c,old.id)}]))
  for(const c of row.checks||[])if(merged.get(c.team)?.key!==c.key)merged.set(c.team,c)
  if(merged.size)row.checks=[...merged.values()]
 }
@@ -68,7 +88,8 @@ function saveTask(i){
  checkLog(x,who,owner+' · '+priority+' · '+new Date(due).toLocaleString(),'分配任务',run.id)
  x.task={owner,priority,due};dlg.close();render();persist()
 }
-function tasks(){
+function tasks(){return RiskDesk.board()+workflowTasks()}
+function workflowTasks(){
  if(!run)return '<section><h2>尚未生成任务</h2><p>执行工作流后，需复核的事项会进入看板。</p>'+btn('预览并执行','go(3)','primary')+'</section>'
  prepareTasks(run.rows,run.rule.reviewHours||24,Date.parse(run.time))
  const active=run.rows.map((x,i)=>({x,i})).filter(t=>isOpen(t.x))
@@ -152,7 +173,7 @@ async function changeSpace(i){
  try{
  const next=i<0?null:await tx('readonly',s=>s.get(key))
  if(i>=0&&!next)throw Error()
- if(next)applyPicture(next);else restoreDemo()
+ if(next)applyPicture(next);else{RiskDesk.restore();restoreDemo()}
  spaceName=name
  await tx('readwrite',s=>{
  s.add(before,'space:'+before.spaceName)

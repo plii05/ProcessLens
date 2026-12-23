@@ -12,6 +12,9 @@ const Industries=(()=>{
  const rate=v=>v==null?'—':(v*100).toFixed(2)+'%',fmt=v=>v.toLocaleString('en-US',{maximumFractionDigits:2})
  const stats=a=>'<div class="reviewStats">'+a.map(([k,v])=>'<div><small>'+k+'</small><b>'+v+'</b></div>').join('')+'</div>'
  let index=0,tab=0,plans=models.map((_,i)=>defaults(i)),row=null,global=false,fromBatch=false
+ // Keep incomplete inputs (including empty numeric fields) separate from the last scored case.
+ // Neither belongs in snapshot(). Renders can happen on a policy, tab or language change.
+ let draft=null,issue=''
  const model=()=>models[index],settings=()=>plans[index]
  function restore(state){
   index=[0,1,2].includes(state?.index)?state.index:0
@@ -22,7 +25,7 @@ const Industries=(()=>{
    for(const [k,max] of Object.entries(maxima))if(Number.isInteger(p?.[k])&&p[k]>=0&&p[k]<=max)s[k]=p[k]
    return s
   })
-  row=null;global=false;fromBatch=false;IndustryBatch.reset()
+  startOver();IndustryBatch.reset()
  }
  function example(i=0){
   const id='EX-'+(i+1),m=model()
@@ -46,7 +49,13 @@ const Industries=(()=>{
   const outOfRange=x[0]<m.support[0]||x[0]>m.support[1],other=Object.values(r).includes('__OTHER__')
   return {raw,risk,expected,sums,margin,outOfRange,other}
  }
- function startOver(){row=null;global=false;fromBatch=false}
+ function startOver(){row=null;global=false;fromBatch=false;draft=null;issue=''}
+ function dropBatch(){
+  if(!fromBatch)return
+  startOver()
+  // A replacement file may finish reading after the user opened an old case.
+  if(tab===0&&$('#indEdit'))render()
+ }
  function select(i){
   if(index===i)return
   index=i;startOver();IndustryBatch.reset();render()
@@ -69,24 +78,40 @@ const Industries=(()=>{
   function list(k,values){
    return '<label class="'+(index===2?'':'riskWide')+'">'+text[k]+'<select name="'+k+'">'+values.map(v=>'<option value="'+esc(v)+'" '+(v===r[k]?'selected':'')+'>'+esc(v==='__OTHER__'?tr('其他（无独立编码）','Other (unencoded)'):v)+'</option>').join('')+'</select></label>'
   }
-  return '<form onsubmit="event.preventDefault();Industries.submit(this)" oninput="Industries.pending()"><div class="shipInputs">'+
+  return '<form autocomplete="off" onsubmit="event.preventDefault();Industries.submit(this)" oninput="Industries.pending(this)"><div class="shipInputs">'+
    input('start',tr(['受理时间','发单日期','交运时间'],['Opened','PO sent','Dispatched'])[index],clock?'datetime-local':'date')+
    input('due',tr(['SLA 截止时间','计划交付日','承诺送达日'],['SLA target','Scheduled date','Promised date'])[index],index===0?'datetime-local':'date')+
    (index===2?Object.keys(limits).map(k=>input(k,text[k],'number')).join('')+list('dest',D.states)+list('origin',D.states):
     Object.entries(model().categories).map(([k,values])=>list(k,[...values,'__OTHER__'])).join(''))+
-   '</div><div class="row"><small>'+stamp+' · '+tr('输入仅用于本次试算','Session only')+'</small><button type="submit" class="primary">'+tr('计算风险','Score case')+'</button></div><p role="status" id="indEdit"></p></form>'
+   '</div><div class="row"><small>'+stamp+' · '+tr('输入仅用于本次试算','Session only')+'</small><button type="submit" class="primary">'+tr('计算风险','Score case')+'</button></div><p role="status" id="indEdit">'+editNote()+'</p></form>'
+ }
+ function editNote(){
+  if(!draft)return ''
+  if(issue==='invalid')return tr('请检查日期先后、字段范围和类别，再计算风险。','Check dates, limits and categories before scoring.')
+  if(issue==='export')return tr('尚未导出报告。请先计算修改后的风险。','Report not exported. Score the edited case first.')
+  return tr('输入已变更，请重新计算风险。','Inputs changed. Score the case again.')
+ }
+ function waiting(){
+  return '<p>'+tr('重新计算后，这里将显示最新风险、建议和 SHAP 解释。','Score the case to refresh its risk, recommendation and SHAP explanation.')+'</p>'
+ }
+ function pending(f,reason=''){
+  draft=Object.fromEntries(new FormData(f));issue=reason
+  $('#indEdit').textContent=editNote()
+  $('#indOutcome').innerHTML=waiting()
  }
  function submit(f){
   const r=Object.fromEntries(new FormData(f))
   for(const k of ['start','due'])if(r[k].length===16)r[k]+=':00'
   if(index===2)for(const k in limits)r[k]=r[k]===''?NaN:+r[k]
-  try{score(r)}catch{$('#indEdit').textContent=tr('请检查日期先后、字段范围和类别。尚未更新评分。','Check dates, limits and categories. Score unchanged.');return}
-  row=r;global=false;fromBatch=false;render()
+  try{score(r)}catch{pending(f,'invalid');return}
+  // A hypothetical edit must never inherit a real queue position.
+  if(fromBatch&&row.id&&Object.keys(r).every(k=>r[k]===row[k]))r.id=row.id
+  row=r;draft=null;issue='';global=false;render()
  }
- function groups(){
+ function groups(groupIndex=index){
   const f=fields(),days=tr('剩余天数','Days left'),week=tr('开始星期','Weekday')
   return [[days,week,f.subject,f.reason,f.source,tr('受理时刻','Start hour'),tr('时限小时数','Hours allowed')],
-   [days,week,f.country,f.product,f.vendor],[days,f.hours,f.items,tr('跨州运输','Interstate'),f.price,f.freight,week,f.dest,f.origin]][index]
+   [days,week,f.country,f.product,f.vendor],[days,f.hours,f.items,tr('跨州运输','Interstate'),f.price,f.freight,week,f.dest,f.origin]][groupIndex]
  }
  function bars(e){
   const a=global?(index===2?olistData.importance:model().importance):e.sums,names=groups()
@@ -97,12 +122,19 @@ const Industries=(()=>{
   }).join('')+'</div>'
  }
  function single(){
-  const r=row||example(),e=score(r,true),s=settings(),high=e.risk>=s.threshold/100
+  const r=row||example(),input='<div class="shipGrid"><section>'+head(fromBatch?tr('批次试算','From batch'):tr('案例输入','Case details'),'<div class="row">'+[0,1].map(i=>btn(tr('示例 ','Example ')+(i+1),'Industries.sample('+i+')','tiny')).join('')+'</div>')+
+   (fromBatch?'<p>'+(r.id?esc(r.id)+' · ':'')+tr('试算不会修改原批次。','Scoring here leaves the batch unchanged.')+'</p>':'')+form(draft||r)+'</section><section id="indOutcome">'
+  if(draft)return input+waiting()+'</section></div>'
+  const e=score(r,true),s=settings(),high=e.risk>=s.threshold/100
+  const status=fromBatch&&r.id?IndustryBatch.status(r.id):null
   const tips=tr(['建议核对工单归属与队列积压。','建议向供应商核实预计发运时间。','建议核对承运进度和预计到货时间。'],
    ['Check department routing and queue backlog.','Confirm the expected ship date with the vendor.','Check shipment progress and ETA.'])
-  const hint=index===1?tr('仅供探索，请结合最新交期人工判断。','Exploratory only. Verify the latest delivery plan manually.'):!high?tr('低于阈值，按常规跟踪。','Below threshold. Track routinely.'):s.cap===0?tr('达到阈值，当前名额为零。','At threshold or above, with no capacity.'):tips[index]
-  return '<div class="shipGrid"><section>'+head(fromBatch?tr('批次试算','From batch'):tr('案例输入','Case details'),'<div class="row">'+[0,1].map(i=>btn(tr('示例 ','Example ')+(i+1),'Industries.sample('+i+')','tiny')).join('')+'</div>')+
-   (fromBatch?'<p>'+esc(r.id)+' · '+tr('原批次保持不变，名额以批量分派为准。','The batch stays unchanged. See Batch for capacity.')+'</p>':'')+form(r)+'</section><section>'+
+  const hint=status==='overflow'?tr('当日名额已满，本笔未获分派。','Over cap. No review slot was assigned for this day.'):
+   index===1?tr('仅供探索，请结合最新交期人工判断。','Exploratory only. Verify the latest delivery plan manually.'):
+   !high?tr('低于阈值，按常规跟踪。','Below threshold. Track routinely.'):
+   s.cap===0?tr('达到阈值，当前名额为零。','At threshold or above, with no capacity.'):
+   (status==='review'?tr('已分配复核名额。','Review slot assigned. '):'')+tips[index]
+  return input+
    '<div class="shipScore"><div><small>'+tr('预计逾期风险','Estimated late risk')+'</small><b>'+rate(e.risk)+'</b></div><div>'+tag(methodsLabel(s.method),high?'warm':'blue')+'　'+tr('原始','Raw')+' '+rate(e.raw)+'<p>'+hint+'</p></div></div>'+
    (e.other||e.outOfRange?'<p class="riskWarn">'+tr('存在未编码类别或超出训练期天数范围，请人工核实。','Unencoded category or date span outside training range. Verify manually.')+'</p>':'')+
    head(global?tr('全局重要性','Global importance'):tr('本笔 SHAP 贡献','Case SHAP'),btn(global?tr('查看本笔','This case'):tr('全局重要性','Global importance'),'Industries.toggle()','tiny'))+bars(e)+
@@ -183,7 +215,7 @@ const Industries=(()=>{
   const m=model(),s=settings(),buttons=tr(['单笔预测','批量分派','校准与漂移','决策回放'],['Score case','Batch','Calibration & drift','Decision replay'])
   const notes=tr(['工单受理时预测是否超过 SLA。主回测仅含已关闭工单，可能低估逾期风险。','采购发单时预测逾期。仅供探索，校准期仅 18 笔逾期，测试期仅 30 笔。','交运时预测能否按期送达。此处单独留出后期测试集，与「订单预警」全期样本不同。'],
    ['Predict SLA breaches at opening. The main replay covers closed requests and may understate risk.','Exploratory only. Predict late delivery at PO issue. Only 18 late cases for calibration and 30 for testing.','Predict late delivery at handoff. This later cohort differs from the full Delivery risk study.'])
-  return '<div class="row"><div><h1>'+tr('行业预测','Industry risk')+'</h1><p>'+notes[index]+'</p></div>'+tag(tr('本地推理 · 独立样本','Local scoring · separate data'),'blue')+'</div>'+
+  return '<div class="row"><div><h1>'+tr('行业预测','Industry risk')+'</h1><p>'+notes[index]+'</p></div>'+'<div class="row">'+tag(tr('本地推理','Local scoring'),'blue')+btn(tr('预警复核 →','Risk reviews →'),'go(21)','tiny')+'</div>'+'</div>'+
    '<section class="riskPanel"><div class="riskChoices">'+titles().map((n,i)=>btn(n,'Industries.select('+i+')',i===index?'primary':'')).join('')+'</div>'+
    '<div class="riskControls"><label>'+tr('评分方式','Scoring method')+'<select onchange="Industries.set(this,\'method\')">'+methods.map(k=>'<option value="'+k+'" '+(k===s.method?'selected':'')+'>'+methodsLabel(k)+'</option>').join('')+'</select></label>'+
    control('threshold',tr('预警阈值（%）','Threshold (%)'))+control('cap',tr('每日复核名额','Reviews per day'))+
@@ -195,16 +227,22 @@ const Industries=(()=>{
    '　<a href="https://github.com/plii05/ProcessLens/blob/main/docs/Industries.md" target="_blank" rel="noopener noreferrer">'+tr('数据来源与方法','Sources and methods')+' ↗</a></p>'
  }
  function report(){
+  if(tab===0&&draft){
+   issue='export';$('#indEdit').textContent=editNote()
+   return
+  }
   const {id,cuts,end,counts,excluded,validation,test,drift,intervals,selected}=model()
-  save(id+'-audit.json',JSON.stringify({version:'2.0.0',id,cuts,end,counts,excluded,validation,test,drift,intervals,closureAudit:index===0?risk_audit:null,validationPick:selected,
-   assumptions:settings(),decision:decision(),explanation:tab===0?{...score(row||example(),true),groups:groups(),scale:'raw log-odds'}:null,
+  save(id+'-audit.json',JSON.stringify({version:'2.1.0',id,cuts,end,counts,excluded,validation,test,drift,intervals,closureAudit:index===0?risk_audit:null,validationPick:selected,
+   assumptions:settings(),decision:decision(),batch:tab===1?IndustryBatch.summary():null,
+   batchStatus:tab===0&&fromBatch&&row?.id?IndustryBatch.status(row.id):null,
+   explanation:tab===0?{...score(row||example(),true),groups:groups(),scale:'raw log-odds'}:null,
    notes:'Historical completed cases. Hypothetical benefits only. No uploaded rows or case IDs included.'},null,2))
  }
- return {view,report,model,settings,example,score,select,set,submit,restore,decision,
+ return {view,report,model,settings,groups,example,score,select,set,submit,restore,decision,
   snapshot:()=>({index,tab,plans:plans.map(p=>({...p}))}),
-  inspect(r){score(r);row=r;fromBatch=true;global=false;tab=0;render()},
+  inspect(r){score(r);startOver();row=r;fromBatch=true;tab=0;render()},
   sample(i){startOver();row=example(i);render()},
-  pending(){$('#indEdit').textContent=tr('输入已变更，请计算后查看新结果。','Inputs changed. Score again to see the new result.')},
+  pending,dropBatch,
   show(i){tab=i;render()},toggle(){global=!global;render()},
   resetPlan(){plans[index]=defaults(index);render()},
   apply(){const {best}=decision();if(best)settings().threshold=best.threshold;else settings().cap=0;render()},

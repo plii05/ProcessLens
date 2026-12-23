@@ -22,11 +22,13 @@ function openAnomaly(){onPublic=false;rsTab=1;go(13)}
 function isOpen(x){return ['待复核','已退回'].includes(x.status)}
 function buildBatch(data,r,prev){
  const rows=Lab.plan(data,r)
- if(prev)rows.forEach((x,i)=>{
+ if(!prev)return rows
+ const needsReview=reviewChanges(prev.rule,r)
+ rows.forEach((x,i)=>{
   const old=prev.rows[i]
   if(old.id!==x.id)throw Error('批次与日志不匹配')
   if(!isOpen(old))return
-  inheritTasks(x,old);x.reason=[x.reason,'上批未结'].filter(Boolean).join('、')
+  inheritTasks(x,old,needsReview);x.reason=[x.reason,'上批未结'].filter(Boolean).join('、')
   x.status=old.status;x.team=old.team;x.log=[...(old.log||[])];x.at=old.at
   x.origin=old.origin||{batch:prev.id,reason:old.reason,signal:Object.hasOwn(prev.rule.signals||{},x.id)?prev.rule.signals[x.id]:null}
  })
@@ -35,17 +37,24 @@ function buildBatch(data,r,prev){
 function replayMessage(){
  return '新建批次并按当前规则重新判断已结事项？未结事项将保留状态和记录。'+(priorRuns.length>=5?'最早的历史批次将移出，请先导出需要保留的记录。':'保留最近 5 个历史批次。')
 }
+function batchChanges(){
+ const pending=x=>(x.checks||[]).filter(c=>!c.ok).map(c=>c.team)
+ return buildBatch(d,config(),run).flatMap((x,i)=>{
+  const old=run.rows[i],before=pending(old),after=pending(x)
+  if(x.status===old.status&&before.length===after.length&&before.every((team,j)=>team===after[j]))return []
+  return [[x.id,old.status,x.status,x.reason,before.join(' / '),after.join(' / ')]]
+ })
+}
 function preRun(){
  let html=signalPanel()+'<section>'+head('复核安排',btn('调整成本和期限','go(14)'))+'<p>会签组 '+ctrl.groups.length+' 个 · 新任务期限 '+ctrl.deadline+' 小时 · 未结事项沿用原期限</p></section>'
  if(!run)return html
- let next=buildBatch(d,config(),run)
- let changed=next.filter((x,i)=>x.status!==run.rows[i].status)
- return html+'<section>'+head('重跑预览 · 对比 #'+run.id,tag(changed.length+' 笔状态变化','blue'))+
+ let changed=batchChanges()
+ return html+'<section>'+head('重跑预览 · 对比 #'+run.id,tag(changed.length+(english?' status or sign-off changes':' 笔状态或待会签变化'),'blue'))+
  '<p>保留 '+run.rows.filter(isOpen).length+' 笔未结事项。已结事项重新判断。执行前可下载全部变化。</p>'+
- (changed.length?table('编号|原状态|新状态|原因',next.flatMap((x,i)=>x.status===run.rows[i].status?[]:[[esc(x.id),run.rows[i].status,x.status,esc(x.reason||'符合归档条件')]]).slice(0,6))+btn('下载变化清单','exportChanges()'):'')+'</section>'
+ (changed.length?table(english?'ID|Before|After|Reason|Pending before|Pending after':'编号|原状态|新状态|原因|原待会签|新待会签',changed.slice(0,6).map(([id,a,b,reason,old,next])=>[esc(id),a,b,esc(reason||'符合归档条件'),esc(old||'—'),esc(next||'—')]))+btn('下载变化清单','exportChanges()'):'')+'</section>'
 }
 function exportChanges(){
- csvOut('changes.csv',[['case_id','before','after','reason'],...buildBatch(d,config(),run).flatMap((x,i)=>x.status===run.rows[i].status?[]:[[x.id,run.rows[i].status,x.status,x.reason]])])
+ csvOut('changes.csv',[['case_id','before','after','reason','pending_before','pending_after'],...batchChanges()])
 }
 function decide(row,action,who,note,batch,team){
  const transitions={'待复核':{'批准':'人工批准','退回':'已退回','转派':'待复核'},'已退回':{'补正提交':'待复核'},'人工批准':{'重新打开':'待复核'},'自动归档':{'重新打开':'待复核'}}
@@ -54,7 +63,10 @@ function decide(row,action,who,note,batch,team){
  if(action==='转派'&&(!team.trim()||team.trim()===row.team))throw Error('请填写不同的接收组')
  if(action==='批准'&&row.checks?.some(c=>!c.ok))throw Error('请先完成所有会签')
  if(['退回','重新打开'].includes(action))for(const c of row.checks||[])c.ok=false
- const at=new Date().toISOString(),target=action==='转派'?team.trim():row.team
+ // An automatically archived case has no reviewer. Use the batch's frozen
+ // material assignment or end-gate owner, even if the draft rules have changed.
+ const reopened=action==='重新打开'&&row.team==='归档库'
+ const at=new Date().toISOString(),target=action==='转派'?team.trim():reopened?Lab.reviewTeam(run?.rule||{},row.id,'end'):row.team
  ;(row.log??=[]).push({batch,at,action,who:who.trim(),note:note.trim(),from:row.status,to:status,team:target,previous:row.team})
  Object.assign(row,{status,at,team:target})
  if(action==='重新打开'){
@@ -97,8 +109,8 @@ function inspectLog(rows){
   let reason=[]
   if(!id)reason.push('编号为空')
   if(!n)reason.push('活动为空')
-  const dt=Date.parse(t)
-  if(!/^\d{4}-\d\d-\d\d[T ]\d\d:\d\d(:\d\d(\.\d+)?)?(Z|[+-]\d\d:?\d\d)?$/.test(t)||!Number.isFinite(dt)||new Date(t.slice(0,10)+'T00:00:00Z').toISOString().slice(0,10)!==t.slice(0,10))reason.push('日期或时间无效')
+  const dt=eventMillis(t)
+  if(!Number.isFinite(dt))reason.push('日期或时间无效')
   if(reason.length){issues.push([i+1,id,n,t,reason.join('、')]);return}
   const key=JSON.stringify([id,n,dt])
   if(seen.has(key))duplicates++

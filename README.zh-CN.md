@@ -1,6 +1,6 @@
 # ProcessLens · 企业流程挖掘与工作流自动化平台
 
-[在线体验](https://processlens.lee00c-05.workers.dev/) · [项目介绍](docs/Portfolio.md) · [三分钟演示](docs/Showcase.md) · [English](README.md) · v2.0.0
+[在线体验](https://processlens.lee00c-05.workers.dev/) · [项目介绍](docs/Portfolio.md) · [三分钟演示](docs/Showcase.md) · [English](README.md) · v2.1.0
 
 [![Offline verification](https://github.com/plii05/ProcessLens/actions/workflows/ci.yml/badge.svg)](https://github.com/plii05/ProcessLens/actions/workflows/ci.yml)
 
@@ -9,6 +9,8 @@
 **无需登录即可体验。** 打开「工单案例」，将每日名额从 2 调到 4。按默认假设，多复核 41 笔能多发现 23 笔最终超时的工单。调整参数不会修改原始日志。
 
 **[行业预测](https://processlens.lee00c-05.workers.dev/#industry)**　选择市政工单、医疗采购或电商履约，查看单笔 SHAP 或导入匿名 CSV。在「校准与漂移」查看 89,800 条后期样本的分行业结果，在「决策回放」比较复核名额和成本。[实验设计与适用范围](docs/Industries.md)
+
+**[预警复核演示](https://processlens.lee00c-05.workers.dev/#review-demo)**　处理一笔模拟预警，再到「结果回填」预览并确认 12 笔模拟结果。查看 5 笔逾期中哪些低于阈值、哪些因名额已满未能分派。用自己的数据时，可从行业预测确认创建本机跟踪批次。[操作手册](docs/Guide.zh-CN.md#预警复核与结果回填) · [三行业历史回放](docs/Feedback-validation.md)
 
 [跨行业验证与适用边界](docs/Transfer.md)　电商模型不适合直接用于医疗采购或市政工单。
 

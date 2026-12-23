@@ -1,0 +1,138 @@
+{
+  "records": 89800,
+  "scope": "Later cohorts, raw scores floored to whole percentage points. Synthetic identifiers and timestamps preserve order and daily limits. Simulated task updates only.",
+  "industries": {
+    "boston311": {
+      "records": 63404,
+      "late": 9565,
+      "days": 122,
+      "batches": 14,
+      "method": "raw",
+      "thresholdPct": 25,
+      "dailyCap": 50,
+      "assignedLabelsOnly": {
+        "known": 6026,
+        "coverage": 0.09504132231404959,
+        "late": 2170,
+        "lateRate": 0.36010620643876534
+      },
+      "complete": {
+        "known": 63404,
+        "coverage": 1,
+        "lateRate": 0.15085799003217462,
+        "alert": {
+          "total": 20300,
+          "known": 20300,
+          "hits": 7461,
+          "falseAlarms": 12839,
+          "misses": 2104,
+          "trueNegatives": 41000,
+          "precision": 0.3675369458128079,
+          "recall": 0.7800313643491897,
+          "fpr": 0.2384702539051617
+        },
+        "assigned": {
+          "total": 6026,
+          "known": 6026,
+          "hits": 2170,
+          "falseAlarms": 3856,
+          "misses": 7395,
+          "trueNegatives": 49983,
+          "precision": 0.36010620643876534,
+          "recall": 0.2268687924725562,
+          "fpr": 0.07162094392540723
+        },
+        "overflow": 14274,
+        "blockedLate": 5291
+      }
+    },
+    "scms": {
+      "records": 704,
+      "late": 30,
+      "days": 182,
+      "batches": 1,
+      "method": "raw",
+      "thresholdPct": 10,
+      "dailyCap": 2,
+      "assignedLabelsOnly": {
+        "known": 34,
+        "coverage": 0.048295454545454544,
+        "late": 0,
+        "lateRate": 0
+      },
+      "complete": {
+        "known": 704,
+        "coverage": 1,
+        "lateRate": 0.04261363636363636,
+        "alert": {
+          "total": 64,
+          "known": 64,
+          "hits": 12,
+          "falseAlarms": 52,
+          "misses": 18,
+          "trueNegatives": 622,
+          "precision": 0.1875,
+          "recall": 0.4,
+          "fpr": 0.0771513353115727
+        },
+        "assigned": {
+          "total": 34,
+          "known": 34,
+          "hits": 0,
+          "falseAlarms": 34,
+          "misses": 30,
+          "trueNegatives": 640,
+          "precision": 0,
+          "recall": 0,
+          "fpr": 0.050445103857566766
+        },
+        "overflow": 30,
+        "blockedLate": 12
+      }
+    },
+    "olist": {
+      "records": 25692,
+      "late": 1021,
+      "days": 102,
+      "batches": 6,
+      "method": "raw",
+      "thresholdPct": 14,
+      "dailyCap": 10,
+      "assignedLabelsOnly": {
+        "known": 625,
+        "coverage": 0.02432663864237895,
+        "late": 162,
+        "lateRate": 0.2592
+      },
+      "complete": {
+        "known": 25692,
+        "coverage": 1,
+        "lateRate": 0.03973999688619025,
+        "alert": {
+          "total": 1299,
+          "known": 1299,
+          "hits": 328,
+          "falseAlarms": 971,
+          "misses": 693,
+          "trueNegatives": 23700,
+          "precision": 0.2525019245573518,
+          "recall": 0.32125367286973555,
+          "fpr": 0.03935795063029468
+        },
+        "assigned": {
+          "total": 625,
+          "known": 625,
+          "hits": 162,
+          "falseAlarms": 463,
+          "misses": 859,
+          "trueNegatives": 24208,
+          "precision": 0.2592,
+          "recall": 0.15866797257590598,
+          "fpr": 0.018766973369543187
+        },
+        "overflow": 674,
+        "blockedLate": 166
+      }
+    }
+  }
+}

@@ -20,6 +20,10 @@
 
 [迁移实验](Transfer.md)发现，直接把电商履约模型套到市政工单和医疗采购上，排序能力不稳定。我为三个场景分别配置了模型，按时间拆分训练、校准、验证和后期测试。三个场景中，验证期选出的校准方案都在后期出现更高的概率误差。工作台保留原始概率，支持逐笔查看 SHAP 贡献、批量安排复核并回放阈值决策。[实验与边界](Industries.md)
 
+## 预警之后如何验证决策？
+
+我将初始评分、当日名额和分派结果保留下来，让运营人员记录复核措施，再单独回填所有组的实际结果。在[三行业历史回放](Feedback-validation.md)中，89,800 笔记录按时间分成 21 个批次，按默认规则生成 6,685 个模拟任务。波士顿工单的阈值召回率为 78.00%，受每日 50 个名额限制，实际分派覆盖了 22.69% 的逾期工单。这项实验能定位名额不足带来的遗漏，实际干预效果还需单独试验。
+
 ## 面试开场
 
 我从运营团队的一个具体决策开始做这个项目。假如归档时限缩短半天，复核团队能不能接得住？我先用模拟订单重建流程，把规则变化转成可核对的单号和工作量。随后我在公开工单上按时间切分训练集和测试集，比较七种预警方案。完整模型能发现更多超时，但复核成本也更高，所以我把名额和成本做成可调参数。对 AI 助手，我保留每次模型的原始预测，逐个移除校验模块，确认材料字段核对对结果贡献最大。
@@ -44,6 +48,7 @@ How much extra work does a tighter deadline create? I built ProcessLens to recon
 - **Assistant evaluation.** On [100 new synthetic cases](PL100-v3.md), the model alone passed 81 and the combined system passed 100. In the earlier B study, removing source-field checks reduced document passes from 46 to 31 out of 50. The explanation tests screen wording and suggested checks only.
 - **Historical replay.** I compared seven warning policies using a chronological split of 3,804 public Helpdesk tickets. Among 897 eligible test tickets, raising the daily review limit from two to four flagged 23 additional breaches at the cost of 41 extra reviews. The replay cannot establish how many breaches intervention would prevent.
 
+- **[Outcome tracking](Feedback-validation.md#english).** I replayed 89,800 historical records in 21 batches. The default policies produced 6,685 simulated review tasks. In Boston, a 25% threshold captured 78.00% of late cases. Under the 50-per-day cap, only 22.69% received a slot. The demo separates review completion from observed outcomes.
 - **[Industry risk](Industries.md).** I evaluated three domain-specific models on 89,800 later records. I compared calibration over time, inspected SHAP contributions and tested how missing closure times affect the city-service results.
 
 [Holdout results](../results/PL100-v3.csv) · [Component ablations](../results/assistant-ablation.csv) · [Historical replay](../results/Helpdesk-Case-Study.md) · [Cost assumptions](Review-value.md)

@@ -7,12 +7,32 @@ function demo(){
  }return a
 }
 function csv(s,fields=['case_id','activity','timestamp']){
- let out=[],row=[],v='',q=false;
- for(let i=0;i<s.length;i++){let c=s[i];if(c==='"'){if(q&&s[i+1]==='"'){v+='"';i++}else q=!q}
- else if(!q&&[',','\n'].includes(c)){row.push(v.trim());v='';if(c==='\n'){if(row.some(Boolean))out.push(row);row=[]}}
- else v+=c}
- if(q)throw Error('引号未闭合');row.push(v.trim());if(row.some(Boolean))out.push(row)
- let head=out.shift()||[],ix=fields.map(k=>head.indexOf(k));if(ix.includes(-1))throw Error('请检查 CSV 表头')
+ // Quotes may only wrap a whole field. Never silently alter an activity or ID.
+ if(typeof s!=='string'||/[\x00\uFFFD]/.test(s))throw Error('请使用有效的 UTF-8 CSV 文件')
+ const out=[]
+ let row=[],v='',quoted=false,closed=false
+ s=s.replace(/^\uFEFF/,'')
+ for(let i=0;i<s.length;i++){
+  const c=s[i]
+  if(quoted){
+   if(c!=='"')v+=c
+   else if(s[i+1]==='"'){v+='"';i++}
+   else{quoted=false;closed=true}
+  }else if(c===','||c==='\n'||c==='\r'){
+   row.push(v.trim());v='';closed=false
+   if(c!==','){
+    if(row.length>1||row[0])out.push(row)
+    row=[]
+    if(c==='\r'&&s[i+1]==='\n')i++
+   }
+  }else if(c==='"'&&!v&&!closed)quoted=true
+  else if(c==='"'||closed)throw Error('CSV 引号位置错误 · '+(out.length+1))
+  else v+=c
+ }
+ if(quoted)throw Error('引号未闭合')
+ row.push(v.trim())
+ if(row.length>1||row[0])out.push(row)
+ let head=out.shift()||[],ix=fields.map(k=>head.indexOf(k));if(head.includes('')||ix.includes(-1))throw Error('请检查 CSV 表头')
  if(new Set(head).size!==head.length||new Set(fields).size!==fields.length)throw Error('CSV 列名或映射重复')
  return out.map((r,j)=>{
   if(r.length!==head.length)throw Error('CSV 数据行列数不符 · '+(j+1))
@@ -20,10 +40,19 @@ function csv(s,fields=['case_id','activity','timestamp']){
  })
 }
 const mean=x=>x.reduce((a,b)=>a+b,0)/x.length
+// Validate the written date before applying its offset. Date.parse alone rolls
+// impossible days into the following month, e.g. February 30 becomes March 2.
+function eventMillis(value){
+ if(typeof value!=='string'||!/^\d{4}-\d\d-\d\d[T ](?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d(?:\.\d+)?)?(?:Z|[+-](?:[01]\d|2[0-3]):?[0-5]\d)?$/.test(value))return NaN
+ const day=value.slice(0,10),midnight=Date.parse(day+'T00:00:00Z')
+ if(!Number.isFinite(midnight)||new Date(midnight).toISOString().slice(0,10)!==day)return NaN
+ const iso=value.replace(' ','T').replace(/([+-]\d\d)(\d\d)$/, '$1:$2')
+ return Date.parse(iso)
+}
 function mine(rows){
  if(!rows.length||rows.length>50000)throw Error('请导入 1 至 50,000 条事件')
  let cases=new Map(),nodes=new Map(),edges=new Map(),paths=new Map(),repeat=0
- rows.forEach(([id,n,time],i)=>{let t=Date.parse(time);if(!id||!n||!Number.isFinite(t)||!/^\d{4}-\d\d-\d\d[T ]\d\d:\d\d/.test(time))throw Error('第 '+(i+1)+' 条事件缺少有效编号、活动或时间')
+ rows.forEach(([id,n,time],i)=>{const t=eventMillis(time);if(!id||!n||!Number.isFinite(t))throw Error('第 '+(i+1)+' 条事件缺少有效编号、活动或时间')
  if(!cases.has(id))cases.set(id,[]);cases.get(id).push({n,t})})
  let list=Array.from(cases,([id,a])=>{a.sort((x,y)=>x.t-y.t);let seen=new Set(),seq=a.map(x=>x.n),k=JSON.stringify(seq)
  if(!paths.has(k))paths.set(k,{seq,count:0});paths.get(k).count++
@@ -35,4 +64,4 @@ function mine(rows){
  return {rows,list,ns,es,repeat,paths:[...paths.values()].sort((a,b)=>b.count-a.count),avg:mean(list.map(x=>x.h))}
 }
 function route(d,r){return d.list.map(x=>{let reasons=[];if(x.a.at(-1).n!==r.end)reasons.push('末节点不符');if(x.h>r.hours)reasons.push('历时超限');if(x.re&&r.block)reasons.push('出现重复');return {id:x.id,h:x.h,reason:reasons.join('、'),status:reasons.length?'待复核':'自动归档'}})}
-if(typeof module!=='undefined')module.exports={demo,csv,mine,route}
+if(typeof module!=='undefined')module.exports={demo,csv,mine,route,eventMillis}
