@@ -12,7 +12,7 @@ const d1='2019-12-01',d2='2019-12-02'
 const queue=[item('A',d1,.25,'review'),item('B',d1,.3,'overflow'),item('C',d1,0,'routine'),item('__proto__',d2,1,'review')]
 const create=(q=queue,p=policy,prior)=>core.create('WK-1','boston311',p,q,now,prior)
 const batch=create(),[a,b,c,d]=batch.rows
-assert.equal(batch.version,'2.6.0')
+assert.equal(batch.version,'2.7.3')
 assert.equal(batch.created,now)
 assert.ok(!JSON.stringify(batch).includes('hidden'))
 assert.ok(batch.rows.every(row=>row.outcome===null&&row.outcomeHistory.length===0))

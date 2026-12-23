@@ -327,3 +327,16 @@ button{transition:background-color .13s,border-color .13s}button.link{font-size:
 .tdAccess section:nth-child(2){grid-row:1}.tdIntro h2{font-size:20px}
 .tdColumns{grid-template-columns:minmax(0,1fr);gap:15px}.tdRail{flex-direction:row;overflow-x:auto}.tdRail button{width:176px}}
 @media(max-width:540px){.tdTabs button{font-size:13px;padding:8px 7px}.tdWrap form{min-width:0;grid-template-columns:minmax(0,1fr)}.tdWrap form>button{width:100%}.tdSteps>div{gap:8px}.tdIdentity{padding:12px}.tdMain .tdCompare{gap:6px}}
+
+/* Team connection, inbox and database */
+.tdDbActions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.tdDbActions input[type=file]{display:block;max-width:100%}
+.tdDbActions input::file-selector-button{background:#e3f3f0;color:#006a60;border:0;border-radius:5px;padding:6px 12px;margin-right:8px;cursor:pointer}
+.tdPulse{display:inline-flex;align-items:center;gap:6px;font-size:13px;margin-left:12px;color:#11655c}
+.tdPulse::before{content:"";width:7px;height:7px;background:currentColor;border-radius:50%}
+.tdPulse[data-state="poll"],.tdPulse[data-state="offline"]{color:#965100}
+.tdUnread{display:inline-block;border-radius:12px;padding:0 7px;margin-left:5px;color:#fff;background:#006e65;font-size:12px}
+.tdUpdates:empty,.tdUnread:empty,.tdPulse:empty{display:none}
+.tdUpdates:not(:empty){margin:12px 0;background:#f0f8ff;border:1px solid #d3e6f7;border-radius:8px;padding:10px 14px;color:#244767;font-size:13px}
+.tdRoster{display:block;font-size:12px;color:#007166}
+@media(max-width:740px){.tdDbActions{grid-template-columns:1fr;gap:0}.tdPulse{margin:6px 0 0;display:flex}}

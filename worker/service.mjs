@@ -29,7 +29,7 @@ function valid(o,fields,input){
 export default {
  async fetch(req,env){
   const url=new URL(req.url)
-  if(req.method==='GET'&&url.pathname==='/')return new Response(page,{headers:{'Content-Type':'text/html;charset=utf-8','Cache-Control':'no-store','Referrer-Policy':'no-referrer','Content-Security-Policy':"default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"}})
+  if(req.method==='GET'&&url.pathname==='/')return new Response(page,{headers:{'Content-Type':'text/html;charset=utf-8','Cache-Control':'no-store','Referrer-Policy':'no-referrer','Content-Security-Policy':`default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'self' wss://${url.host}; base-uri 'none'; form-action 'none'; frame-ancestors 'none'`}})
   if(url.pathname==='/api/team')return teamEndpoint(req,env)
   const login=url.pathname==='/api/login',logout=url.pathname==='/api/logout'
   if(!login&&!logout&&url.pathname!=='/api/assist')return error('找不到该接口',404)
@@ -59,7 +59,7 @@ export default {
    if(!parts||+parts[1]<=now||+parts[1]>now+ttl)return false
    return crypto.subtle.verify('HMAC',await signingKey(),Uint8Array.from(atob(parts[3]),c=>c.charCodeAt(0)),payloadFor(parts[1]+'.'+parts[2]))
   }
-  if(req.method==='GET'&&!login&&!logout)return json({configured:!issue,issue,model,authenticated:await authorized(),version:'2.6.0'})
+  if(req.method==='GET'&&!login&&!logout)return json({configured:!issue,issue,model,authenticated:await authorized(),version:'2.7.3'})
   if(req.method!=='POST'||req.headers.get('origin')!==url.origin||req.headers.get('content-type')!=='application/json'||req.headers.get('x-processlens')!=='1')return error('仅允许同站操作',403)
   if(logout)return session('',0)
   if(issue)return error('在线配置未就绪，请刷新工作台检查设置。',503)

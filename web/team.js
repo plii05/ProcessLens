@@ -12,9 +12,14 @@ const TeamDesk=(()=>{
   publish:['提交版本','Publish'],restore:['恢复版本','Restore'],review:['复核','Review'],comment:['评论','Comment'],
   invite:['生成邀请','Create invite'],cancel:['撤销邀请','Cancel invite'],rotate:['更换个人密钥','Rotate key'],
   role:['调整权限','Change role'],revoke:['停用成员','Deactivate'],list:['实验库','Experiments'],members:['成员管理','Members'],
+  inbox:['消息中心','Inbox'],database:['数据管理','Data management'],backup:['请求备份','Backup requested'],
   audit:['操作审计','Activity log'],detail:['版本记录','History'],preview:['共享预览','Share preview']
  }
  const errors={
+  DB_SIZE:['超出备份限制。文件上限为 64 MiB，审计记录上限为 10 万条。','Backup limits are 64 MiB and 100,000 activity entries.'],
+  DB_ROOM:['请使用当前团队的备份文件。','Choose a backup from this team.'],
+  DB_CHANGED:['备份期间实验已更新，请重新获取完整快照。','Data changed during export. Retry to take a consistent snapshot.'],
+  DB_INVALID:['校验未通过。请检查文件格式、内容及实验记录，再重新下载。','Check the file format and study records, then try a fresh export.'],
   DENIED:['密钥或邀请码无效、已失效或已使用。','Key or invitation is invalid, expired or used.'],
   SETUP_DENIED:['创建密码不正确。','Incorrect setup password.'],
   SETUP:['尚未设置团队创建密码。','Setup password is unavailable.'],
@@ -37,7 +42,7 @@ const TeamDesk=(()=>{
  const label=k=>names[k]?lang(names[k]):esc(k)
  const badge=s=>tag(label(s),s==='changes'?'warm':s==='approved'?'':'blue')
  const button=(text,act,cl='secondary')=>btn(text,'TeamDesk.'+act,cl)
- const tabs=(keys,active,method)=>'<div class="tdTabs">'+keys.map(k=>`<button aria-pressed="${active===k}" onclick="TeamDesk.${method}('${k}')">${label(k)}</button>`).join('')+'</div>'
+ const tabs=(keys,active,method)=>'<div class="tdTabs">'+keys.map(k=>`<button aria-pressed="${active===k}" onclick="TeamDesk.${method}('${k}')">${label(k)}${k==='inbox'?'<span id="tdUnread" class="tdUnread">'+(state.unread||'')+'</span>':''}</button>`).join('')+'</div>'
  const opt=(s,name,sel)=>`<option value="${esc(s)}" ${sel?'selected':''}>${esc(name)}</option>`
  const roles=r=>['viewer','editor','reviewer'].map(k=>opt(k,label(k),r===k)).join('')
  const submit=t=>'<button type="submit" class="primary">'+t+'</button>'
@@ -49,6 +54,7 @@ const TeamDesk=(()=>{
  const canReview=()=>['owner','reviewer'].includes(state?.actor?.role)
  const up=()=>page===26
  function leave(){
+  stopLive();resetPrivate()
   generation++;state=current=oneTime=null;error='';busy=example=false;auth='login';viewId='list'
   choices=[];events=[];cursor=null
  }
@@ -68,51 +74,247 @@ const TeamDesk=(()=>{
   current=record;viewId='detail';rev=record.head;other=rev-1
  }
  function resetPrivate(){
+  dbPreview=null;dbMessage='';savedDraft=null;auditBefore=null;pending=false;notice=''
   current=null;events=[];choices=[];cursor=null;viewId='list'
  }
- async function request(input){
-  if(busy||offline()||example||!up())return
-  const ticket=++generation
-  const prev=state,action=input.action
-  if(state?.actor){input.room=state.team.id;input.actor=state.actor.id}
-  busy=true;error=''
-  const wrap=$('#tdArea')
-  if(wrap)wrap.setAttribute?.('inert','')
+ // Separate read-only synchronization from foreground submissions. A changing
+ // epoch invalidates every outstanding read, including downloads on team exit.
+ let dispose=null,scheduled=null,running=false,rescan=false,serial=0
+ let pulse='',online=0,onlineIds=[],pending=false,notice='',auditBefore=null
+ let dbPreview=null,dbMessage='',savedDraft=null,syncFailed=false
+ function stopLive(){
+  syncFailed=false;dispose?.();dispose=null;clearTimeout(scheduled);scheduled=null;serial++
+  running=rescan=false;pulse='';online=0;onlineIds=[];notice='';pending=false
+ }
+ function setPulse(mode,count=0,ids=[]){
+  pulse=mode;online=count;onlineIds=ids
+  const el=$('#tdPulse')
+  if(el){el.textContent=connection();el.setAttribute?.('data-state',mode)}
+  if(viewId==='members')state?.members?.forEach((m,i)=>{
+   const line=$('#tdOnline'+i)
+   if(line)line.textContent=presence(m)
+  })
+ }
+ function presence(m){
+  return pulse==='live'&&m.active?onlineIds.includes(m.id)?tr('在线','Online'):tr('离线','Offline'):''
+ }
+ function connection(){
+  if(pulse==='live')return tr('实时同步 · '+online+' 人在线','Live · '+online+' online')
+  if(pulse==='offline')return tr('离线，等待重连','Offline · reconnecting')
+  if(pulse==='poll')return state?.local?tr('本机定时同步','Local polling'):tr('定时同步 · 正在重连','Polling · reconnecting')
+  return tr('正在连接','Connecting')
+ }
+ function watch(){
+  if(!state?.actor||oneTime||example||!up()){stopLive();return}
+  if(dispose)return
+  dispose=TeamLive.connect({room:state.team.id,actor:state.actor.id,local:state.local,
+   status:setPulse,signal:reason=>{
+    if(reason==='context'){endSession('CONTEXT');return}
+    if(reason==='expired'&&!busy){endSession('SIGN_IN');return}
+    schedule()
+   }})
+ }
+ function endSession(code){
+  generation++;stopLive();resetPrivate();oneTime=null;busy=false
+  state={ready:true,local:state?.local,canCreate:state?.canCreate};auth='login';error=code
+  redraw()
+ }
+ function schedule(){
+  if(!dispose)return
+  if(busy||running){rescan=true;return}
+  if(scheduled!==null)return
+  scheduled=setTimeout(()=>{scheduled=null;reconcile()},120)
+ }
+ async function query(input){
   const timer=new AbortController(),time=setTimeout(()=>timer.abort(),18000)
   try{
    const res=await fetch('/api/team',{method:'POST',headers:{'Content-Type':'application/json','X-ProcessLens':'1'},
     credentials:'same-origin',redirect:'error',signal:timer.signal,body:JSON.stringify(input)})
    const data=await res.json()
-   if(ticket!==generation||!up())return
-   if(!res.ok){
-    if(data.code==='SIGN_IN'||data.code==='CONTEXT'){
-     resetPrivate();state={ready:true,local:data.local??prev?.local,canCreate:data.canCreate??prev?.canCreate};auth='login'
-    }else if(action==='status'){resetPrivate();state={ready:false}}
-    if(data.code==='FORBIDDEN'){resetPrivate();state=null}
-    error=data.code||'UNAVAILABLE'
-    return
+   if(!res.ok)throw Object.assign(new Error(data.code||'UNAVAILABLE'),{info:data})
+   return data
+  }finally{clearTimeout(time)}
+ }
+ function currentRequest(){
+  if(viewId==='detail'&&current)return {action:'detail',id:current.id}
+  if(viewId==='audit')return {action:'audit',...(auditBefore?{before:auditBefore}:{})}
+  if(viewId==='inbox')return {action:'inbox',before:state.inbox?.before??null}
+  if(viewId==='database')return {action:'database'}
+  return {action:'status'}
+ }
+ function editing(){
+  if(viewId==='preview')return true
+  if(viewId==='members'&&state.members?.some((m,i)=>{
+   const sel=$('#tdRole'+i)
+   return m.active&&m.role!=='owner'&&sel?.value&&sel.value!==m.role
+  }))return true
+  if(viewId==='members'&&$('#tdArea [name=permission]')?.value&&$('#tdArea [name=permission]').value!=='viewer')return true
+  return !!($('#tdArea textarea')?.value||document.activeElement?.closest?.('#tdArea input,#tdArea textarea,#tdArea select'))
+ }
+ function updateBanner(){
+  const el=$('#tdUpdates'),badge=$('#tdUnread')
+  if(el)el.textContent=message()
+  if(badge)badge.textContent=state?.unread||''
+ }
+ function message(){
+  if(syncFailed)return tr('同步暂时中断，将自动重试。','Sync interrupted. Retrying automatically.')
+  if(pending)return tr('团队内容有更新。已保留当前输入，请先核对最新记录再提交。','Updates available. Your draft is unchanged. Check the latest record before submitting.')
+  return notice
+ }
+ function oldDraft(){
+  const value=$('#tdArea textarea')?.value
+  return value?{value,v:current?.head,title:current?.title}:null
+ }
+ function savedText(){
+  if(!savedDraft)return ''
+  return '<div class="tdNote"><b>'+tr('未提交的草稿','Unsubmitted draft')+
+   (savedDraft.v?' · v'+savedDraft.v:'')+'</b><p>'+original(savedDraft.value)+'</p>'+
+   button(tr('清除草稿','Clear draft'),'clearDraft()','tiny')+'</div>'
+ }
+ function clearDraft(){savedDraft=null;redraw()}
+ async function reconcile(){
+  if(!dispose||!state?.actor)return
+  if(busy||running){rescan=true;return}
+  const id=serial,ticket=generation,room=state.team.id,actor=state.actor.id,view=viewId,record=current?.id
+  const stale=()=>id!==serial||ticket!==generation||!up()||view!==viewId||record!==current?.id
+  running=true;rescan=false
+  try{
+   const check=await query({action:'sync',room,actor})
+   if(stale()){if(id===serial)rescan=true;return}
+   if(check.actor.id!==actor||check.team.id!==room)return endSession('CONTEXT')
+   if(check.actor.role!==state.actor.role){
+    stopLive();resetPrivate();state=null;redraw();return request({action:'status'})
    }
-   const {personal,invitation,experiment,events:log,before,...fresh}=data
-   state=fresh
-   if(fresh.actor?.id!==prev?.actor?.id||action==='status'){resetPrivate();auth='login'}
-   if(experiment){setDetail(experiment);choices=[]}
-   if(log){
-    events=log;cursor=before;viewId='audit'
+   if(syncFailed){syncFailed=false;updateBanner()}
+   if(check.stamp===state.stamp&&check.unread===state.unread&&!pending)return
+   const newMail=check.unread>state.unread
+   if(newMail)notice=tr('收到新的团队消息，请到消息中心查看。','New team activity. Open the inbox to review.')
+   const defer=()=>{pending=true;state.unread=check.unread;updateBanner()}
+   if(editing()||error)return defer()
+   const data=await query({...currentRequest(),room,actor})
+   if(stale()){if(id===serial)rescan=true;return}
+   if(data.actor?.id!==actor||data.team?.id!==room)return endSession('CONTEXT')
+   if(data.actor.role!==state.actor.role){rescan=true;return}
+   if(editing())return defer()
+   if(data.experiment){
+    const old=current.head
+    current=data.experiment
+    if(rev===old&&old!==current.head){rev=current.head;other=rev-1}
    }
-   if(personal||invitation)oneTime={key:personal||invitation,invite:!!invitation}
-  }catch{
-   if(ticket!==generation||!up())return
-   if(action==='status'){resetPrivate();state={ready:false}}
-   error='UNAVAILABLE'
+   if(data.events){events=data.events;cursor=data.before}
+   if(view==='database'&&data.stamp!==state.stamp&&dbPreview){dbPreview=null;dbMessage=tr('团队记录有更新，请重新选择文件以比较当前数据。','Records changed. Select the file again to refresh this comparison.')}
+   state=data;pending=false
+   redraw()
+  }catch(e){
+   if(stale())return
+   if(['SIGN_IN','CONTEXT'].includes(e.message))return endSession(e.message)
+   if(e.message==='FORBIDDEN'){stopLive();resetPrivate();state=null;redraw();return request({action:'status'})}
+   syncFailed=true
+   updateBanner()
+   if(!scheduled)scheduled=setTimeout(()=>{scheduled=null;schedule()},6000)
   }finally{
-   clearTimeout(time)
+   if(id===serial){running=false;if(rescan)schedule()}
+  }
+ }
+ async function request(input,openVersion=0,keepView=false){
+  if(busy||offline()||example||!up())return
+  const ticket=++generation
+  const prev=state,action=input.action
+  if(state?.actor){input.room=state.team.id;input.actor=state.actor.id}
+  const before=oldDraft()
+  busy=true;error='';notice=''
+  const wrap=$('#tdArea')
+  wrap?.setAttribute?.('inert','')
+  try{
+   const data=await query(input)
+   if(ticket!==generation||!up())return
+   const {personal,invitation,experiment,events:log,...fresh}=data
+   state=fresh
+   if(fresh.actor?.id!==prev?.actor?.id||fresh.team?.id!==prev?.team?.id||fresh.actor?.role!==prev?.actor?.role){
+    stopLive();resetPrivate();auth='login'
+   }else if(!keepView&&action==='status'){resetPrivate();auth='login'}
+   if(experiment){
+    setDetail(experiment);choices=[]
+    if(openVersion&&experiment.versions.some(x=>x.v===openVersion)){
+     rev=openVersion;other=rev>1?rev-1:current.head>1?current.head:0
+    }
+   }
+   if(log){events=log;cursor=data.before;auditBefore=input.before??null;viewId='audit'}
+   if(fresh.inbox)viewId='inbox'
+   if(fresh.database){viewId='database';dbPreview=null;dbMessage=''}
+   if(personal)resetPrivate()
+   if(personal||invitation)oneTime={key:personal||invitation,invite:!!invitation}
+   if(['comment','review','publish'].includes(action))savedDraft=null
+   pending=false
+  }catch(e){
+   if(ticket!==generation||!up())return
+   const code=e.info?.code||'UNAVAILABLE'
+   if(['SIGN_IN','CONTEXT'].includes(code))return endSession(code)
+   if(action==='status'&&!state?.actor){resetPrivate();state={ready:false}}
+   if(code==='FORBIDDEN'&&action!=='status'){stopLive();resetPrivate();state=null;busy=false;redraw();return request({action:'status'})}
+   if(before&&state?.actor)savedDraft=before
+   error=code
+  }finally{
    if(ticket===generation){
     busy=false
     wrap?.removeAttribute?.('inert')
-    redraw()
+    redraw();watch()
+    if(rescan)schedule()
    }
   }
  }
+ function mail(action,value){
+  if(busy||!state?.inbox||viewId!=='inbox')return
+  if(action==='open'){
+   const item=state.inbox.items[value]
+   if(!item)return
+   if(example){viewId='detail';selectRevision(item.v);return}
+   return request({action:'detail',id:item.id},item.v)
+  }
+  if(example)return
+  const before=state.inbox.before
+  if(action==='read')return request({action,seq:value,before})
+  if(action==='readAll')return request({action,through:value,before})
+  if(action==='inbox')return request({action,before:value})
+ }
+ function database(){
+  if(example){
+   const sample=TeamDatabase.demo(current,events)
+   return TeamDatabase.view(sample.info,sample.preview,'',true)
+  }
+  return TeamDatabase.view(state.database,dbPreview,dbMessage,false)
+ }
+ async function databaseJob(file){
+  if(busy||example||oneTime||viewId!=='database'||state?.actor?.role!=='owner'||!up())return
+  const ticket=++generation,room=state.team.id,actor=state.actor.id
+  const check=()=>{if(ticket!==generation||!up()||state?.team?.id!==room||state?.actor?.id!==actor)throw Error('STALE')}
+  const page=async input=>{check();const result=await query({...input,room,actor});check();return result.database}
+  busy=true;dbPreview=null;error='';dbMessage=file?tr('正在核对文件与当前团队记录…','Comparing the file with the current team…'):tr('正在整理并校验团队记录…','Collecting and checking team records…')
+  redraw()
+  try{
+   if(file){
+    const result=await TeamBackup.preview(file,page,room)
+    check();dbPreview=result;dbMessage=''
+   }else{
+    const snapshot=await TeamBackup.collect(page,room,true)
+    check()
+    save('ProcessLens-team-'+new Date(snapshot.at).toISOString().replace(/[:.]/g,'-')+'.json',JSON.stringify(snapshot))
+    dbMessage=tr('已请求下载。请将文件妥善保存，再选择该文件验证备份。','Download requested. Keep the file private and select it below to verify it.')
+    const result=await query({action:'database',room,actor})
+    check();state=result
+   }
+  }catch(e){
+   if(ticket!==generation)return
+   if(e.info&&['SIGN_IN','CONTEXT','FORBIDDEN'].includes(e.message))return endSession(e.message)
+   dbMessage=''
+   error=e.message==='SIZE'?'DB_SIZE':e.message==='CONTEXT'?'DB_ROOM':e.message==='CONFLICT'?'DB_CHANGED':
+    (e.info?.code||e.name==='AbortError'||e.name==='TypeError'&&!file)?'UNAVAILABLE':'DB_INVALID'
+  }finally{
+   if(ticket===generation){busy=false;redraw();if(rescan)schedule()}
+  }
+ }
+ function backup(){return databaseJob(null)}
+ function inspect(file){if(file)return databaseJob(file)}
  function access(form){
   const x=form.elements,body={action:auth}
   if(auth!=='login')body.name=x.nickname.value
@@ -122,13 +324,20 @@ const TeamDesk=(()=>{
  }
  function refresh(){
   if(example){leave();go(26);return}
-  if(viewId==='detail'&&current)return request({action:'detail',id:current.id})
-  return request({action:'status'})
+  if(viewId==='preview'&&!confirmUI(tr('返回实验列表核对最新数据？未提交的参数选择将重置。','Check the latest experiments? Unsubmitted selections will reset.')))return
+  const draft=oldDraft()||savedDraft
+  if(viewId==='detail')savedDraft=draft
+  return request(currentRequest(),0,viewId!=='preview')
  }
  function changeView(k){
   if(busy||oneTime)return
-  error=''
-  if(k==='audit'&&!example)return request({action:'audit'})
+  const refreshList=pending||viewId==='preview'
+  error='';notice='';pending=false
+  if(!example){
+   if(k==='list'&&refreshList)return request({action:'status'})
+   if(k==='audit'||k==='inbox'||k==='database')return request({action:k})
+   if(k==='detail'&&current)return request({action:'detail',id:current.id},rev)
+  }
   viewId=k;redraw()
  }
  function next(){if(cursor)return request({action:'audit',before:cursor})}
@@ -187,23 +396,23 @@ const TeamDesk=(()=>{
  function logout(){
   if(confirmUI(tr('确认已保存个人密钥并退出团队？','Have you saved your personal key? Sign out?')))return request({action:'logout'})
  }
- function dismiss(){oneTime=null;redraw()}
+ function dismiss(){oneTime=null;redraw();watch()}
  function toggleKey(){const el=$('#tdKey');el.type=el.type==='password'?'text':'password'}
  function choose(v){other=+v;redraw()}
  function exportData(){
-  if(busy||oneTime||!state?.actor)return
-  const data=viewId==='audit'?{events,more:!!cursor}:viewId==='detail'?{experiment:current}:{experiments:state.experiments}
-  save(example?'team-example.json':'team-'+viewId+'.json',JSON.stringify({version:'2.6.0',example,team:state.team.name,...data},null,2))
+  if(!canExport())return
+  const data=viewId==='inbox'?{inbox:state.inbox,unread:state.unread}:viewId==='audit'?{events,more:!!cursor}:viewId==='detail'?{experiment:current}:{experiments:state.experiments}
+  save(example?'team-example.json':'team-'+viewId+'.json',JSON.stringify({version:'2.7.3',example,team:state.team.name,...data},null,2))
  }
  function help(){
   popup(tr('团队协作说明','Team collaboration'),'<div class="tdWrap"><p>'+tr('创建团队需要部署者设置的创建密码，默认沿用工作台密码。接受邀请只需一次性邀请码。每位成员用各自的个人密钥登录，密钥只显示一次。密钥丢失且没有已登录会话时无法找回，成员可由管理员停用后重新邀请。','Creation requires the deployment setup password, defaulting to the workbench password. Joining requires a one-use code. Save your personal key when it appears. A lost key cannot be recovered without a session. Owners can deactivate and re-invite a member.')+'</p><p>'+
   tr('管理员管理成员、提交和复核。编辑提交、恢复和评论。复核人独立复核、评论并查看审计。只读成员查看实验。每团队最多 100 个成员记录、50 个实验，每实验 30 个版本、200 条普通评论。','Owners manage members, publish and review. Editors publish, restore and comment. Reviewers assess, comment and read audits. Viewers inspect experiments. Limits per team are 100 member records and 50 experiments, with 30 versions and 200 comments per experiment.')+'</p><p>'+
-  tr('同一成员再次登录会结束先前会话。会话有效期 12 小时。页面按需刷新。导出仅含当前列表、实验历史或当前审计页。','Signing in ends the previous session. Sessions last 12 hours. Refresh to see colleagues’ changes. Export covers the current list, experiment history or audit page.')+'</p></div>')
+  tr('同一成员再次登录会结束先前会话。会话有效期 12 小时。线上优先实时同步，断线时定时检查。消息中心可查看提交、评论和复核结果。管理员可在数据管理下载业务备份并预览差异。','Signing in ends the previous session. Sessions last 12 hours. Live updates fall back to polling. The inbox tracks submissions, comments and reviews. Owners can download business backups and preview changes in Data management.')+'</p></div>')
  }
  function demo(renderNow=true){
   if(busy)return
   const ts=Date.UTC(2026,11,1,9),who=tr('示例编辑','Sample editor'),reviewer=tr('示例复核人','Sample reviewer')
-  example=true;error='';oneTime=null
+  stopLive();resetPrivate();example=true;error='';oneTime=null
   const make=(v,coverage,stage,note)=>({v,by:who,author:'edit',stage,note,at:ts+600000*(v-1),from:null,payload:{kind:'targeting',settings:{...TargetingCore.defaults,coverage}}})
   const entry={id:'example',title:tr('零售邮件 · 覆盖范围调整','Retail campaign · audience size'),head:2,kind:'targeting',by:who,updated:ts+900000,stage:'approved'}
   state={actor:{name:reviewer,role:'reviewer',id:'review'},team:{name:tr('协作示例','Team demo')},experiments:[entry]}
@@ -211,6 +420,7 @@ const TeamDesk=(()=>{
   setDetail({...entry,versions:[make(2,25,'approved',tr('按本期 8,000 个名额重新估计。','Recalculated for the 8,000 available slots.')),make(1,50,'changes',tr('首版按覆盖一半客户测算。','Initial estimate at 50% reach.'))],
    comments:[feedback(2,'approved',tr('按 8,000 个名额试点，另行核实实际成本。','Pilot with 8,000 slots. Verify actual costs separately.')),feedback(1,'changes',tr('可用名额为 8,000，请调整覆盖率。','Reduce reach to the 8,000 available slots.'))]})
   events=[4,3,2,1].map(seq=>({seq,at:ts+300000*(seq-1),name:seq%2?who:reviewer,role:seq%2?'editor':'reviewer',action:seq%2?'publish':'review',subject:'example',detail:seq>2?'v2':'v1'}))
+  state.inbox=TeamInbox.demo(current);state.unread=1
   cursor=null;if(renderNow)go(26)
  }
  function accessPanel(){
@@ -302,7 +512,7 @@ const TeamDesk=(()=>{
  function members(){
   const roster=table(tr('显示名|当前角色|改为|操作','Member|Role|Change to|Actions'),state.members.map((m,i)=>{
    const edit=m.active&&m.role!=='owner'
-   return [original(m.name),m.active?badge(m.role):tag(tr('已停用','Inactive'),'warm'),
+   return [original(m.name)+'<span class="tdRoster" id="tdOnline'+i+'">'+presence(m)+'</span>',m.active?badge(m.role):tag(tr('已停用','Inactive'),'warm'),
     edit?`<select id="tdRole${i}" aria-label="${tr('目标角色','New role')} ${i+1}">${roles(m.role)}</select>`:'—',
     edit?button(tr('保存','Save'),'member('+i+')','tiny')+' '+button(tr('停用','Disable'),'member('+i+',true)','tiny'):'—']
   }))
@@ -331,14 +541,17 @@ const TeamDesk=(()=>{
   if(!session)body=accessPanel()
   else if(oneTime)body=issued()
   else{
-   const nav=['list',...(current?['detail']:[]),...(session.role==='owner'?['members']:[]),...(canReview()?['audit']:[])]
-   body=`<div class="tdIdentity"><div><b>${original(state.team.name)}</b>　${original(session.name)}　${badge(session.role)}</div>
+   const nav=['list',...(current?['detail']:[]),'inbox',...(session.role==='owner'?['members']:[]),...(canReview()?['audit']:[]),
+    ...(example||session.role==='owner'?['database']:[])]
+   const indicator=example?'':'<span aria-live="polite" class="tdPulse" id="tdPulse" data-state="'+pulse+'">'+connection()+'</span>'
+   body=`<div class="tdIdentity"><div><b>${original(state.team.name)}</b>　${original(session.name)}　${badge(session.role)}${indicator}</div>
    ${example?tag(tr('只读示例','Read only'),'blue'):'<div>'+button(label('rotate'),'rotate()','tiny')+' '+button(label('logout'),'logout()','tiny')+'</div>'}</div>`+
-   tabs(nav,viewId,'changeView')+({list:library,preview,detail,members,audit}[viewId])()
+   tabs(nav,viewId,'changeView')+'<div class="tdUpdates" id="tdUpdates" role="status">'+message()+'</div>'+savedText()+
+   ({list:library,preview,detail,members,audit,database,inbox:()=>TeamInbox.view(state.inbox,state.unread,example)}[viewId])()
   }
   return top+'<div class="tdWrap" id="tdArea" '+(busy?'inert':'')+'>'+note(error?lang(errors[error]||errors.UNAVAILABLE):'',true)+body+'</div>'
  }
- function canExport(){return !!state?.actor&&!oneTime&&!busy&&viewId!=='preview'}
- return {view,route,leave,enter,access,changeView,loginTab,refresh,selectRevision,selectExperiment,prepare,publish,post,
+ function canExport(){return !!state?.actor&&!oneTime&&!busy&&viewId!=='preview'&&viewId!=='database'}
+ return {view,route,mail,backup,inspect,clearDraft,leave,enter,access,changeView,loginTab,refresh,selectRevision,selectExperiment,prepare,publish,post,
   invite,member,cancel,logout,rotate,source,restore,exportData,canExport,choose,dismiss,toggleKey,next,help,demo}
 })()

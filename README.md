@@ -1,6 +1,6 @@
 # ProcessLens
 
-[Live demo](https://processlens.lee00c-05.workers.dev/) · [Project brief](docs/Portfolio.md#english) · [简体中文](README.zh-CN.md) · v2.6.0
+[Live demo](https://processlens.lee00c-05.workers.dev/) · [Project brief](docs/Portfolio.md#english) · [简体中文](README.zh-CN.md) · v2.7.3
 
 [![Offline verification](https://github.com/plii05/ProcessLens/actions/workflows/ci.yml/badge.svg)](https://github.com/plii05/ProcessLens/actions/workflows/ci.yml)
 
@@ -8,7 +8,7 @@ Which orders can a team archive automatically? Which tickets deserve early revie
 
 **Start without a login.** Select **EN**, open **Helpdesk study**, and change the daily cap from 2 to 4. With the default assumptions, 41 extra reviews flag 23 more historical breaches. No ticket data leaves the browser during this replay.
 
-**[Explore a team review](https://processlens.lee00c-05.workers.dev/#team-demo)** · Follow a proposed retail campaign through a request to reduce the audience from 16,000 to 8,000. Compare versions and review the simulated activity log. The [team workspace](https://processlens.lee00c-05.workers.dev/#team) supports individual keys, role checks, comments and revision history. Only explicitly shared experiment summaries and notes go to team storage. [Setup and limits](docs/Team.md#english)
+**[Explore a team review](https://processlens.lee00c-05.workers.dev/#team-demo)** · Follow a proposed retail campaign through a request to reduce the audience from 16,000 to 8,000. Compare versions and review the simulated activity log. The [team workspace](https://processlens.lee00c-05.workers.dev/#team) keeps reviewers up to date through a live connection and an inbox. Owners can check SQLite usage, download business records and compare a backup with current data locally. Only explicitly shared experiment summaries and notes go to team storage. [Setup and limits](docs/Team.md#english)
 
 **[Who gets the 8,000 emails?](https://processlens.lee00c-05.workers.dev/#targeting)** Compare uplift, purchase propensity and random selection on a 32,000-customer holdout. The default policy added an estimated 43 buyers vs random selection, with no clear sales advantage. Adjust coverage, offer and costs, then export the decision brief. [Seven cases by industry](https://processlens.lee00c-05.workers.dev/#decisions) · [Methods and reproduction](docs/Targeting.md#english)
 

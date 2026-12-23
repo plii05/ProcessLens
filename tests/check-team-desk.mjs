@@ -51,7 +51,7 @@ function browser(){
   }
   return res
  }
- const context=createContext({document:{querySelector:el},window:{scrollTo(){}},fetch,AbortController,TextEncoder,
+ const context=createContext({crypto,document:{querySelector:el},window:{scrollTo(){}},fetch,AbortController,TextEncoder,
   console,performance,atob,setTimeout,clearTimeout,structuredClone,confirm:()=>approve,
   capture:(name,body)=>{exported={name,body}}})
  const ui=runInContext(source+`
@@ -105,7 +105,7 @@ function browser(){
   noSecrets(html())
   return key
  }
- return {...ui,el,html,snapshot,dump,calls,start,access,take,waitFor,context,allow:b=>{approve=b},
+ return {...ui,el,html,download:()=>exported,snapshot,dump,calls,start,access,take,waitFor,context,allow:b=>{approve=b},
   pause:()=>{let resume;delay=new Promise(d=>{resume=d});return ()=>{delay=null;resume()}},
   cookie:()=>!!cookie}
 }
@@ -127,6 +127,14 @@ try{
   assert.match(a.html(),/v2 → v1/)
   a.desk.changeView('audit')
   assert.equal(a.dump().events.length,4)
+  a.desk.changeView('inbox')
+  assert.match(a.html(),en?/Inbox/:/消息中心/)
+  a.desk.mail('open',1)
+  assert.match(a.html(),/v2 → v1/)
+  a.desk.changeView('database')
+  assert.match(a.html(),en?/Restore preview/:/恢复预览/)
+  assert.doesNotMatch(a.html(),/TeamDesk.backup|type="file"/)
+  if(en)assert.doesNotMatch(a.html(),/[一-鿿]/)
   assert.equal(a.calls.length,0)
   a.snapshot()
  }
@@ -164,7 +172,13 @@ try{
  assert.equal(a.dump().experiment.versions[0].payload.settings.coverage,50)
  await b.desk.refresh()
  assert.equal(b.dump().experiments.length,1)
- await b.desk.selectExperiment(0)
+ await b.desk.changeView('inbox')
+ assert.equal(b.dump().unread,1)
+ assert(b.dump().inbox.items[0].pending)
+ assert.doesNotMatch(b.html(),/changeView\('database'\)/)
+ await b.desk.mail('read',b.dump().inbox.items[0].seq)
+ assert.equal(b.dump().unread,0)
+ await b.desk.mail('open',0)
  assert.match(b.html(),/value="approved"/)
  await b.desk.post(form({stage:'changes',note:feedback}))
  assert.match(b.html(),/private assessment &lt;svg&gt;/)
@@ -172,6 +186,20 @@ try{
  assert.equal(b.dump().experiment.stage,'changes')
  await a.desk.refresh()
  assert.match(a.html(),/需修改/)
+ await a.desk.changeView('database')
+ assert.match(a.html(),/关联检查通过/)
+ assert.match(a.html(),/下载团队备份/)
+ await a.desk.backup()
+ const file=a.download()
+ assert.match(file.name,/^ProcessLens-team-/)
+ noSecrets(file.body)
+ const bytes=new Blob([file.body])
+ await a.desk.inspect(bytes)
+ assert.match(a.html(),/仅比较 · 未写入/)
+ assert(!a.html().includes(title))
+ await a.desk.inspect(new Blob(['{}']))
+ assert.match(a.html(),/校验未通过/)
+ await a.desk.changeView('detail')
  a.options(25)
  a.desk.prepare(true)
  assert.match(a.html(),/相对于当前版的变化/)
@@ -186,7 +214,14 @@ try{
  assert.equal(b.dump().experiment.stage,'approved')
  await a.desk.refresh()
  assert.equal(a.dump().experiment.comments.length,2)
- a.desk.selectRevision(1)
+ await a.desk.changeView('database')
+ await a.desk.inspect(bytes)
+ assert.match(a.html(),/有差异/)
+ await a.desk.changeView('inbox')
+ assert.equal(a.dump().unread,2)
+ await a.desk.mail('readAll',a.dump().inbox.through)
+ assert.equal(a.dump().unread,0)
+ await a.desk.mail('open',1)
  assert.match(a.html(),/v2 → v1/)
  await a.desk.restore(1)
  const restored=a.dump().experiment

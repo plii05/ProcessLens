@@ -1,0 +1,139 @@
+// Additional CI-only check on Linux. Run after npm run build and a temporary
+// npm install --no-save --no-package-lock wrangler@4 ws@8. No cloud account,
+// existing persistence directory, local credentials or production URL is used.
+import assert from 'node:assert/strict'
+import {execFileSync,spawn} from 'node:child_process'
+import {copyFileSync,mkdirSync,mkdtempSync,readFileSync,rmSync,writeFileSync} from 'node:fs'
+import {request} from 'node:https'
+import {createServer} from 'node:net'
+import {tmpdir} from 'node:os'
+import {join,resolve} from 'node:path'
+import {setTimeout as pause} from 'node:timers/promises'
+import WebSocket from 'ws'
+
+const host='127.0.0.1'
+const port=await new Promise((ok,fail)=>{
+ const s=createServer()
+ s.on('error',fail).listen(0,host,()=>{const p=s.address().port;s.close(()=>ok(p))})
+})
+const origin='https://'+host+':'+port,password=crypto.randomUUID()
+const dir=mkdtempSync(join(tmpdir(),'processlens-live-')),sockets=[]
+let child,ca,logs='',startup=''
+async function until(check,label,ms=8000){
+ const end=Date.now()+ms
+ while(Date.now()<end){
+  if(child.exitCode!==null||child.signalCode)throw Error('wrangler exited before '+label)
+  const value=await check()
+  if(value)return value
+  await pause(50)
+ }
+ throw Error('Timed out waiting for '+label)
+}
+function call(user,action,fields={},expected=200){
+ return new Promise((ok,fail)=>{
+  const req=request(origin+'/api/team',{method:'POST',ca,agent:false,timeout:5000,headers:{
+   origin,cookie:user?.cookie||'','content-type':'application/json','x-processlens':'1'
+  }},res=>{
+   let text=''
+   res.setEncoding('utf8')
+   res.on('error',fail).on('data',chunk=>{text+=chunk}).on('end',()=>{
+    try{
+     assert.equal(res.statusCode,expected,action+' returned '+res.statusCode)
+     const data=JSON.parse(text)
+     const cookie=res.headers['set-cookie']?.[0]?.split(';')[0]
+     if(cookie)data.cookie=cookie
+     ok(data)
+    }catch(error){fail(error)}
+   })
+  })
+  req.on('error',fail).on('timeout',()=>req.destroy(Error('HTTPS timeout')))
+  req.end(JSON.stringify({action,room:user?.team.id,actor:user?.actor.id,...fields}))
+ })
+}
+async function connect(user){
+ const ws=new WebSocket('wss://'+host+':'+port+'/api/team/live',{
+  ca,origin,headers:{Cookie:user.cookie},handshakeTimeout:5000
+ })
+ sockets.push(ws)
+ const client={ws,events:[]}
+ ws.on('error',e=>{client.error=e.message}).on('close',code=>{client.closed=code})
+ ws.on('message',data=>{
+  const s=data.toString()
+  if(s==='pong'){client.pong=true;return}
+  try{client.events.push(JSON.parse(s))}catch{client.error='Malformed socket frame'}
+ })
+ const ready=await until(()=>{
+  if(client.error)throw Error(client.error)
+  return client.events.find(x=>x.type==='ready')
+ },'WebSocket ready')
+ assert.equal(ready.room,user.team.id)
+ assert.equal(ready.actor,user.actor.id)
+ ws.send('ping')
+ await until(()=>client.pong,'WebSocket auto-response')
+ return client
+}
+try{
+ mkdirSync(join(dir,'worker'))
+ for(const name of ['index.js','cloud.mjs','live.mjs'])copyFileSync('worker/'+name,join(dir,'worker',name))
+ const config=readFileSync('wrangler.toml','utf8').replace(/\[build\]\s*command\s*=.*\n/,'')
+ assert(!/\bremote\s*=\s*true/.test(config),'Test may only use local bindings')
+ writeFileSync(join(dir,'wrangler.toml'),config)
+ writeFileSync(join(dir,'.dev.vars'),'PROCESSLENS_TEAM_PASSWORD='+password+'\n',{mode:0o600})
+ execFileSync('openssl',['req','-x509','-newkey','rsa:2048','-nodes','-days','1',
+  '-subj','/CN='+host,'-addext','subjectAltName=IP:'+host,'-keyout','key.pem','-out','cert.pem'],
+  {cwd:dir,stdio:'ignore'})
+ ca=readFileSync(join(dir,'cert.pem'))
+ child=spawn(resolve('node_modules/.bin/wrangler'),['dev','--local','--ip',host,'--port',String(port),
+  '--local-protocol','https','--https-cert-path','cert.pem','--https-key-path','key.pem',
+  '--persist-to','./test-state'],{
+   cwd:dir,detached:true,stdio:['ignore','pipe','pipe'],env:{
+    PATH:process.env.PATH,HOME:dir,CI:'true',CLOUDFLARE_CF_FETCH_ENABLED:'false',
+    WRANGLER_SEND_METRICS:'false',WRANGLER_SEND_ERROR_REPORTS:'false',NO_UPDATE_NOTIFIER:'1'
+   }
+  })
+ child.on('error',e=>{startup=e.message})
+ for(const stream of [child.stdout,child.stderr])stream.on('data',s=>{logs=(logs+s).slice(-3000)})
+ await until(async()=>{
+  try{return (await call(null,'status')).ready}catch(e){startup=e.message;return false}
+ },'temporary HTTPS worker',45000)
+ const owner=await call(null,'create',{team:'Local verification',name:'Owner',password})
+ const first=await connect(owner)
+ const invite=await call(owner,'invite',{role:'editor'})
+ const editor=await call(null,'join',{key:invite.invitation,name:'Editor'})
+ const second=await connect(editor)
+ await until(()=>first.events.some(x=>x.online===2&&x.onlineIds?.includes(editor.actor.id)),'two live members')
+ assert.equal(second.events[0].onlineIds,undefined)
+ const event=(client,seq)=>until(()=>client.events.some(x=>x.type==='change'&&x.seq===seq),'change '+seq)
+ const published=await call(editor,'publish',{title:'Local campaign',base:0,
+  payload:{kind:'targeting',settings:{coverage:25,margin:30,cost:.05,fixed:0,offer:'learned'}}})
+ await event(first,published.stamp)
+ const inbox=await call(owner,'inbox')
+ assert.equal(inbox.unread,1)
+ assert.equal(inbox.inbox.items[0].pending,true)
+ const approved=await call(owner,'review',{id:published.experiment.id,base:1,stage:'approved',note:'Local review'})
+ await event(second,approved.stamp)
+ assert.equal((await call(editor,'inbox')).inbox.items[0].type,'approved')
+ assert(!/Local review|Local campaign/.test(JSON.stringify(second.events)))
+ const stats=(await call(owner,'database')).database
+ assert(stats.healthy&&stats.bytes>0)
+ const snapshot=(await call(owner,'backup',{record:true})).database
+ const page=(await call(owner,'backup',{part:'revisions',mark:snapshot.mark,offset:0})).database
+ assert.equal(page.rows.length,1)
+ assert.equal(page.rows[0].eid,published.experiment.id)
+ await call(owner,'revoke',{id:editor.actor.id,previous:'editor'})
+ await until(()=>second.closed,'editor disconnect')
+ assert.equal(second.closed,4401)
+ await call(editor,'sync',{},401)
+ console.log('PASS · local workerd TLS, two WebSockets, SQLite commit, review, inbox, backup and revocation')
+}catch(error){
+ console.error(startup,logs.replaceAll(password,'[redacted]'))
+ throw error
+}finally{
+ for(const ws of sockets)ws.terminate()
+ if(child?.pid){
+  try{process.kill(-child.pid,'SIGTERM')}catch{}
+  await pause(400)
+  try{process.kill(-child.pid,'SIGKILL')}catch{}
+ }
+ rmSync(dir,{recursive:true,force:true})
+}

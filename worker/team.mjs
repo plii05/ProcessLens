@@ -1,3 +1,5 @@
+import {teamBackup} from './backup.mjs'
+import {teamInbox} from './inbox.mjs'
 import {versionStore} from './versions.mjs'
 import TeamAssets from '../web/team-assets.js'
 
@@ -104,18 +106,27 @@ export async function teamEndpoint(req,env){
 }
 
 export class TeamRoom{
- constructor(ctx){this.storage=ctx.storage}
+ constructor(ctx,afterCommit){
+  this.storage=ctx.storage
+  this.afterCommit=typeof afterCommit==='function'?afterCommit:null
+ }
  async fetch(req){
   try{
    const request=await req.json()
    const exec=(sql,...args)=>this.storage.sql.exec(sql,...args).toArray()
-   const data=this.storage.transactionSync(()=>teamTransaction(exec,request))
+   let committed=false
+   const bytes=request.input.action==='database'?this.storage.sql.databaseSize??null:null
+   const data=this.storage.transactionSync(()=>teamTransaction(exec,request,bytes,()=>{committed=true}))
+   // Delivery is best effort. A failed push must never turn a committed write into a retry.
+   if(committed&&this.afterCommit){
+    try{this.afterCommit()?.catch?.(()=>{})}catch{}
+   }
    return roomReply(data)
   }catch(e){return teamError(e)}
  }
 }
 
-function teamTransaction(exec,{input,room,proof,session,personal,invitation}){
+function teamTransaction(exec,{input,room,proof,session,personal,invitation},bytes,onChange){
  const one=(...args)=>exec(...args)[0]
  const {action}=input,now=Date.now()
  if(action==='ping'){
@@ -144,8 +155,11 @@ function teamTransaction(exec,{input,room,proof,session,personal,invitation}){
  const team=one('SELECT * FROM team_space WHERE id=?',room)
  if(!team)deny()
  let actor
- const log=(event,subject='',detail='')=>exec('INSERT INTO team_log(at,actor,display_name,role,action,subject,detail) VALUES(?,?,?,?,?,?,?)',
-   now,actor.id,actor.name,actor.role,event,subject,detail)
+ const log=(event,subject='',detail='')=>{
+  onChange()
+  exec('INSERT INTO team_log(at,actor,display_name,role,action,subject,detail) VALUES(?,?,?,?,?,?,?)',
+    now,actor.id,actor.name,actor.role,event,subject,detail)
+ }
  const me='SELECT id,name,role FROM team_members WHERE active=1 AND '
  const auth=['create','join','login'].includes(action)
  if(action==='create'||action==='join'){
@@ -179,6 +193,9 @@ function teamTransaction(exec,{input,room,proof,session,personal,invitation}){
  }
  const owner=actor.role==='owner'
  const store=versionStore(exec,p=>{try{return TeamAssets.validate(p)}catch{teamFail()}},teamFail,log)
+ const stamp=()=>one('SELECT COALESCE(MAX(seq),0) AS n FROM team_log').n
+ // The lightweight reconciliation check also catches permission changes on reconnect.
+ if(action==='sync')return {actor,team,stamp:stamp(),...teamInbox(exec,input,actor,teamFail)}
  const extra={}
  if(action==='invite'){
   if(!owner)forbid()
@@ -217,11 +234,16 @@ function teamTransaction(exec,{input,room,proof,session,personal,invitation}){
   const events=exec('SELECT seq,at,actor,display_name AS name,role,action,subject,detail FROM team_log WHERE seq<? ORDER BY seq DESC LIMIT 51',before)
   extra.events=events.slice(0,50)
   extra.before=events.length>50?events[49].seq:null
- }else if(!auth&&action!=='status'){
+ }else if(action==='database'||action==='backup'){
+  if(!owner)forbid()
+  extra.database=teamBackup(exec,input,actor,team,teamFail,log,bytes)
+  if(action==='backup')return {database:extra.database}
+ }else if(!auth&&!['status','inbox','read','readAll'].includes(action)){
   if(!['publish','restore','detail','comment','review'].includes(action))teamFail()
   extra.experiment=store.perform(input,actor,now)
  }
  const members=owner?exec('SELECT id,name,role,active,created FROM team_members ORDER BY created,id'):undefined
  const invites=owner?exec('SELECT id,role,expires FROM team_invites WHERE expires>? ORDER BY expires DESC',now):undefined
- return {ready:true,team,actor,experiments:store.overview(),members,invites,...extra}
+ return {ready:true,team,actor,experiments:store.overview(),members,invites,stamp:stamp(),
+  ...teamInbox(exec,input,actor,teamFail),...extra}
 }

@@ -24,3 +24,16 @@ jobs:
           npm run build
           node scripts/validate-artifact.mjs
           node scripts/bundle.mjs ProcessLens.html
+  realtime:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm install --no-save --no-package-lock wrangler@4 ws@8
+      - run: npm run build
+      - run: node tests/check-workerd-live.mjs

@@ -11,7 +11,23 @@
 1. 管理员用部署者设置的创建密码建立团队，立即将只显示一次的个人密钥保存到密码管理器。
 2. 管理员选择角色，私下转交一次性邀请码。成员在 24 小时内加入，自行保存个人密钥。之后每人只用自己的密钥登录，无需获取创建密码、其他成员密钥或模型 API Key。
 3. 编辑先在本机完成分析，再选择要共享的汇总，核对预览并提交首版。修改参数后，选择同一实验提交下一版。每次提交都需要主动确认。
-4. 由另一名有复核权限的成员比较版本、填写意见并决定是否通过。需要修改时，编辑提交新版本再次送审。刷新可获取其他成员的更新。
+4. 由另一名有复核权限的成员比较版本、填写意见并决定是否通过。需要修改时，编辑提交新版本再次送审。在线成员会收到站内提示，离线期间的消息可在重新登录后查看。
+
+## 实时更新与消息中心
+
+- 进入「团队协作」并登录后，状态栏显示连接状态。线上工作台通过同源 WebSocket 接收变动信号，然后按当前权限读取数据。团队页打开且连接有效的成员才计入在线人数。同一成员的多个标签页只计一次。管理员在「成员管理」可查看每人的状态。关闭页面、后台休眠或网络异常可能延迟离线显示。
+- 断线后客户端自动重连并校对最新记录。连接不可用时，前台页面约每 15 秒检查一次，本机开发服务约每 4 秒检查一次。离开团队页会停止监听。只读演示与单文件版不建立团队连接。
+- 填写意见和预览共享内容时，收到变动会先提示核对，避免刷新覆盖输入。未提交的文字仅暂存在当前页面，离开前请自行保留。服务器仍会拒绝基于过期版本的提交。
+- 「消息中心」显示加入团队后其他成员提交、恢复、评论和复核的记录。选择标题可定位相应版本。单条已读和全部已读只影响本人。全部已读以打开消息列表时的最新记录为界。消息每页 20 条。站内通知无需浏览器通知权限，也不会发送邮件。
+
+## 数据管理
+
+仅管理员可读取真实数据库统计和下载业务备份。只读示例的统计与差异均由模拟记录生成。
+
+1. 在「数据管理」确认 SQLite 占用空间、实验和版本数、评论与复核数、审计条数。关联检查覆盖版本顺序、恢复来源和讨论引用，不能替代磁盘检测。
+2. 选择「下载团队备份」，将文件保存至受控位置。文件含实验标题、各版汇总、署名、意见、复核结论与已删减敏感字段的操作历史。文件为明文 JSON。登录密钥、会话、邀请码、当前成员权限和个人已读记录均不导出。上次备份请求的时间无法证明下载已成功。
+3. 在同一团队的「恢复预览」选择文件。浏览器校验大小、结构、团队标识、SHA-256 校验和及记录关联，再与当前数据比较。校验和用于发现意外损坏，不能证明文件来源。文件不会上传。预览显示新增、仅当前团队有、变更及相同的实验，**不执行导入或回滚**。
+4. 先核对刚下载的文件，再用较早的文件比较差异。若分页导出期间有实验变动，重新发起备份。单文件最多 64 MiB，审计记录最多 10 万条。没有启用 R2、计划备份或全库写回。
 
 ## 角色与版本
 
@@ -58,11 +74,11 @@
 | 每实验 | 最多 30 个版本、200 条普通评论。复核意见另计。 |
 | 每次提交 | 实验汇总最多 8 KiB，请求体最多 16 KiB。标题最多 80 字符，说明或评论最多 500 字符。 |
 
-实验版本恢复只适用于仍可访问的团队。导出的 JSON 和浏览器本机存档均无法重建完整团队数据库、登录凭据或成员权限。当前应用没有全库备份导入或跨环境同步功能。正式使用前，部署者应另行制定存储备份、恢复验证和保留策略。
+实验版本恢复只适用于仍可访问的团队。导出的 JSON 和浏览器本机存档均无法重建完整团队数据库、登录凭据或成员权限。手动业务备份只能预览，暂不支持全库导入或跨环境同步。正式使用前，部署者应另行制定存储备份、恢复验证和保留策略。
 
 ## 部署与本机开发
 
-线上请求通过同源 `POST /api/team` 进入 Cloudflare Worker。每个团队对应一个独立的 SQLite Durable Object。服务端在事务内核对身份、角色和版本，将业务变更与相应审计记录一起提交。客户端按需刷新，没有实时推送。团队协作不调用模型接口。
+线上请求通过同源 `POST /api/team` 进入 Cloudflare Worker。每个团队对应一个独立的 SQLite Durable Object。服务端在事务内核对身份、角色和版本，将业务变更与相应审计记录一起提交。线上客户端通过同源 `GET /api/team/live` 建立连接，数据库提交后分发通知。团队协作不调用模型接口。
 
 - **Cloudflare**　从仓库根目录按 [wrangler.toml](../wrangler.toml) 部署。入口为 `worker/cloud.mjs`，构建命令会生成便携服务包。保留 `TEAM_ROOMS` 对 `TeamRoom` 的绑定、SQLite 迁移记录和 `LOGIN_LIMIT`。仅发布静态 HTML 时无法连接团队数据库。
 - **创建密码**　可在 Workers 的 Secret 中单独设置 `PROCESSLENS_TEAM_PASSWORD`。未单设时沿用 `PROCESSLENS_PASSWORD`。建议单独设置并限制知悉范围，避免所有持有工作台密码的人都能创建团队。密码长度为 12 至 128 个字符，不能使用模型 API Key。请勿将密钥写入源码。
@@ -76,5 +92,9 @@ Try the [read-only demo](https://processlens.lee00c-05.workers.dev/#team-demo) t
 Editors and owners explicitly publish selected aggregates or targeting settings. Local records do not sync automatically. Reviewers and owners can review another member’s revision and inspect the audit log. Viewers can read shared experiments. Refresh before retrying a stale change. Restoring a revision creates a new pending version and preserves the history. Disabling access keeps past contributions.
 
 Save each key when issued. Rotate a lost key while signed in. Otherwise an owner can deactivate a member and invite a replacement under a new name. An owner who loses both key and session has no self-service recovery. Audit exports include only the visible page of up to 50 entries. JSON exports cannot restore a full team.
+
+The live workspace counts connected members once per person. Only an owner sees per-member presence. WebSocket events carry change markers. The page reads authorized content over HTTP, checks for missed changes after reconnecting, and falls back to polling when necessary. The local Node server uses polling. Drafts are temporary. The inbox lists colleagues’ publications, comments and reviews since joining. Marking a page of notifications as read never marks later arrivals.
+
+**Data management** is for owners. Check storage and record links, download the business backup, then select the same file to verify it. The browser checks the team, schema, references and SHA-256 checksum and compares with a fresh snapshot without uploading the file. A checksum cannot authenticate the origin. Backups contain plain-text names, notes, revisions and redacted activity. Keep them private. No keys, invitations, access grants or read receipts are exported. Maximum 64 MiB and 100,000 audit rows. A logged request does not guarantee that the download completed. The preview has no restore action. There is no R2 integration or scheduled backup.
 
 Production uses a separate SQLite Durable Object per team. Keep the bindings and migrations in [wrangler.toml](../wrangler.toml). Set the `PROCESSLENS_TEAM_PASSWORD` secret for team creation or the deployment falls back to `PROCESSLENS_PASSWORD`. For local testing, run `npm run dev` with Node.js 24 and use [loopback](http://127.0.0.1:3911/#team). The default database directory is `.processlens/teams/`. Override it with `PROCESSLENS_TEAM_DIR`. Keep the development server private.

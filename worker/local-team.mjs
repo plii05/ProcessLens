@@ -25,7 +25,11 @@ function publish(db,folder,file){
 function adapter(db,fresh){
  const changes=fresh?db.prepare('SELECT total_changes() AS n'):null
  let dirty=false,active=false
- const sql={exec(query,...args){
+ const sql={
+  get databaseSize(){
+   return db.prepare('PRAGMA page_count').get().page_count*db.prepare('PRAGMA page_size').get().page_size
+  },
+  exec(query,...args){
   const before=changes?.get().n
   let rows=[]
   // SQLite prepares one statement at a time. Bind values only to the last,
