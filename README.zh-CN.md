@@ -1,12 +1,14 @@
 # ProcessLens · 企业流程挖掘与工作流自动化平台
 
-[在线体验](https://processlens.lee00c-05.workers.dev/) · [项目介绍](docs/Portfolio.md) · [三分钟演示](docs/Showcase.md) · [English](README.md) · v2.3.0
+[在线体验](https://processlens.lee00c-05.workers.dev/) · [项目介绍](docs/Portfolio.md) · [三分钟演示](docs/Showcase.md) · [English](README.md) · v2.4.0
 
 [![Offline verification](https://github.com/plii05/ProcessLens/actions/workflows/ci.yml/badge.svg)](https://github.com/plii05/ProcessLens/actions/workflows/ci.yml)
 
 团队将归档时限从 48 小时收紧到 36 小时，复核人员会多收到多少任务？哪些工单值得提前介入？ProcessLens 用事件日志还原路径，帮助运营团队比较规则、处理例外、复盘决策。
 
 **无需登录即可体验。** 打开「工单案例」，将每日名额从 2 调到 4。按默认假设，多复核 41 笔能多发现 23 笔最终超时的工单。调整参数不会修改原始日志。
+
+**[真实实验](https://processlens.lee00c-05.workers.dev/#field)**　查看 7 项公开实验，比较两类促销邮件的购买率，核对罚款回收与管理成本，或查看 150 条未知结果如何影响判断。[导入已有分组](https://processlens.lee00c-05.workers.dev/#field-import)可分析 2 至 12 组非等比实验。[数据来源与计算说明](docs/Field-experiments.md)
 
 **[模型迭代](https://processlens.lee00c-05.workers.dev/#learning-demo)**　用历史分数重训逻辑回归模型，检查同一测试期内的误差和分派结果。波士顿工单少分派 19 笔、多识别 91 笔历史逾期，概率误差是否改善仍不确定。本机数据支持版本切换和后续批次并行评分。[三行业重训报告](docs/Learning-replay.md)
 

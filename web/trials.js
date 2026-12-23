@@ -201,7 +201,7 @@ const TrialDesk=(()=>{
  }
  function view(){
   const b=selected()
-  let html=title(tr('干预实验','Intervention trial'),tr('先固定分组，再跟踪实际执行、逾期结果与成本。','Freeze assignment before tracking exposure, outcomes and costs.'),btn(tr('预警复核 →','Risk reviews →'),'TrialDesk.review()','tiny'))+controls(b)
+  let html=title(tr('干预实验','Intervention trial'),tr('先固定分组，再跟踪实际执行、逾期结果与成本。','Freeze assignment before tracking exposure, outcomes and costs.'),btn(tr('查看真实实验','View field experiments'),'go(24)','secondary')+btn(tr('预警复核 →','Risk reviews →'),'TrialDesk.review()','tiny'))+controls(b)
   if(!b?.trial)return html+design(b)
   const m=C.evaluate(b.rows,b.trial)
   return html+runSummary(b,m)+'<div class="riskTabs">'+tr(['分组与回填','效果评估','收益验证'],['Allocation and outcomes','Effect','Economics']).map((k,i)=>btn(k,'TrialDesk.show('+i+')',tab===i?'chosen':'')).join('')+'</div>'+
@@ -212,7 +212,7 @@ const TrialDesk=(()=>{
   if(!b?.trial)return
   const t=b.trial,m=C.evaluate(b.rows,t)
   const spend=m.economics.incrementalCost==null?null:m.economics.incrementalCost*m.n+t.fixed
-  save(t.id+'-report.json',JSON.stringify({version:'2.3.0',model:b.model,simulated:!!demo,maskedOutcomes:demo?.masked?100:0,
+  save(t.id+'-report.json',JSON.stringify({version:'2.4.0',model:b.model,simulated:!!demo,maskedOutcomes:demo?.masked?100:0,
    design:{...t,allocation:'1:1 within five raw-risk bands',endpoint:'ITT A minus B late rate',alpha:.05,power:.8},
    evaluation:m,addedSpend:spend,roiAssumed:spend>0&&m.economics.totalNet!==null?m.economics.totalNet/spend:null,
    roiRecorded:spend>0&&m.economics.observed?m.economics.observed.totalNet/spend:null,

@@ -168,3 +168,45 @@ button{transition:background-color .13s,border-color .13s}button.link{font-size:
 @media(max-width:870px){.studySplit{grid-template-columns:1fr;gap:8px}.studyStats{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.studyFields{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.studyFields label:last-child{grid-column:1/-1}}
 @media(max-width:560px){.studyCard{padding:13px}.studyStats{padding:12px;gap:12px}.studyStats>div{padding-left:9px}.studyFields{grid-template-columns:minmax(0,1fr)}.studyFields label{margin:3px 0}.studyActions>.row{width:100%}.studyBars>div{gap:6px;grid-template-columns:65px 1fr 54px}.studyConditions{gap:5px 12px}}
 .studyDemo .riskWarn{flex:1 1 320px;margin:4px 0}.studyDemo{gap:8px}
+
+/* Field studies share the original allocation across all views. */
+.fieldGrid{display:grid;grid-template-columns:215px minmax(0,1fr);align-items:start;gap:18px;margin:18px 0;font-variant-numeric:tabular-nums}
+.fieldGrid section{margin:0}
+.fieldMenu{padding:11px}
+.fieldMenu>.row{padding:6px 10px 13px}
+.fieldMenu small{font-weight:500;color:#586f80}
+.fieldItem,.fieldAdd{display:flex;align-items:center;gap:6px;justify-content:space-between;text-align:left;padding:12px 10px;width:100%;border:0;font-size:13px;margin:3px 0}
+.fieldItem[aria-pressed=true]{background:#e3f5ef;color:#006855;font-weight:650;box-shadow:inset 3px 0 #008474}
+.fieldItem[aria-pressed=true] small{color:#006855}
+.fieldAdd{color:#007969;border-top:1px solid var(--line);border-radius:0;margin:10px 0 0;padding:12px 10px 6px;font-weight:600}
+.fieldSelect{display:none}
+.fieldPanel{padding:21px 24px;min-width:0;overflow-wrap:anywhere}
+.fieldPanel h2{font-size:21px}
+.fieldStats{display:grid;grid-auto-columns:minmax(0,1fr);grid-auto-flow:column;background:#edf7f5;border-radius:11px;margin:17px 0;padding:16px 0;gap:0}
+.fieldStats>div{min-width:0;padding:0 18px}
+.fieldStats>div+div{border-left:1px solid #c8dfdb}
+.fieldStats strong{display:block;color:#143e49;font-size:clamp(16px,1.45vw,22px);font-weight:650;line-height:1.45;margin-top:3px}
+.fieldStats small{color:#476571}
+.fieldControls{border-bottom:1px solid var(--line);padding-top:1px;gap:7px}
+.fieldControls .riskTabs{border:0}
+.fieldSwitch{display:flex;gap:4px;background:#eff4f7;padding:4px;border-radius:9px}
+.fieldSwitch button{background:none;border:0;font-size:12px;color:#475e70;padding:5px 10px;border-radius:6px}
+.fieldSwitch button[aria-pressed=true]{background:white;color:#006854;font-weight:600;box-shadow:0 1px 4px #173a4520}
+.fieldSub{margin:19px 0 10px}
+.fieldBar{display:grid;grid-template-columns:minmax(85px,23%) minmax(60px,1fr) minmax(72px,auto);gap:12px;align-items:center;font-size:13px;line-height:1.4;margin:12px 0}
+.fieldBar strong{text-align:right}
+.fieldBar i,.fieldBar b{display:block;border-radius:3px;height:13px}
+.fieldBar i{background:#f0f4f7}
+.fieldBar b{background:#0c9080}
+.fieldBar b.base{background:#5d7d9b}
+.fieldChecks{box-shadow:none;border-radius:9px;padding:12px 14px;margin:15px 0}
+.fieldChecks summary{font-size:13px}
+.fieldChecks .pill{font-weight:500}
+.fieldFoot{margin-top:12px;font-size:12px}
+.fieldFoot a{max-width:100%;text-underline-offset:3px}
+.fieldPreview input[name^=weight]{padding:6px;width:86px}
+.fieldPreview .ocError{margin:12px 0}
+.fieldInfo p{margin:10px 0}
+@media(max-width:1160px){.fieldGrid{grid-template-columns:190px minmax(0,1fr);gap:12px}.fieldPanel{padding:17px}.fieldItem{padding:10px 7px}.fieldStats>div{padding:0 12px}.fieldMenu{padding:8px}}
+@media(max-width:810px){.fieldGrid{grid-template-columns:minmax(0,1fr)}.fieldMenu{display:none}.fieldSelect{display:block;width:100%}}
+@media(max-width:590px){.fieldStats{grid-auto-flow:row;grid-template-columns:1fr 1fr;row-gap:13px;padding:13px 0}.fieldStats>div:nth-child(3){grid-column:1/-1;border:0}.fieldPanel{padding:14px}.fieldControls{border:0}.fieldControls .riskTabs{width:100%;border-bottom:1px solid var(--line)}.fieldSwitch{margin-top:4px}.fieldBar{gap:7px;grid-template-columns:85px 1fr auto}.fieldPanel h2{font-size:18px}.fieldChecks summary{font-size:12px}.fieldGrid{margin:10px 0}.fieldFoot button{white-space:normal}}

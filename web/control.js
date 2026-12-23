@@ -173,7 +173,7 @@ async function changeSpace(i){
  try{
  const next=i<0?null:await tx('readonly',s=>s.get(key))
  if(i>=0&&!next)throw Error()
- if(next)applyPicture(next);else{RiskDesk.restore();ModelDesk.restore();TrialDesk.restore();restoreDemo()}
+ if(next)applyPicture(next);else{RiskDesk.restore();ModelDesk.restore();TrialDesk.restore();FieldDesk.restore();restoreDemo()}
  spaceName=name
  await tx('readwrite',s=>{
  s.add(before,'space:'+before.spaceName)

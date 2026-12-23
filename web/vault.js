@@ -8,7 +8,7 @@ function initDesk(){
  agentText='';proposal=null;agentLog=null;selectedGate='hours';positions={};zoom=1
 }
 function picture(){
- return {trialSelection:TrialDesk.snapshot(),learning:ModelDesk.snapshot(),tracking:RiskDesk.snapshot(),industries:Industries.snapshot(),shipping:Ship.snapshot(),reviewSettings:[...reviewSettings],studyHours,studyClean,spaceName,ctrl,pathA,pathB,priorRuns,signals,rows:d.rows,title,rule,rev,run,holds,steps,standard,owners,docs,training,budget,mins,sla,limit,positions,zoom,floor:Number.isFinite(floor)&&floor>=16&&floor<=100?floor:35,agentLog,page,currentBatch,settings,rsTab,onPublic}
+ return {fieldStudies:FieldDesk.snapshot(),trialSelection:TrialDesk.snapshot(),learning:ModelDesk.snapshot(),tracking:RiskDesk.snapshot(),industries:Industries.snapshot(),shipping:Ship.snapshot(),reviewSettings:[...reviewSettings],studyHours,studyClean,spaceName,ctrl,pathA,pathB,priorRuns,signals,rows:d.rows,title,rule,rev,run,holds,steps,standard,owners,docs,training,budget,mins,sla,limit,positions,zoom,floor:Number.isFinite(floor)&&floor>=16&&floor<=100?floor:35,agentLog,page,currentBatch,settings,rsTab,onPublic}
 }
 function applyPicture(s){
  const data=mine(s.rows)
@@ -17,7 +17,7 @@ function applyPicture(s){
  holds=Object.assign(Object.create(null),s.holds);owners=s.owners;docs=Object.assign(Object.create(null),s.docs);training=s.training
  budget=s.budget;mins=s.mins;sla=s.sla;limit=s.limit;positions=s.positions;zoom=s.zoom;floor=s.floor;agentLog=s.agentLog
  currentBatch=s.currentBatch||null;settings={...defaults(),...s.settings};rsTab=s.rsTab||0;onPublic=!!s.onPublic
- Ship.restore(s.shipping);Industries.restore(s.industries);RiskDesk.restore(s.tracking);ModelDesk.restore(s.learning);TrialDesk.restore(s.trialSelection)
+ Ship.restore(s.shipping);Industries.restore(s.industries);RiskDesk.restore(s.tracking);ModelDesk.restore(s.learning);TrialDesk.restore(s.trialSelection);FieldDesk.restore(s.fieldStudies)
  reviewSettings=reviewDefaults.map((v,i)=>{const x=s.reviewSettings?.[i];return Number.isInteger(x)&&x>=0&&x<=reviewMax[i]?x:v})
  studyHours=[24,48,72,120,168].includes(s.studyHours)?s.studyHours:72;studyClean=s.studyClean!==false
  go(s.page)
@@ -68,6 +68,9 @@ async function boot(){
   if(location.hash==='#learning-demo')ModelDesk.example('boston311')
   if(location.hash==='#trials')go(23)
   if(location.hash==='#trial-demo')TrialDesk.example()
+  const fieldRoute=()=>{if(/^#field(?:-|$)/.test(location.hash||''))FieldDesk.route(location.hash)}
+  fieldRoute()
+  window.addEventListener('hashchange',fieldRoute)
   if(location.hash==='#industry')go(20)
   if(location.hash==='#reviews')go(21)
   if(location.hash==='#review-demo')RiskDesk.example()
@@ -104,5 +107,5 @@ async function forget(i){
 async function clearDesk(){
  if(!confirmUI('永久清除本机的 ProcessLens 工作区和全部快照，恢复示例？'))return
  clearTimeout(saveTick);ready=false
- try{await tx('readwrite',s=>s.clear());marks=[];spaceName='默认工作区';dlg.close();RiskDesk.restore();ModelDesk.restore();TrialDesk.restore();restoreDemo()}finally{ready=true;persist()}
+ try{await tx('readwrite',s=>s.clear());marks=[];spaceName='默认工作区';dlg.close();RiskDesk.restore();ModelDesk.restore();TrialDesk.restore();FieldDesk.restore();restoreDemo()}finally{ready=true;persist()}
 }

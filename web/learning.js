@@ -167,7 +167,7 @@ const ModelDesk=(()=>{
  }
  function report(){
   const v=selected()
-  if(v)save(industry+'-'+v.id+'.json',JSON.stringify({version:'2.3.0',...v,sourceChanged:!v.demo&&!valid(v),parallel:!v.demo&&active(industry)?.id===v.id,
+  if(v)save(industry+'-'+v.id+'.json',JSON.stringify({version:'2.4.0',...v,sourceChanged:!v.demo&&!valid(v),parallel:!v.demo&&active(industry)?.id===v.id,
    scope:v.demo?'Rounded historical scores with synthetic timestamps. Research only.':'Local L2 logistic regression. No raw cases. Evaluation is observational.',
    switches:v.demo?[]:events.filter(e=>e.industry===industry)},null,2))
  }
