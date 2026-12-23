@@ -63,7 +63,7 @@ const OutcomeCore=(()=>{
    const task=status==='review'?{state:'pending',owner:'',action:'',history:[]}:null
    return {id:row.id,start,due,raw,risk,status,task,outcome:null,outcomeHistory:[]}
   })
-  return {id,model,version:'2.1.0',created,policy,priorUsage:prior,rows}
+  return {id,model,version:'2.3.0',created,policy,priorUsage:prior,rows}
  }
  // Reordering a CSV, switching calibrators or changing staffing does not create new cases.
  function sameCohort(batch,model,queue){
@@ -124,6 +124,7 @@ const OutcomeCore=(()=>{
  }
  function write(row,to,source,at){
   if(row.outcome===to)return 0
+  if(row.arm)TrialLog.invalidateLoss(row,at)
   row.outcomeHistory.push({at,from:row.outcome,to,source})
   row.outcome=to
   return 1

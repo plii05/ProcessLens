@@ -1,4 +1,4 @@
-const sections8=[['工作台',[17,18,12,15,21,4]],['流程分析',[0,16,1,13]],['模拟与决策',[20,19,2,7,14]],['自动化',[5,6,3]],['更多工具',[10,11,8,9]]]
+const sections8=[['工作台',[17,18,12,15,21,4]],['流程分析',[0,16,1,13]],['模拟与决策',[20,22,23,19,2,7,14]],['自动化',[5,6,3]],['更多工具',[10,11,8,9]]]
 const paths8=[
 'M4 3h6v5H4zM14 16h6v5h-6zM4 16h6v5H4zM7 8v8m0-5h10v5',
 'M4 20V5m0 15h17M8 16v-5m5 5V6m5 10v-3',
@@ -22,7 +22,7 @@ const paths8=[
 'M5 9l7 7 7-7','M12 3v18M3 12h18',
 'M5 4h14v17H5zM8 2v5m8-5v5M5 10h14',
 'M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0M12 6v6l4 2',
-'M3 16l6-6 4 4 8-9m-6 0h6v6']
+'M3 16l6-6 4 4 8-9m-6 0h6v6','M4 8h4V4M4 8a9 9 0 1 1 0 8m4-4h3l2-3 2 6 2-3h2','M4 4h7v6H4zM14 14h6v6h-6zM3 14h6v6H3zM8 10v2h9v2M6 12v2']
 function glyph(i){return '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="'+paths8[i]+'"/></svg>'}
 let pages8=[0,0,0]
 let folded=new Set([4]),trendMode=0,boardMode=0,taskMode=0
@@ -30,7 +30,7 @@ function menu8(){
  const pending=run?.rows.filter(isOpen).length,reviewPending=RiskDesk.openCount()
  return sections8.map(([n,items],j)=>{
  const open=!folded.has(j)||items.includes(page)
- return '<div class="navset"><button class="caption" aria-expanded="'+open+'" onclick="toggleSection('+j+')">'+n+glyph(19)+'</button><div '+(open?'':'hidden')+'>'+items.map(i=>'<button '+(page===i?'class="sel" aria-current="page"':'')+' onclick="go('+i+')">'+glyph(i===20?13:i===19?1:i===18?4:i)+tabs[i]+(i===15&&pending?'<em>'+pending+'</em>':i===21&&reviewPending?'<em>'+reviewPending+'</em>':'')+'</button>').join('')+'</div></div>'
+ return '<div class="navset"><button class="caption" aria-expanded="'+open+'" onclick="toggleSection('+j+')">'+n+glyph(19)+'</button><div '+(open?'':'hidden')+'>'+items.map(i=>'<button '+(page===i?'class="sel" aria-current="page"':'')+' onclick="go('+i+')">'+glyph(i===22?24:i===23?25:i===20?13:i===19?1:i===18?4:i)+tabs[i]+(i===15&&pending?'<em>'+pending+'</em>':i===21&&reviewPending?'<em>'+reviewPending+'</em>':'')+'</button>').join('')+'</div></div>'
  }).join('')
 }
 function toggleSection(j){

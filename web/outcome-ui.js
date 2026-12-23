@@ -86,9 +86,12 @@ const OutcomeUI=(()=>{
   if(!x.current)return empty()
   const tabs=tr(['复核任务','结果回填','效果评估'],['Review tasks','Outcomes','Evaluation'])
   return sub(tr('预警复核','Risk reviews'),tr('使用创建批次时的分派结果。后续调整阈值不会改写已跟踪的记录。','Decisions are frozen at creation. Threshold edits do not rewrite tracked cases.'))+
-   summary(x)+'<div class="riskTabs">'+tabs.map((n,i)=>btn(n,'RiskDesk.show('+i+')',i===x.tab?'chosen':'')).join('')+'</div>'+
+   summary(x)+(x.current.trial?'<p class="riskWarn">'+tr('此批次包含随机干预。结果可能受干预影响，已排除在模型重训之外。','This batch includes a randomized intervention. It is excluded from retraining because outcomes can be affected.')+'</p>':'')+(x.simulated?'':'<div class="row studyActions"><small>'+
+    (x.current.parallel?esc(x.current.parallel.id)+tr(' · 已保留并行评分',' · Parallel scores saved'):tr('模型与实验','Models and trials'))+'</small><div class="row">'+
+    btn(tr('模型迭代','Model training'),"ModelDesk.select('"+x.current.model+"')",'tiny')+
+    btn(x.current.trial?tr('查看干预实验','Open trial'):tr('设计干预实验','Design trial'),'TrialDesk.openCurrent()','tiny')+'</div></div>')+'<div class="riskTabs">'+tabs.map((n,i)=>btn(n,'RiskDesk.show('+i+')',i===x.tab?'chosen':'')).join('')+'</div>'+
    (x.notice?'<p role="status" class="'+(x.tab===2?'block':'riskWarn')+'">'+esc(x.notice)+'</p>':'')+
-   (x.tab===2?OutcomeMetrics.view(x.current,x.models[x.current.model]):(x.tab===1?panel(x):'')+queue(x))+
+   (x.tab===2?OutcomeMetrics.view(x.current,x.models[x.current.model])+ModelDesk.evidence(x.current):(x.tab===1?panel(x):'')+queue(x))+
    '<p class="riskFoot">'+tr('导出评估仅含统计信息与批次标识。明细和历史 CSV 包含原编号及处理记录。','Evaluation exports include aggregate metrics and batch references. Case and history CSVs contain IDs and notes.')+
    (x.simulated?'':'　'+btn(tr('体验模拟批次','Try demo batch'),'RiskDesk.example()'))+'</p>'
  }
@@ -99,6 +102,8 @@ const OutcomeUI=(()=>{
   const source=demo?tag(tr('模拟','Demo'),'warm'):mark(r.status)
   let html='<div class="row"><b>'+original(r.id)+'</b>'+source+'</div><p>'+esc(stamp(r.start))+' → '+esc(stamp(r.due))+'</p><div class="block">'+
    tr('原始概率 ','Raw ')+rate(r.raw)+'　·　'+tr('分派风险 ','Risk ')+rate(r.risk)+'　·　'+tr('阈值 ','Threshold ')+b.policy.threshold+'%</div>'
+  if(b.parallel)html+='<p>'+esc(b.parallel.id)+' · '+tr('并行评分 ','Parallel risk ')+rate(r.parallel)+'</p>'
+  if(b.trial)html+='<p>'+tag(tr('实验组别 ','Trial arm ')+r.arm,'blue')+' '+(r.arm==='B'?original(b.trial.action):tr('维持常规流程','Usual process'))+'</p>'
   if(e){
    const labels=Industries.groups(['boston311','scms','olist'].indexOf(b.model))
    html+='<details class="ocEvidence"><summary>'+tr('查看评分依据 · SHAP','Score evidence · SHAP')+'</summary>'+

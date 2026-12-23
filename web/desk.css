@@ -144,3 +144,27 @@ button{transition:background-color .13s,border-color .13s}button.link{font-size:
 .ocEvidence{margin:14px 0}.ocEvidence .row{padding:5px 0}.ocEvidence summary{color:#007367;font-weight:600;margin:4px 0}
 .pill.quiet{color:#4d6270;background:#eaf0f4}dialog [data-original]{overflow-wrap:anywhere}
 @media(max-width:840px){.ocEmpty{grid-template-columns:1fr;gap:18px}.ocTiles{grid-template-columns:repeat(2,minmax(0,1fr));row-gap:20px}.ocTiles>div{padding:0 12px}.ocTiles>div:nth-child(3){border-left:0;padding-left:0}.ocTiles b{font-size:22px}.ocSummary{padding:14px}.ocSearch{width:100%}.ocSearch input{flex:1 1 80px}.ocSummary select{font-size:13px}.ocPreview{padding:10px}.ocList .scroll td{font-size:13px}}
+
+/* Model comparison and prospective trials */
+.studyTitle>div:first-child{flex:1 1 350px}.studyTitle p{margin:4px 0 0}
+.studyCard h2,.studyCard p,.studyCard [data-original]{overflow-wrap:anywhere}.studyCard h3{margin:20px 0 5px}
+.studyCard .scroll{margin:12px 0}.studyCard details{margin:15px 0 0}.studyCard .toolrow{margin-top:14px}
+.studyExample{padding-top:13px}.studyPick select{max-width:100%;min-width:0;font-weight:600;color:#204555}
+.studyActions{margin:13px 0}.studyActions>.row{gap:6px}
+.studyStats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px;background:#eff7f6;border-radius:12px;margin:15px 0;padding:18px}
+.studyStats>div{border-left:2px solid #9fccc3;padding:0 0 0 13px;min-width:0}
+.studyStats small,.studyStats strong{display:block;line-height:1.55}.studyStats strong{font-size:clamp(17px,1.55vw,23px);color:#143944;letter-spacing:-.3px;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.studySplit{display:grid;grid-template-columns:1fr 1fr;gap:26px;align-items:center;margin:17px 0}
+.studySplit>div{min-width:0}.studyBox,.studyNote{padding:12px 16px;background:#f3f6fa;border-radius:10px;color:#375170}
+.studyBox p{margin:5px 0;font-size:13px;line-height:1.7}.studyNote{margin:12px 0;font-size:13px}
+.studyBars>div{display:grid;grid-template-columns:74px 1fr 68px;gap:10px;align-items:center;margin:11px 0}
+.studyBars strong{text-align:right;font-size:14px;font-variant-numeric:tabular-nums}
+.studyBars i,.studyBars b{height:10px;border-radius:8px;display:block;background:#edf2f6}
+.studyBars b{background:#5275ab}.studyBars>div+div b{background:#008476}
+.studyConditions{display:flex;flex-wrap:wrap;gap:10px 25px;align-items:center;padding:11px 0;color:#315872;border-top:1px solid var(--line);font-size:13px}
+.studyFields{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+.studyFields label{min-width:0;margin:8px 0}.studyFields input{width:100%;max-width:100%;min-width:0;background:#fafcfe}
+#trialDesign .toggle{display:flex;align-items:center;gap:8px;font-weight:500}#trialDesign input[type=checkbox]{width:16px;flex:none;margin:0}
+@media(max-width:870px){.studySplit{grid-template-columns:1fr;gap:8px}.studyStats{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.studyFields{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.studyFields label:last-child{grid-column:1/-1}}
+@media(max-width:560px){.studyCard{padding:13px}.studyStats{padding:12px;gap:12px}.studyStats>div{padding-left:9px}.studyFields{grid-template-columns:minmax(0,1fr)}.studyFields label{margin:3px 0}.studyActions>.row{width:100%}.studyBars>div{gap:6px;grid-template-columns:65px 1fr 54px}.studyConditions{gap:5px 12px}}
+.studyDemo .riskWarn{flex:1 1 320px;margin:4px 0}.studyDemo{gap:8px}

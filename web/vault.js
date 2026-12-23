@@ -8,7 +8,7 @@ function initDesk(){
  agentText='';proposal=null;agentLog=null;selectedGate='hours';positions={};zoom=1
 }
 function picture(){
- return {tracking:RiskDesk.snapshot(),industries:Industries.snapshot(),shipping:Ship.snapshot(),reviewSettings:[...reviewSettings],studyHours,studyClean,spaceName,ctrl,pathA,pathB,priorRuns,signals,rows:d.rows,title,rule,rev,run,holds,steps,standard,owners,docs,training,budget,mins,sla,limit,positions,zoom,floor:Number.isFinite(floor)&&floor>=16&&floor<=100?floor:35,agentLog,page,currentBatch,settings,rsTab,onPublic}
+ return {trialSelection:TrialDesk.snapshot(),learning:ModelDesk.snapshot(),tracking:RiskDesk.snapshot(),industries:Industries.snapshot(),shipping:Ship.snapshot(),reviewSettings:[...reviewSettings],studyHours,studyClean,spaceName,ctrl,pathA,pathB,priorRuns,signals,rows:d.rows,title,rule,rev,run,holds,steps,standard,owners,docs,training,budget,mins,sla,limit,positions,zoom,floor:Number.isFinite(floor)&&floor>=16&&floor<=100?floor:35,agentLog,page,currentBatch,settings,rsTab,onPublic}
 }
 function applyPicture(s){
  const data=mine(s.rows)
@@ -17,7 +17,7 @@ function applyPicture(s){
  holds=Object.assign(Object.create(null),s.holds);owners=s.owners;docs=Object.assign(Object.create(null),s.docs);training=s.training
  budget=s.budget;mins=s.mins;sla=s.sla;limit=s.limit;positions=s.positions;zoom=s.zoom;floor=s.floor;agentLog=s.agentLog
  currentBatch=s.currentBatch||null;settings={...defaults(),...s.settings};rsTab=s.rsTab||0;onPublic=!!s.onPublic
- Ship.restore(s.shipping);Industries.restore(s.industries);RiskDesk.restore(s.tracking)
+ Ship.restore(s.shipping);Industries.restore(s.industries);RiskDesk.restore(s.tracking);ModelDesk.restore(s.learning);TrialDesk.restore(s.trialSelection)
  reviewSettings=reviewDefaults.map((v,i)=>{const x=s.reviewSettings?.[i];return Number.isInteger(x)&&x>=0&&x<=reviewMax[i]?x:v})
  studyHours=[24,48,72,120,168].includes(s.studyHours)?s.studyHours:72;studyClean=s.studyClean!==false
  go(s.page)
@@ -64,6 +64,10 @@ async function boot(){
  }catch{db=null}
  try{if(state){spaceName=state.spaceName||spaceName;applyPicture(state)}else restoreDemo()}catch{db=null;restoreDemo()}
  if(typeof location!=='undefined'){
+  if(location.hash==='#learning')go(22)
+  if(location.hash==='#learning-demo')ModelDesk.example('boston311')
+  if(location.hash==='#trials')go(23)
+  if(location.hash==='#trial-demo')TrialDesk.example()
   if(location.hash==='#industry')go(20)
   if(location.hash==='#reviews')go(21)
   if(location.hash==='#review-demo')RiskDesk.example()
@@ -80,7 +84,7 @@ async function vault(){
  try{
  const keys=(await tx('readonly',s=>s.getAllKeys())).filter(k=>k.startsWith('m-')).reverse()
  marks=await Promise.all(keys.map(async k=>[k,await tx('readonly',s=>s.get(k))]))
- popup('本机存档','<p>自动保存当前日志、规则、已确认的分派、训练样本、复核进度及已跟踪的预警批次。定时器、未提交文本和预览不保存。只在当前浏览器及站点生效。</p><div class="block">'+head('当前工作区',tag(dbState))+'<p>'+esc(title)+' · '+d.list.length+' 笔</p><label>快照名称<input id="markName" maxlength="36" placeholder="例如 调整前的规则"></label>'+btn('新建快照','checkpoint()','primary')+'</div>'+head('历史快照',tag(marks.length+' / 6','blue'))+
+ popup('本机存档','<p>自动保存当前日志、规则、已确认的分派、训练样本、复核进度、预警批次、模型版本和干预实验。定时器、未提交文本和预览不保存。只在当前浏览器及站点生效。</p><div class="block">'+head('当前工作区',tag(dbState))+'<p>'+esc(title)+' · '+d.list.length+' 笔</p><label>快照名称<input id="markName" maxlength="36" placeholder="例如 调整前的规则"></label>'+btn('新建快照','checkpoint()','primary')+'</div>'+head('历史快照',tag(marks.length+' / 6','blue'))+
  (marks.map(([k,v],i)=>'<div class="mark">'+head(esc(v.label),btn('恢复','recall('+i+')')+btn('删除','forget('+i+')','tiny'))+'<p>'+new Date(v.time).toLocaleString()+' · '+v.rows.length+' 条事件</p></div>').join('')||'<p>还没有手动快照</p>')+'<br>'+btn('清空所有本机工作区和快照','clearDesk()','tiny'))
  }catch{toast('读取存档失败')}
 }
@@ -90,7 +94,7 @@ async function checkpoint(){
  try{await tx('readwrite',s=>s.put({...picture(),time,label},'m-'+time));await vault()}catch{toast('快照保存失败，请检查存储空间')}
 }
 function recall(i){
- if(!confirmUI('恢复快照会替换当前工作区并取消定时。快照之后新增的预警批次、复核和回填记录也会被替换。继续吗？'))return
+ if(!confirmUI('恢复快照会替换当前工作区并取消定时。快照之后新增的预警批次、复核、回填、模型版本和干预实验也会被替换。继续吗？'))return
  dlg.close();applyPicture(marks[i][1]);persist();toast('已恢复快照')
 }
 async function forget(i){
@@ -100,5 +104,5 @@ async function forget(i){
 async function clearDesk(){
  if(!confirmUI('永久清除本机的 ProcessLens 工作区和全部快照，恢复示例？'))return
  clearTimeout(saveTick);ready=false
- try{await tx('readwrite',s=>s.clear());marks=[];spaceName='默认工作区';dlg.close();RiskDesk.restore();restoreDemo()}finally{ready=true;persist()}
+ try{await tx('readwrite',s=>s.clear());marks=[];spaceName='默认工作区';dlg.close();RiskDesk.restore();ModelDesk.restore();TrialDesk.restore();restoreDemo()}finally{ready=true;persist()}
 }

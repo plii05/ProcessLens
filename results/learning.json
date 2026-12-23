@@ -1,0 +1,213 @@
+{
+  "scope": "Retrospective score-only logistic refit within previously analysed test cohorts. Packed scores are floored to whole percentages. IDs, calendar dates and deadlines are synthetic. Original observed-day groups and row order are preserved. Outcomes are assumed available at the split. No interventions or savings observed.",
+  "records": 89800,
+  "industries": {
+    "boston311": {
+      "batches": 14,
+      "records": 63404,
+      "thresholdPct": 25,
+      "dailyCap": 50,
+      "train": {
+        "n": 46691,
+        "days": 85,
+        "late": 6796
+      },
+      "test": {
+        "n": 16713,
+        "days": 37,
+        "late": 2769
+      },
+      "raw": {
+        "auc": 0.82454637,
+        "brier": 0.11627609,
+        "ece": 0.04320409,
+        "mean": 0.18831389,
+        "assigned": 1800,
+        "hits": 725,
+        "misses": 2044,
+        "overflow": 3066,
+        "precision": 0.40277778,
+        "recall": 0.26182737,
+        "fpr": 0.07709409
+      },
+      "candidate": {
+        "auc": 0.82454637,
+        "brier": 0.11434369,
+        "ece": 0.05791085,
+        "mean": 0.14070225,
+        "assigned": 1781,
+        "hits": 816,
+        "misses": 1953,
+        "overflow": 1749,
+        "precision": 0.45816957,
+        "recall": 0.29469122,
+        "fpr": 0.06920539
+      },
+      "delta": {
+        "reference": "raw",
+        "brier": -0.0019324,
+        "auc": 0,
+        "lo": -0.00451632,
+        "hi": 0.00086502
+      },
+      "decision": "uncertain",
+      "switches": {
+        "both": {
+          "n": 1350,
+          "late": 611
+        },
+        "added": {
+          "n": 431,
+          "late": 205
+        },
+        "removed": {
+          "n": 450,
+          "late": 114
+        },
+        "neither": {
+          "n": 14482,
+          "late": 1839
+        }
+      },
+      "holdoutLabelInversion": "all fitted probabilities unchanged"
+    },
+    "scms": {
+      "batches": 1,
+      "records": 704,
+      "thresholdPct": 10,
+      "dailyCap": 2,
+      "train": {
+        "n": 545,
+        "days": 127,
+        "late": 23
+      },
+      "test": {
+        "n": 159,
+        "days": 55,
+        "late": 7
+      },
+      "raw": {
+        "auc": 0.42293233,
+        "brier": 0.04455283,
+        "ece": 0.02031447,
+        "mean": 0.0308805,
+        "assigned": 5,
+        "hits": 0,
+        "misses": 7,
+        "overflow": 0,
+        "precision": 0,
+        "recall": 0,
+        "fpr": 0.03289474
+      },
+      "candidate": {
+        "auc": 0.42293233,
+        "brier": 0.04309394,
+        "ece": 0.00297581,
+        "mean": 0.04700097,
+        "assigned": 0,
+        "hits": 0,
+        "misses": 7,
+        "overflow": 0,
+        "precision": null,
+        "recall": 0,
+        "fpr": 0
+      },
+      "delta": {
+        "reference": "raw",
+        "brier": -0.00145889,
+        "auc": 0,
+        "lo": -0.0048892,
+        "hi": 0.00088459
+      },
+      "decision": "limited",
+      "switches": {
+        "both": {
+          "n": 0,
+          "late": 0
+        },
+        "added": {
+          "n": 0,
+          "late": 0
+        },
+        "removed": {
+          "n": 5,
+          "late": 0
+        },
+        "neither": {
+          "n": 154,
+          "late": 7
+        }
+      },
+      "holdoutLabelInversion": "all fitted probabilities unchanged"
+    },
+    "olist": {
+      "batches": 6,
+      "records": 25692,
+      "thresholdPct": 14,
+      "dailyCap": 10,
+      "train": {
+        "n": 17169,
+        "days": 71,
+        "late": 599
+      },
+      "test": {
+        "n": 8523,
+        "days": 31,
+        "late": 422
+      },
+      "raw": {
+        "auc": 0.82019788,
+        "brier": 0.03940264,
+        "ece": 0.01994251,
+        "mean": 0.0686249,
+        "assigned": 264,
+        "hits": 65,
+        "misses": 357,
+        "overflow": 572,
+        "precision": 0.24621212,
+        "recall": 0.15402844,
+        "fpr": 0.02456487
+      },
+      "candidate": {
+        "auc": 0.82019788,
+        "brier": 0.04283831,
+        "ece": 0.02421845,
+        "mean": 0.0522591,
+        "assigned": 154,
+        "hits": 81,
+        "misses": 341,
+        "overflow": 9,
+        "precision": 0.52597403,
+        "recall": 0.19194313,
+        "fpr": 0.00901123
+      },
+      "delta": {
+        "reference": "raw",
+        "brier": 0.00343567,
+        "auc": 0,
+        "lo": 0.00161259,
+        "hi": 0.00553353
+      },
+      "decision": "worse",
+      "switches": {
+        "both": {
+          "n": 52,
+          "late": 30
+        },
+        "added": {
+          "n": 102,
+          "late": 51
+        },
+        "removed": {
+          "n": 212,
+          "late": 35
+        },
+        "neither": {
+          "n": 8157,
+          "late": 306
+        }
+      },
+      "holdoutLabelInversion": "all fitted probabilities unchanged"
+    }
+  }
+}

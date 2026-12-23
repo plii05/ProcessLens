@@ -4,7 +4,7 @@ const RiskDesk=(()=>{
  const C=OutcomeCore,M=OutcomeMetrics,tr=(zh,en)=>english?en:zh
  const models={boston311:risk_boston311,scms:risk_scms,olist:risk_olist}
  const names={boston311:'Boston 311',scms:'SCMS',olist:'Olist'}
- const version='2.1.0'
+ const version='2.3.0'
  let batches=[],current=null,demo=null,tab=0,filter='all',term='',offset=0
  let generation=0,preview=null,proposal=null,notice='',selection=null
  const list=()=>demo?[demo,...batches]:batches
@@ -81,6 +81,7 @@ const RiskDesk=(()=>{
   const policy={...Industries.settings()},id='PL-'+Date.now().toString(36).toUpperCase()+'-'+(batches.length+1)
   const batch=C.create(id,m.id,policy,q,new Date().toISOString(),pendingUsage(m.id))
   const {tasks,blocked}=counts(batch),delta=q.filter(x=>x.status==='review').length-tasks
+  const parallel=ModelDesk.active(m.id)
   proposal={batch,q,source:IndustryBatch.revision(),policy:JSON.stringify(policy)}
   popup(tr('确认创建复核批次','Confirm review batch'),
    '<div class="block"><b>'+names[m.id]+' · '+q.length+tr(' 笔',' cases')+'</b><p>'+
@@ -88,6 +89,9 @@ const RiskDesk=(()=>{
    '<p>'+tr('按本工作区同一行业已占用的每日名额调整，已完成的任务仍占用当天名额。','Daily slots already allocated in this workspace and industry count even after completion.')+'</p>'+
    (delta?'<p class="riskWarn">'+tr('较文件预览减少 ','Fewer slots than the file preview by ')+delta+tr(' 个复核名额。','.')+'</p>':'')+
    '<p>'+tr('确认后将保存所有匿名编号、起止时间、评分、分派策略和后续处理记录到本机工作区及其快照。请勿填写个人信息。','Save all anonymous IDs, dates, scores, routing policy and later decisions in this local workspace and snapshots. Do not enter personal data.')+'</p>'+
+   (parallel?'<p>'+esc(parallel.id)+' · '+(batch.rows.every(r=>r.start.slice(0,10)>parallel.model.lastTestDay)?
+    tr('将额外保存该版本的并行评分，原分派不变。','Parallel scores will be saved without changing routing.'):
+    tr('存在与测试期重叠或更早的日期，本批不并行评分。','Earlier or overlapping dates. This batch will not receive parallel scores.'))+'</p>':'')+
    (tasks?'<label class="toggle"><input id="trackShap" type="checkbox" '+(tasks<=100?'checked':'')+'>'+tr('保留复核任务的 SHAP 贡献，大批次可能较慢','Keep SHAP contributions for review tasks. Large batches may take longer.')+'</label>':'')+
    '<p role="status" id="trackError"></p><div class="toolrow">'+btn(tr('确认跟踪','Confirm tracking'),'RiskDesk.accept(this)','primary')+btn(tr('取消','Cancel'),'RiskDesk.cancel()','tiny')+'</div>')
  }
@@ -117,7 +121,7 @@ const RiskDesk=(()=>{
     }
    }
    if(!valid())return
-   batches.unshift(b);current=b;resetView();dlg.close();go(21);persist()
+   ModelDesk.attach(b);batches.unshift(b);current=b;resetView();dlg.close();go(21);persist()
   }catch(e){
    if(proposal!==p)return
    progress.textContent=tr('创建未完成，请取消后重新操作。','Batch not created. Cancel and retry.')
@@ -125,7 +129,7 @@ const RiskDesk=(()=>{
  }
  function remove(){
   if(!current)return
-  if(!confirmUI(tr('移除当前批次及处理记录？已创建的手动快照保留副本。','Remove this batch and its history? Copies in existing manual snapshots will remain.')))return
+  if(!confirmUI(tr('移除当前批次及其处理记录和实验？依赖该批次的模型将失效。已创建的手动快照保留副本。','Remove the batch, history and trial? Dependent models will become inactive. Copies in existing manual snapshots will remain.')))return
   if(simulated())demo=null
   else batches=batches.filter(b=>b!==current)
   resetView();current=batches[0]||demo||null;render();persist()
@@ -203,14 +207,14 @@ const RiskDesk=(()=>{
   if(!current)return
   const b=current
   save(b.id+'-evaluation.json',JSON.stringify({batch_id:b.id,version:b.version,created:b.created,model:b.model,simulated:simulated(),
-   policy:b.policy,priorUsage:b.priorUsage,workload:counts(b),metrics:M.evaluate(b,models[b.model]),
+   policy:b.policy,priorUsage:b.priorUsage,interventionTrial:b.trial?.id||null,parallel:ModelDesk.compare(b),workload:counts(b),metrics:M.evaluate(b,models[b.model]),
    interpretation:'Metrics on known outcomes only. Review completion does not establish prevention or causal savings.'},null,2))
  }
  function download(){
   if(!current)return
   const b=current
   exportRecords(b.id+'-tracking.csv',b.rows.map(r=>({batch_id:b.id,model:b.model,version:b.version,simulated:simulated(),id:r.id,start:r.start,due:r.due,
-   raw:r.raw,risk:r.risk,method:b.policy.method,threshold_pct:b.policy.threshold,daily_cap:b.policy.cap,status:r.status,
+   raw:r.raw,risk:r.risk,parallel_model:b.parallel?.id||'',parallel_risk:r.parallel??'',trial_arm:r.arm||'',method:b.policy.method,threshold_pct:b.policy.threshold,daily_cap:b.policy.cap,status:r.status,
    review_state:r.task?.state||'',owner:r.task?.owner||'',action:r.task?.action||'',outcome:r.outcome||''})))
  }
  function audit(){
@@ -224,12 +228,18 @@ const RiskDesk=(()=>{
  function view(){
   return OutcomeUI.view({current,batches:list(),simulated:simulated(),tab,filter,term,offset,notice,preview,models,names,counts})
  }
- return {view,snapshot,restore,active,openCount,example,choose,request,accept,cancel,remove,show,open,update,record,template,load,
+ return {view,snapshot,restore,active,tracked:()=>batches.slice(),openCount,example,choose,request,accept,cancel,remove,show,open,update,record,template,load,
   demoLabels,apply,upload,report,download,audit,batchPage,
   search(f){term=f.elements.searchText.value.trim();filter=f.elements.scope.value;offset=0;render()},
   move(n){offset=Math.max(0,offset+n);render()},
   leave(){invalidate()},
   closeDialog(){proposal=null;selection=null},
+  openBatch(id){
+   const i=list().findIndex(b=>b.id===id)
+   if(i>=0)choose(i)
+   else if(batches.length)choose(list().indexOf(batches[0]))
+   else go(21)
+  },
   openTracked(){if(batches.length&&simulated())choose(1);else go(21)},
   board(){
    const n=openCount()

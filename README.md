@@ -1,12 +1,16 @@
 # ProcessLens
 
-[Live demo](https://processlens.lee00c-05.workers.dev/) · [Project brief](docs/Portfolio.md#english) · [简体中文](README.zh-CN.md) · v2.1.0
+[Live demo](https://processlens.lee00c-05.workers.dev/) · [Project brief](docs/Portfolio.md#english) · [简体中文](README.zh-CN.md) · v2.3.0
 
 [![Offline verification](https://github.com/plii05/ProcessLens/actions/workflows/ci.yml/badge.svg)](https://github.com/plii05/ProcessLens/actions/workflows/ci.yml)
 
 Which orders can a team archive automatically? Which tickets deserve early review? ProcessLens reconstructs event histories, tests routing rules and lets an operator work through the exceptions. The browser runs the analysis locally, with no model key or package install.
 
 **Start without a login.** Select **EN**, open **Helpdesk study**, and change the daily cap from 2 to 4. With the default assumptions, 41 extra reviews flag 23 more historical breaches. No ticket data leaves the browser during this replay.
+
+**[Refit a risk model](https://processlens.lee00c-05.workers.dev/#learning-demo)** · Compare a regularized logistic model with the original scores on later cases. In the Boston replay a candidate identified 91 more historical delays with 19 fewer assignments. Its error improvement remained uncertain. Fit a local model from complete feedback, keep versions and score new batches in parallel. [Retraining results and limits](docs/Learning-replay.md#english)
+
+**[Run an intervention trial](https://processlens.lee00c-05.workers.dev/#trial-demo)** · Inspect randomized arms, then hide 100 outcomes to see what missing records do to the estimate. Compare a fixed loss assumption with itemized expenses and losses. All demo outcomes and finances are synthetic. [Design and reproducibility](docs/Intervention-study.md#english)
 
 **[Industry risk](https://processlens.lee00c-05.workers.dev/#industry)** · Score an order, supply shipment or city request with its own model. Inspect SHAP contributions, compare raw and calibrated probabilities, then replay staffing decisions. The three later cohorts contain 89,800 records. [Methods, uncertainty and limitations](docs/Industries.md)
 

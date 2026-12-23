@@ -215,7 +215,7 @@ const Industries=(()=>{
   const m=model(),s=settings(),buttons=tr(['单笔预测','批量分派','校准与漂移','决策回放'],['Score case','Batch','Calibration & drift','Decision replay'])
   const notes=tr(['工单受理时预测是否超过 SLA。主回测仅含已关闭工单，可能低估逾期风险。','采购发单时预测逾期。仅供探索，校准期仅 18 笔逾期，测试期仅 30 笔。','交运时预测能否按期送达。此处单独留出后期测试集，与「订单预警」全期样本不同。'],
    ['Predict SLA breaches at opening. The main replay covers closed requests and may understate risk.','Exploratory only. Predict late delivery at PO issue. Only 18 late cases for calibration and 30 for testing.','Predict late delivery at handoff. This later cohort differs from the full Delivery risk study.'])
-  return '<div class="row"><div><h1>'+tr('行业预测','Industry risk')+'</h1><p>'+notes[index]+'</p></div>'+'<div class="row">'+tag(tr('本地推理','Local scoring'),'blue')+btn(tr('预警复核 →','Risk reviews →'),'go(21)','tiny')+'</div>'+'</div>'+
+  return '<div class="row"><div><h1>'+tr('行业预测','Industry risk')+'</h1><p>'+notes[index]+'</p></div>'+'<div class="row">'+tag(tr('本地推理','Local scoring'),'blue')+btn(tr('模型迭代','Model training'),"ModelDesk.select('"+m.id+"')",'tiny')+btn(tr('预警复核 →','Risk reviews →'),'go(21)','tiny')+'</div>'+'</div>'+
    '<section class="riskPanel"><div class="riskChoices">'+titles().map((n,i)=>btn(n,'Industries.select('+i+')',i===index?'primary':'')).join('')+'</div>'+
    '<div class="riskControls"><label>'+tr('评分方式','Scoring method')+'<select onchange="Industries.set(this,\'method\')">'+methods.map(k=>'<option value="'+k+'" '+(k===s.method?'selected':'')+'>'+methodsLabel(k)+'</option>').join('')+'</select></label>'+
    control('threshold',tr('预警阈值（%）','Threshold (%)'))+control('cap',tr('每日复核名额','Reviews per day'))+
@@ -232,7 +232,7 @@ const Industries=(()=>{
    return
   }
   const {id,cuts,end,counts,excluded,validation,test,drift,intervals,selected}=model()
-  save(id+'-audit.json',JSON.stringify({version:'2.1.0',id,cuts,end,counts,excluded,validation,test,drift,intervals,closureAudit:index===0?risk_audit:null,validationPick:selected,
+  save(id+'-audit.json',JSON.stringify({version:'2.3.0',id,cuts,end,counts,excluded,validation,test,drift,intervals,closureAudit:index===0?risk_audit:null,validationPick:selected,
    assumptions:settings(),decision:decision(),batch:tab===1?IndustryBatch.summary():null,
    batchStatus:tab===0&&fromBatch&&row?.id?IndustryBatch.status(row.id):null,
    explanation:tab===0?{...score(row||example(),true),groups:groups(),scale:'raw log-odds'}:null,

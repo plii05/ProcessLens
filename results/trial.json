@@ -1,0 +1,123 @@
+{
+  "simulated": true,
+  "scope": "Synthetic randomized intervention. No actual Boston cases, measured pilot effects or realized savings.",
+  "seed": 20261223,
+  "design": {
+    "perArm": 329,
+    "total": 658,
+    "baseline": 0.2,
+    "mde": 0.08,
+    "power": 0.8,
+    "alpha": 0.05
+  },
+  "allocation": "1:1 within five fixed baseline risk bands, A usual process, B added intervention",
+  "estimand": "A minus B late rate by assigned arm. Net benefit compares all B with all A over n cases, charging fixed once.",
+  "intervals": "95% Newcombe for late reduction. Assumed net fixes cost means and loss per late. Logged net uses approximate Welch on combined expense and loss.",
+  "crossovers": 56,
+  "result": {
+    "n": 1000,
+    "planned": 658,
+    "a": {
+      "n": 500,
+      "known": 500,
+      "missing": 0,
+      "late": 112,
+      "rate": 0.224,
+      "meanRisk": 0.200554384,
+      "riskVariance": 0.008855757,
+      "receivedN": 500,
+      "received": 15,
+      "receiptRate": 0.03,
+      "adherence": 0.97,
+      "costN": 500,
+      "sumCost": 1605,
+      "meanCost": 3.21,
+      "damageN": 500,
+      "sumDamage": 22960,
+      "meanDamage": 45.92
+    },
+    "b": {
+      "n": 500,
+      "known": 500,
+      "missing": 0,
+      "late": 57,
+      "rate": 0.114,
+      "meanRisk": 0.201873197,
+      "riskVariance": 0.008829626,
+      "receivedN": 500,
+      "received": 459,
+      "receiptRate": 0.918,
+      "adherence": 0.918,
+      "costN": 500,
+      "sumCost": 5179,
+      "meanCost": 10.358,
+      "damageN": 500,
+      "sumDamage": 11939,
+      "meanDamage": 23.878
+    },
+    "complete": true,
+    "ready": true,
+    "flags": [
+      "crossover"
+    ],
+    "delta": 0.11,
+    "ci": [
+      0.063822661,
+      0.155943175
+    ],
+    "bounds": [
+      0.11,
+      0.11
+    ],
+    "srm": 1,
+    "smd": 0.014024617,
+    "economics": {
+      "loss": 200,
+      "fixed": 500,
+      "incrementalCost": 7.148,
+      "ready": true,
+      "totalNet": 14352,
+      "meanNet": 14.352,
+      "ci": [
+        5116.532193383,
+        23540.6350349
+      ],
+      "breakEven": 69.527272727,
+      "observed": {
+        "avoidedLoss": 22.042,
+        "meanNet": 14.394,
+        "totalNet": 14394,
+        "ci": [
+          4425.067441505,
+          24362.932558495
+        ]
+      }
+    }
+  },
+  "checks": {
+    "first100BOutcomesHidden": {
+      "known": 400,
+      "missing": 100,
+      "delta": null,
+      "bounds": [
+        -0.058,
+        0.142
+      ],
+      "net": null
+    },
+    "allCostsHidden": {
+      "delta": 0.11,
+      "net": null,
+      "logged": null
+    },
+    "allLossesHidden": {
+      "net": 14352,
+      "logged": null
+    },
+    "receiptLogsHidden": {
+      "delta": 0.11,
+      "exposedRateA": null,
+      "exposedRateB": null
+    }
+  }
+}

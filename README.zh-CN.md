@@ -1,12 +1,16 @@
 # ProcessLens · 企业流程挖掘与工作流自动化平台
 
-[在线体验](https://processlens.lee00c-05.workers.dev/) · [项目介绍](docs/Portfolio.md) · [三分钟演示](docs/Showcase.md) · [English](README.md) · v2.1.0
+[在线体验](https://processlens.lee00c-05.workers.dev/) · [项目介绍](docs/Portfolio.md) · [三分钟演示](docs/Showcase.md) · [English](README.md) · v2.3.0
 
 [![Offline verification](https://github.com/plii05/ProcessLens/actions/workflows/ci.yml/badge.svg)](https://github.com/plii05/ProcessLens/actions/workflows/ci.yml)
 
 团队将归档时限从 48 小时收紧到 36 小时，复核人员会多收到多少任务？哪些工单值得提前介入？ProcessLens 用事件日志还原路径，帮助运营团队比较规则、处理例外、复盘决策。
 
 **无需登录即可体验。** 打开「工单案例」，将每日名额从 2 调到 4。按默认假设，多复核 41 笔能多发现 23 笔最终超时的工单。调整参数不会修改原始日志。
+
+**[模型迭代](https://processlens.lee00c-05.workers.dev/#learning-demo)**　用历史分数重训逻辑回归模型，检查同一测试期内的误差和分派结果。波士顿工单少分派 19 笔、多识别 91 笔历史逾期，概率误差是否改善仍不确定。本机数据支持版本切换和后续批次并行评分。[三行业重训报告](docs/Learning-replay.md)
+
+**[干预实验](https://processlens.lee00c-05.workers.dev/#trial-demo)**　查看两组分层随机分派结果，尝试隐藏 100 笔结果，观察可判断的范围如何变化。在「收益验证」对比假设损失和逐笔记录两种口径。演示中的干预、结果和金额均为模拟数据。[实验设计与结果](docs/Intervention-study.md)
 
 **[行业预测](https://processlens.lee00c-05.workers.dev/#industry)**　选择市政工单、医疗采购或电商履约，查看单笔 SHAP 或导入匿名 CSV。在「校准与漂移」查看 89,800 条后期样本的分行业结果，在「决策回放」比较复核名额和成本。[实验设计与适用范围](docs/Industries.md)
 
