@@ -1,6 +1,6 @@
 # ProcessLens · 企业流程挖掘与工作流自动化平台
 
-[在线体验](https://processlens.lee00c-05.workers.dev/) · [项目介绍](docs/Portfolio.md) · [三分钟演示](docs/Showcase.md) · [English](README.md) · v2.7.3
+[在线体验](https://processlens.lee00c-05.workers.dev/) · [项目介绍](docs/Portfolio.md) · [三分钟演示](docs/Showcase.md) · [English](README.md) · v2.7.5
 
 [![Offline verification](https://github.com/plii05/ProcessLens/actions/workflows/ci.yml/badge.svg)](https://github.com/plii05/ProcessLens/actions/workflows/ci.yml)
 
@@ -8,7 +8,7 @@
 
 **无需登录即可体验。** 打开「工单案例」，将每日名额从 2 调到 4。按默认假设，多复核 41 笔能多发现 23 笔最终超时的工单。调整参数不会修改原始日志。
 
-**[体验团队复核](https://processlens.lee00c-05.workers.dev/#team-demo)**　查看零售邮件方案如何从 16,000 个名额调整到 8,000 个，打开消息中心定位原版本，再比较备份差异。示例均为模拟记录。[团队协作](https://processlens.lee00c-05.workers.dev/#team)支持实时同步、个人未读消息和独立复核。管理员可以查看数据库用量、下载业务备份并在浏览器中核对差异。[操作手册](docs/Team.md)
+**[体验团队复核](https://processlens.lee00c-05.workers.dev/#team-demo)**　查看零售邮件方案如何从 16,000 个名额调整到 8,000 个，打开消息中心定位原版本，再比较备份差异。示例均为模拟记录。[团队协作](https://processlens.lee00c-05.workers.dev/#team)支持实时同步、个人未读消息和独立复核。系统按日归档并保留 90 天。管理员可以预览差异、恢复团队实验，也可以下载本机副本。每次恢复前会先备份并校验当前数据。[操作手册](docs/Team.md)
 
 **[8,000 封邮件应该发给谁？](https://processlens.lee00c-05.workers.dev/#targeting)**　在 32,000 人验证集上比较按增量、按购买倾向和随机选人。按增量选人比随机选人估计多带来 43 位购买者，销售额差异仍不确定。可调整名额、邮件和成本，导出决策简报。[按行业查看 7 个案例](https://processlens.lee00c-05.workers.dev/#decisions) · [回测口径与复算](docs/Targeting.md)
 

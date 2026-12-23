@@ -340,3 +340,30 @@ button{transition:background-color .13s,border-color .13s}button.link{font-size:
 .tdUpdates:not(:empty){margin:12px 0;background:#f0f8ff;border:1px solid #d3e6f7;border-radius:8px;padding:10px 14px;color:#244767;font-size:13px}
 .tdRoster{display:block;font-size:12px;color:#007166}
 @media(max-width:740px){.tdDbActions{grid-template-columns:1fr;gap:0}.tdPulse{margin:6px 0 0;display:flex}}
+
+/* SQLite snapshots. Keep archive controls apart from file-only comparison. */
+.tdArchiveCaption,.tdArchiveButtons{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+.tdSchedule{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:15px;padding:18px 0;margin-bottom:16px;border-bottom:1px solid var(--line)}
+.tdSchedule>div{display:grid;align-content:start;gap:3px;min-width:0}
+.tdSchedule b,.tdSnapRow time{font-size:14px;font-variant-numeric:tabular-nums;color:#1e3b50}
+.tdSchedule progress{width:100%;height:7px;accent-color:#00796d}
+.tdArchive .riskWarn{color:#853f12}
+.tdHistory{margin:10px 0 0;max-height:312px;overflow:auto;border-top:1px solid var(--line);font-variant-numeric:tabular-nums}
+.tdSnapRow{padding:12px;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start;gap:8px;border-bottom:1px solid var(--line)}
+.tdActiveSnapshot{box-shadow:inset 3px 0 #007c72;background:#f0f9f7}
+.tdSnapRow details{margin:0;min-width:0}
+.tdSnapRow summary{line-height:32px}
+.tdSnapRow .pill{margin:0 12px;font-weight:500;line-height:1.6}
+.tdSnapDetail{display:inline-block;font-weight:400;color:#415e71}
+.tdSnapRow code,.tdSnapRow small{display:block;line-height:1.7;overflow-wrap:anywhere;margin:4px 0 0 16px}
+.tdSnapRow code{font-size:11px}
+.tdComparison .tdRecover{padding:16px;background:#fff7ee;border-radius:10px;border:1px solid #edcead}
+.tdRecover h3,.tdRecover p{margin:0;color:#714120}
+.tdRecover input{max-width:320px}
+.tdRecover button.tdRestoreButton{background:#943d12;color:white;border-color:#943d12;font-weight:600}
+.tdRecover button.tdRestoreButton:hover{background:#712f0e}
+@media(max-width:960px){.tdSchedule{grid-template-columns:repeat(2,minmax(0,1fr))}.tdSchedule>div:last-child{grid-column:1/-1}
+.tdSnapDetail{display:block;line-height:1.5}.tdSnapRow{padding:11px 10px}.tdSnapRow .pill{margin-right:0}}
+@media(max-width:650px){.tdSnapRow{grid-template-columns:minmax(0,1fr)}.tdArchiveButtons button{min-height:38px}
+.tdSchedule{grid-template-columns:minmax(0,1fr);gap:9px}.tdSchedule>div{display:flex;justify-content:space-between;align-items:baseline;gap:3px 10px;flex-wrap:wrap}
+.tdSnapRow time,.tdSchedule b{font-size:13px}.tdSnapRow summary{line-height:28px}}

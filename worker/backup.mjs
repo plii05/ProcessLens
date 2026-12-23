@@ -47,7 +47,7 @@ export function teamBackup(exec,input,actor,team,fail,log,bytes=null){
  const {part,mark,offset}=input
  if(!number(mark)||mark<1||!number(offset)||offset>100000||Object.hasOwn(input,'record'))invalid()
  if(!one('SELECT 1 FROM team_log WHERE seq=?',mark)||
-  one("SELECT 1 FROM team_log WHERE seq>? AND action IN ('publish','restore','comment','review') LIMIT 1",mark)){
+  one("SELECT 1 FROM team_log WHERE seq>? AND action IN ('publish','restore','comment','review','recover') LIMIT 1",mark)){
   fail('CONFLICT',409)
  }
  // Page sizes bound individual responses even with maximum-length notes
@@ -65,7 +65,14 @@ export function teamBackup(exec,input,actor,team,fail,log,bytes=null){
   // Only the action, timestamp and historical author are needed for
   // account events. No invitation/member targets, role-change details,
   // credentials, session proofs, alerts or current membership lists.
-  rows=exec(`SELECT seq,at,actor,display_name AS name,role,action,
+  // The audit remains append-only across a recovery. Keep original action
+  // IDs in exports while distinguishing writes outside the active history.
+  const restored=one("SELECT 1 FROM sqlite_master WHERE type='table' AND name='team_recovery_head'")
+  const action=restored?`CASE WHEN action IN ('publish','restore','comment','review')
+    AND seq<=(SELECT boundary FROM team_recovery_head)
+    AND seq NOT IN (SELECT seq FROM team_recovery_active)
+    THEN 'inactive_'||action ELSE action END`:'action'
+  rows=exec(`SELECT seq,at,actor,display_name AS name,role,${action} AS action,
     CASE WHEN action IN ('publish','restore','comment','review') THEN subject ELSE '' END AS subject,
     CASE WHEN action IN ('publish','restore','comment','review') THEN detail ELSE '' END AS detail
     FROM team_log WHERE seq>? AND seq<=? ORDER BY seq LIMIT 800`,offset,mark)

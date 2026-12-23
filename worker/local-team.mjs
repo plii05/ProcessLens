@@ -1,4 +1,5 @@
 // Local development only. The production worker uses Cloudflare's room binding.
+import {archiveClient,ArchiveService} from './schedule.mjs'
 import {DatabaseSync} from 'node:sqlite'
 import {closeSync,linkSync,lstatSync,mkdirSync,openSync,unlinkSync} from 'node:fs'
 import {join,resolve} from 'node:path'
@@ -63,6 +64,11 @@ function adapter(db,fresh){
 }
 
 export function createLocalRooms(TeamRoom,directory){
+ const root=resolve(directory||'.processlens/teams')
+ const archives=roomsOnDisk(ArchiveService,join(root,'archives'))
+ return roomsOnDisk(TeamRoom,root,archiveClient(archives))
+}
+function roomsOnDisk(TeamRoom,directory,archive){
  const folder=resolve(directory||'.processlens/teams')
  const pending=new Map()
  async function dispatch(id,request){
@@ -75,7 +81,7 @@ export function createLocalRooms(TeamRoom,directory){
   try{
    db.exec('PRAGMA busy_timeout=3000; PRAGMA foreign_keys=ON')
    const {storage,written}=adapter(db,!existing)
-   const response=await new TeamRoom({storage},{}).fetch(request)
+   const response=await new TeamRoom({storage},undefined,archive).fetch(request)
    if(!existing&&written())publish(db,folder,file)
    return response
   }finally{db.close()}

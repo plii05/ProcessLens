@@ -1,3 +1,5 @@
+import {applyRecovery} from './recovery.mjs'
+import TeamBackup from '../web/backup-core.js'
 import {teamBackup} from './backup.mjs'
 import {teamInbox} from './inbox.mjs'
 import {versionStore} from './versions.mjs'
@@ -105,28 +107,178 @@ export async function teamEndpoint(req,env){
  }catch(e){return teamError(e)}
 }
 
+const vaultCommands=['snapshot','snapshotDownload','recoveryPreview','recover']
+const expectedEpoch=exec=>exec("SELECT 1 FROM sqlite_master WHERE type='table' AND name='team_recovery_head'").length?
+ exec('SELECT boundary FROM team_recovery_head LIMIT 1')[0]?.boundary||0:0
+
+// A business image is assembled under one synchronous SQLite read transaction.
+// Page it locally to retain the same projection as the existing JSON export.
+function imageOf(exec,room){
+ if(!exec("SELECT 1 FROM sqlite_master WHERE type='table' AND name='team_space'").length||
+    !exec('SELECT 1 FROM team_space WHERE id=?',room).length)teamFail('NOT_FOUND',404)
+ const read=args=>teamBackup(exec,{action:'backup',...args},{role:'owner'},{id:room},teamFail,()=>teamFail())
+ const {at,mark,counts,studies}=read({record:false})
+ const image={format:'processlens.team.v1',room,at,counts,studies,revisions:[],events:[],audit:[]}
+ let bytes=roomBytes(JSON.stringify(image)).length
+ for(const part of ['revisions','events','audit']){
+  const list=image[part]
+  while(list.length<counts[part]){
+   const page=read({part,mark,offset:list.length}).rows
+   bytes+=roomBytes(JSON.stringify(page)).length
+   if(bytes+76>8*1024*1024)teamFail('SIZE',413)
+   if(!page.length)teamFail('CORRUPT',409)
+   list.push(...page)
+  }
+ }
+ return image
+}
+async function validateImage(image,room){
+ try{
+  TeamBackup.validate(image,room)
+  const {sha256,...source}=image
+  const checksum=await TeamBackup.digest(source)
+  if(sha256!==undefined&&sha256!==checksum)teamFail('CORRUPT',409)
+  return {...source,sha256:checksum}
+ }catch{teamFail('CORRUPT',409)}
+}
+function previewTable(exec){
+ exec(`CREATE TABLE IF NOT EXISTS recovery_ticket(
+  actor TEXT PRIMARY KEY,session TEXT NOT NULL, token TEXT NOT NULL,
+  target TEXT NOT NULL, digest TEXT NOT NULL, stamp INTEGER NOT NULL, expires INTEGER NOT NULL)`)
+}
 export class TeamRoom{
- constructor(ctx,afterCommit){
+ constructor(ctx,afterCommit,archive){
   this.storage=ctx.storage
   this.afterCommit=typeof afterCommit==='function'?afterCommit:null
+  this.archive=archive
  }
  async fetch(req){
   try{
    const request=await req.json()
    const exec=(sql,...args)=>this.storage.sql.exec(sql,...args).toArray()
+   const tx=fn=>this.storage.transactionSync(fn)
+   const {room,input}=request
+   // This path is reachable only via the private binding in worker/cloud.mjs.
+   if(new URL(req.url).pathname==='/snapshot'){
+    const image=tx(()=>imageOf(exec,room))
+    return roomReply(await validateImage(image,room))
+   }
    let committed=false
-   const bytes=request.input.action==='database'?this.storage.sql.databaseSize??null:null
-   const data=this.storage.transactionSync(()=>teamTransaction(exec,request,bytes,()=>{committed=true}))
-   // Delivery is best effort. A failed push must never turn a committed write into a retry.
-   if(committed&&this.afterCommit){
-    try{this.afterCommit()?.catch?.(()=>{})}catch{}
+   const run=(args=request,recovery)=>teamTransaction(exec,args,
+    args.input.action==='database'?this.storage.sql.databaseSize??null:null,()=>{committed=true},recovery)
+   const data=tx(()=>run())
+   const notify=()=>{
+    if(committed&&this.afterCommit){
+     try{this.afterCommit()?.catch?.(()=>{})}catch{}
+    }
+   }
+   if(vaultCommands.includes(input.action)){
+    const result=await this.operation({data,request,exec,tx,run})
+    notify()
+    return roomReply(result)
+   }
+   notify()
+   if(this.archive&&data.actor){
+    // Scheduling failures must not invalidate a team login, committed write
+    // or a newly issued credential. Every subsequent visit can re-arm it.
+    try{
+     if(input.action==='database')data.archive=await this.archive(room,'list')
+     else if(!this.armed||['login','status','create','join'].includes(input.action)||input.action==='sync'&&data.actor.role==='owner'){
+      const health=await this.archive(room,'ensure')
+      if(data.actor.role==='owner')data.archiveAlarm=health.error||null
+     }
+     this.armed=true
+    }catch{
+     this.armed=false
+     if(data.actor.role==='owner')data.archiveAlarm='ARCHIVE_OFFLINE'
+    }
    }
    return roomReply(data)
   }catch(e){return teamError(e)}
  }
+ async operation({data,request,exec,tx,run}){
+  if(!this.archive)teamFail('ARCHIVE_OFFLINE',503)
+  const {room,input,proof}=request,{action,id}=input
+  if(action!=='snapshot'&&(typeof id!=='string'||!/^[a-f0-9-]{36}$/.test(id)))teamFail()
+  const call=async(op,fields)=>{
+   try{return await this.archive(room,op,fields)}
+   catch(e){
+    if(['CORRUPT','ARCHIVE_FULL','NOT_FOUND','SIZE'].includes(e.message))teamFail(e.message,409)
+    teamFail('ARCHIVE_OFFLINE',503)
+   }
+  }
+  const current=()=>tx(()=>imageOf(exec,room))
+  const save=async(kind,source)=>call('put',{kind,body:JSON.stringify(source)})
+  const read=async target=>{
+   const file=await call('get',{id:target})
+   let parsed
+   try{parsed=JSON.parse(file.body)}catch{teamFail('CORRUPT',409)}
+   if(typeof parsed?.sha256!=='string')teamFail('CORRUPT',409)
+   return validateImage(parsed,room)
+  }
+  const verify=()=>{
+   const check=run()
+   if(check.stamp!==data.stamp)teamFail('CONFLICT',409)
+  }
+  const checkTicket=(token=input.token)=>{
+   previewTable(exec)
+   const ticket=exec('SELECT * FROM recovery_ticket WHERE actor=?',data.actor.id)[0]
+   if(!ticket||ticket.session!==proof||ticket.token!==token||ticket.target!==id||
+      ticket.expires<=Date.now()||ticket.stamp!==data.stamp)teamFail('PREVIEW_EXPIRED',409)
+   return ticket
+  }
+  if(action==='snapshot'){
+   const image=await validateImage(current(),room)
+   tx(verify)
+   const item=await save('manual',image)
+   return {item}
+  }
+  if(action==='recover'){
+   if(input.confirmation!=='RESTORE'||typeof input.token!=='string')teamFail('CONFIRM',400)
+   tx(checkTicket)
+  }
+  const target=await read(id)
+  if(action==='snapshotDownload'){
+   tx(verify)
+   return {file:target}
+  }
+  tx(verify)
+  const live=await validateImage(current(),room)
+  const impact=TeamBackup.compare(target,live,room)
+  if(action==='recoveryPreview'){
+   const token=crypto.randomUUID(),expires=Date.now()+300000
+   tx(()=>{
+    verify();previewTable(exec)
+    exec('DELETE FROM recovery_ticket WHERE actor=? OR expires<=?',data.actor.id,Date.now())
+    exec('INSERT INTO recovery_ticket VALUES(?,?,?,?,?,?,?)',data.actor.id,proof,token,id,target.sha256,data.stamp,expires)
+   })
+   return {impact,token,expires,stamp:data.stamp}
+  }
+  if(action!=='recover')teamFail()
+  if(!impact.added&&!impact.changed&&!impact.removed)teamFail('UNCHANGED',409)
+  // Claim once, before crossing into the independent database. A competing
+  // request cannot reuse this preview, even if both passed initial checks.
+  const claim=crypto.randomUUID()
+  tx(()=>{
+   verify()
+   if(checkTicket().digest!==target.sha256)teamFail('CORRUPT',409)
+   exec('UPDATE recovery_ticket SET token=? WHERE actor=?',claim,data.actor.id)
+  })
+  // The safety snapshot must survive a full independent read and checksum
+  // verification. No team write is held open while the archive is contacted.
+  const safety=await save('safety',live)
+  if((await read(safety.id)).sha256!==live.sha256)teamFail('CORRUPT',409)
+  const result=tx(()=>{
+   verify();checkTicket(claim)
+   const updated=run(request,target)
+   exec('DELETE FROM recovery_ticket')
+   return updated
+  })
+  return {recovered:true,safety,epoch:result.epoch}
+ }
 }
 
-function teamTransaction(exec,{input,room,proof,session,personal,invitation},bytes,onChange){
+function teamTransaction(exec,{input,room,proof,session,personal,invitation},bytes,onChange,recovery){
  const one=(...args)=>exec(...args)[0]
  const {action}=input,now=Date.now()
  if(action==='ping'){
@@ -195,7 +347,17 @@ function teamTransaction(exec,{input,room,proof,session,personal,invitation},byt
  const store=versionStore(exec,p=>{try{return TeamAssets.validate(p)}catch{teamFail()}},teamFail,log)
  const stamp=()=>one('SELECT COALESCE(MAX(seq),0) AS n FROM team_log').n
  // The lightweight reconciliation check also catches permission changes on reconnect.
- if(action==='sync')return {actor,team,stamp:stamp(),...teamInbox(exec,input,actor,teamFail)}
+ if(vaultCommands.includes(action)){
+  if(!owner)forbid()
+  if(recovery){
+   if(action!=='recover')forbid()
+   applyRecovery(exec,recovery,log,teamFail)
+  }
+  return {actor,stamp:stamp(),epoch:expectedEpoch(exec)}
+ }
+ const epoch=expectedEpoch(exec)
+ if(['restore','publish','review','comment'].includes(action)&&(input.epoch??0)!==epoch)teamFail('CONFLICT',409)
+ if(action==='sync')return {actor,team,epoch,stamp:stamp(),...teamInbox(exec,input,actor,teamFail)}
  const extra={}
  if(action==='invite'){
   if(!owner)forbid()
@@ -244,6 +406,6 @@ function teamTransaction(exec,{input,room,proof,session,personal,invitation},byt
  }
  const members=owner?exec('SELECT id,name,role,active,created FROM team_members ORDER BY created,id'):undefined
  const invites=owner?exec('SELECT id,role,expires FROM team_invites WHERE expires>? ORDER BY expires DESC',now):undefined
- return {ready:true,team,actor,experiments:store.overview(),members,invites,stamp:stamp(),
+ return {ready:true,team,actor,experiments:store.overview(),members,invites,epoch,stamp:stamp(),
   ...teamInbox(exec,input,actor,teamFail),...extra}
 }

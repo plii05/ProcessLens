@@ -1,43 +1,126 @@
-// A preview compares the local file with a consistent read of this team.
-// There is intentionally no write-back or restore command on this screen.
+// A local JSON file is comparison-only. Only an authenticated owner's
+// selected server snapshot can display an actionable recovery form.
 const TeamDatabase=(()=>{
  const {tr,number,stamp,original,stats,note}=StudyUI
- const when=ms=>stamp(new Date(ms).toISOString())
- const size=bytes=>!Number.isFinite(bytes)?'—':bytes<1048576?number(bytes/1024,1)+' KiB':number(bytes/1048576,2)+' MiB'
+ const when=ms=>Number.isFinite(ms)&&ms>0&&ms<=8640000000000000?stamp(new Date(ms).toISOString()):'—'
+ const size=bytes=>!Number.isFinite(bytes)?'—':bytes<1024?number(bytes)+' B':bytes<1048576?number(bytes/1024,1)+' KiB':number(bytes/1048576,2)+' MiB'
  const state=k=>({
   added:tr('将新增','Would add'),removed:tr('仅当前有','Only in current team'),
   changed:tr('有差异','Changed'),unchanged:tr('一致','Unchanged')
  })[k]
- const revision=v=>v?'v'+v:'—'
- function comparison(p){
-  const counts=Object.keys(labels()).map(k=>[labels()[k],number(p.liveCounts[k]),number(p.counts[k])])
-  return '<section><div class="row"><h2>'+tr('恢复预览','Restore preview')+'</h2>'+
-   tag(tr('仅比较 · 未写入','Comparison only · no writes'),'blue')+'</div><p>'+
-   tr('文件时间 ','File time ')+when(p.at)+' · '+tr('以下变化假设用文件中的实验替换当前内容。只在当前团队存在的实验请另行保留。','Changes assume replacement with the file. Keep separate copies of current-only studies.')+'</p>'+
-   stats(['added','removed','changed','unchanged'].map(k=>[state(k),number(p[k])]))+
-   table(tr('记录类型|当前团队|备份文件','Record type|Current team|Backup'),counts)+
-   (p.rows.length?table(tr('实验|当前版本|文件版本|比较结果','Experiment|Current revision|File revision|Comparison'),
-    p.rows.map(r=>[original(r.title),revision(r.before),revision(r.after),tag(state(r.status),r.status==='removed'?'warm':'blue')])):'')+
-   '<p>'+tr('本页不会覆盖数据库，也不会恢复账号权限。检查文件来源后再使用数据。','No database changes or access recovery. Verify the file source before using its contents.')+'</p></section>'
- }
+ const revision=v=>Number.isSafeInteger(v)?'v'+v:'—'
+ const kind=k=>k==='daily'?tr('每日快照','Daily'):k==='safety'?tr('恢复前快照','Pre-restore'):tr('手动快照','Manual')
+ const action=(name,id,text,cl='tiny')=>btn(text,"TeamDesk.archive('"+name+"','"+id+"')",cl)
+ const validId=id=>typeof id==='string'&&/^[a-zA-Z0-9_-]{1,96}$/.test(id)
  function labels(){return {studies:tr('实验','Studies'),revisions:tr('版本','Versions'),events:tr('评论与复核','Comments and reviews'),audit:tr('审计记录','Audit entries')}}
- function view(info,preview,message,example){
-  const last=info.lastBackup
+ function comparison(p,item,example=false){
+  const archived=!!item||example
+  const counts=Object.entries(labels()).map(([k,title])=>[title,number(p.liveCounts[k]),number(p.counts[k])])
+  const source=archived?tr('快照时间 ','Snapshot time '):tr('文件时间 ','File time ')
+  const hint=archived?tr('恢复实验、版本和讨论。当前成员、登录权限及完整审计历史会保留。','Restore studies, revisions and discussions. Current members, access and audit history are retained.'):
+   tr('文件仅供核对。执行恢复需从归档中选择快照。','Local files are for comparison only. Select an archived snapshot to restore data.')
+  return '<section class="tdComparison"><div class="row"><h2>'+tr('恢复预览','Restore preview')+'</h2>'+
+   tag(tr('仅比较 · 未写入','Comparison only · no writes'),'blue')+'</div><p>'+source+when(item?.at??p.at)+' · '+hint+'</p>'+
+   stats(['added','removed','changed','unchanged'].map(k=>[state(k),number(p[k])]))+
+   table(archived?tr('记录类型|当前团队|历史快照','Record type|Current team|Snapshot'):tr('记录类型|当前团队|备份文件','Record type|Current team|Backup'),counts)+
+   (p.rows.length?table(archived?tr('实验|当前版本|快照版本|比较结果','Experiment|Current revision|Snapshot revision|Comparison'):
+    tr('实验|当前版本|文件版本|比较结果','Experiment|Current revision|File revision|Comparison'),
+    p.rows.map(r=>[original(r.title),revision(r.before),revision(r.after),tag(state(r.status),r.status==='removed'?'warm':'blue')])):'')+
+   (item?confirmRestore(item):'')+'</section>'
+ }
+ function confirmRestore(item){
+  return '<form class="tdRecover" autocomplete="off" onsubmit="event.preventDefault();TeamDesk.recover(this)">'+
+   '<h3>'+tr('确认恢复团队实验','Confirm team recovery')+'</h3><p>'+
+   tr('将用所选快照替换团队的全部实验。快照之后新增的实验、版本、评论与复核结果将从当前工作区移除。系统会先备份当前数据，备份失败将停止恢复。','The selected snapshot replaces all team studies. Later studies, versions, comments and reviews will leave this workspace. A safety snapshot is required before any change.')+
+   '</p><label>'+tr('输入 RESTORE 确认已核对差异','Type RESTORE after checking the differences')+
+   '<input name="confirmation" required pattern="RESTORE" maxlength="7" spellcheck="false" autocomplete="off" autocapitalize="characters"></label>'+
+   '<div class="tdArchiveButtons"><button type="button" onclick="TeamDesk.archive(\'cancel\',\''+item.id+'\')">'+tr('取消','Cancel')+'</button>'+
+   '<button type="submit" class="tdRestoreButton">'+tr('备份当前数据并恢复','Back up and restore')+'</button></div></form>'
+ }
+ function sampleStatus(p){
+  // Two fictional snapshots match the demo's two different review states.
+  const nextDay=Math.floor(p.at/86400000)*86400000+18*3600000
+  return {enabled:true,used:6144,limit:768000000,lastSuccess:nextDay,next:nextDay+86400000,items:[
+   {id:'sample2',at:nextDay,kind:'daily',bytes:3840,counts:p.liveCounts},
+   {id:'sample1',at:p.at,kind:'manual',bytes:2304,counts:p.counts}]}
+ }
+ function failure(code){
+  let reason
+  switch(code){
+   case 'SIZE':reason=tr('快照超出大小限制。请下载本机副本。','Snapshot size exceeded. Download a local copy.');break
+   case 'ARCHIVE_FULL':reason=tr('归档容量不足。请先下载本机副本。','Archive capacity reached. Download a local copy.');break
+   case 'CORRUPT':case 'INVALID':reason=tr('校验未通过，请检查实验记录。','Validation failed. Check the study records.');break
+   case 'CONFLICT':reason=tr('备份过程中数据有变动。','Records changed during the backup.');break
+   default:reason=tr('请确认归档服务可用，稍后刷新。','Check archive availability and refresh shortly.')
+  }
+  return tr('备份失败。','Backup failed. ')+reason
+ }
+ function history(status,selection,example){
+  if(!status.items.length)return '<p class="tdEmpty">'+tr('尚无快照。可点击「创建快照」保存当前数据。','No snapshots yet. Select Create snapshot to save the current records.')+'</p>'
+  const rows=status.items.map(item=>{
+   const c=item.counts
+   const summary=tr(number(c.studies)+' 个实验 · '+number(c.revisions)+' 个版本','Studies '+number(c.studies)+' · Revisions '+number(c.revisions))
+   const detail=tr('评论与复核 ','Discussion and reviews ')+number(c.events)+' · '+tr('审计记录 ','Audit entries ')+number(c.audit)
+   const active=selection===item.id
+   const buttons=example||!validId(item.id)?'':action('download',item.id,tr('下载','Download'))+
+    (active?tag(tr('预览中','Previewing')):action('preview',item.id,tr('预览恢复','Preview restore')))
+   const fingerprint=!example&&/^[0-9a-f]{64}$/.test(item.sha256)?'<code>SHA-256 '+item.sha256+'</code>':''
+   return '<div class="tdSnapRow'+(active?' tdActiveSnapshot':'')+'"><details><summary>'+
+    '<time>'+when(item.at)+'</time>'+tag(kind(item.kind),item.kind==='safety'?'warm':'blue')+
+    '<span class="tdSnapDetail">'+summary+' · '+size(item.bytes)+'</span></summary>'+
+    '<small>'+detail+' · '+tr('到期 ','Expires ')+when(item.at+90*86400000)+'</small>'+fingerprint+'</details>'+
+    (buttons?'<div class="tdArchiveButtons">'+buttons+'</div>':'')+'</div>'
+  }).join('')
+  return '<div class="tdHistory" role="region" aria-label="'+tr('历史快照','Snapshot history')+'" tabindex="0">'+rows+'</div>'
+ }
+ function archivePanel({status,selection,impact},example){
+  const heading=tr('快照归档','Snapshot archive')
+  const refresh=action('refresh','',tr('刷新归档','Refresh archive'))
+  if(!status)return '<section><div class="row"><h2>'+heading+'</h2>'+refresh+'</div><p>'+
+   tr('暂时无法获取归档状态。仍可下载当前团队的业务备份。','Archive status unavailable. You can still download a local copy of team records.')+'</p></section>'
+  const {used,limit,next,lastSuccess,lastFailure,warning,enabled,retries}=status
+  const ratio=Number.isFinite(used)&&Number.isFinite(limit)&&limit>0?Math.min(1,Math.max(0,used/limit)):0
+  const failed=status.error||lastFailure&&lastFailure>lastSuccess
+  const schedule=example?tag(tr('模拟归档','Simulated archive'),'blue'):
+   failed?tag(tr('归档异常','Archive alert'),'warm'):enabled?tag(tr('每日自动备份','Daily backups')):tag(tr('自动备份未启用','Schedule off'),'blue')
+  const capacity=tr('归档空间','Archive storage')
+  const selectionItem=selection&&validId(selection)&&status.items.find(x=>x.id===selection)
+  const warnings=(warning?note(tr('归档空间即将用尽。请下载重要快照，空间不足时无法创建新快照或执行恢复。','Storage is running low. Download critical snapshots. New snapshots and restores require free space.'),true):'')+
+   (failed?note(failure(status.error)+
+    (lastFailure?' '+when(lastFailure):'')+(retries?' · '+tr('重试次数 ','Retries ')+number(retries):''),true):'')
+  const controls=example?'':'<div class="tdArchiveButtons">'+refresh+action('create','',tr('创建快照','Create snapshot'),'primary')+'</div>'
+  const upcoming=failed?tr('下次尝试','Next attempt'):tr('下次自动备份','Next scheduled backup')
+  return '<section class="tdArchive"><div class="row"><div class="tdArchiveCaption"><h2>'+heading+'</h2>'+schedule+'</div>'+controls+'</div>'+
+   '<div class="tdSchedule"><div><small>'+tr('最近自动备份成功时间','Last successful scheduled run')+'</small><b>'+when(lastSuccess)+'</b></div>'+
+   '<div><small>'+upcoming+'</small><b>'+when(next)+'</b></div>'+
+   '<div><small>'+capacity+'</small><b>'+size(used)+' / '+size(limit)+'</b>'+
+   '<progress aria-label="'+capacity+'" value="'+ratio+'" max="1"></progress></div></div>'+
+   warnings+'<div class="row"><h3>'+tr('历史快照','Snapshot history')+' · '+number(status.items.length)+'</h3><small>'+
+   tr('保留 90 天，展开查看详情','90-day retention · Expand for details')+'</small></div>'+
+   history(status,selection,example)+
+   (example?'<p><small>'+tr('下方演示用较早的手动快照比较当前实验。所有数据均为模拟，无法写入或下载。','The comparison below uses the earlier manual snapshot. All entries are simulated. Downloads and changes are disabled.')+'</small></p>':
+   '<p><small>'+(status.local?tr('本机模式支持手动快照，未启用每日任务。','Local mode supports manual snapshots only. '):'')+tr('单份快照上限为 8 MiB。建议定期下载离线副本。','Each snapshot is limited to 8 MiB. Keep an offline copy.')+'</small></p>')+'</section>'+
+   (!example&&selectionItem&&impact?comparison(impact,selectionItem):'')
+ }
+ function localFiles(last){
+  return '<div class="tdDbActions"><section><h2>'+tr('本机副本','Local copy')+'</h2><p>'+
+   tr('下载实验、版本、评论、复核和审计记录。文件含署名与意见，请妥善保管。登录凭据、邀请码和权限不导出。','Download studies, versions, comments, reviews and activity. Protect the file, including names and remarks. Credentials, invites and permissions are excluded.')+'</p>'+
+   btn(tr('下载团队备份','Download backup'),'TeamDesk.backup()','secondary')+
+   '<p><small>'+tr('上次备份请求　','Last export request　')+(last?when(last):tr('暂无记录','None'))+'</small></p></section>'+
+   '<section><h2>'+tr('核对本机文件','Check a local file')+'</h2><p>'+
+   tr('选择本团队的备份 JSON，在浏览器校验文件并比较差异。文件留在本机，仅供预览。','Select a team JSON backup to validate and compare in this browser. The file stays local and cannot overwrite the team.')+'</p>'+
+   '<label>'+tr('选择备份文件','Select backup file')+'<input type="file" accept=".json,application/json" onchange="TeamDesk.inspect(this.files[0]);this.value=\'\'"></label></section></div>'
+ }
+ function view(info,preview,message,example,archiveView={}){
   const metrics=stats(Object.entries(labels()).map(([k,v])=>[v,number(info.counts[k])]))
+  const archive=example?{status:sampleStatus(preview),selection:'sample1'}:
+   preview?{status:archiveView?.status}:archiveView||{}
   return '<section><div class="row"><h2>'+tr('团队数据库','Team database')+'</h2>'+
    (example?tag(tr('模拟记录','Sample records'),'blue'):tag(info.healthy?tr('关联检查通过','Links checked'):tr('发现关联异常','Check references'),info.healthy?'':'warm'))+
-   '</div><p>'+(example?tr('以下统计来自示例中的两次提交和两次复核。真实数据库仅管理员可见。','Counts reflect two sample revisions and two reviews. Live database access is restricted to owners.'):
-    'SQLite · '+tr('占用空间 ','Storage ')+size(info.bytes)+'　·　'+tr('统计于 ','Checked ')+when(info.at))+'</p>'+
-    metrics+'<p>'+tr('检查实验与版本、复核记录的关联。统计仅限当前团队。','Checks links between studies, revisions and reviews in this team.')+'</p></section>'+
-   (message?note(message):'')+
-   (example?'':'<div class="tdDbActions"><section><h2>'+tr('手动备份','Manual backup')+'</h2><p>'+
-    tr('导出实验汇总、版本、评论、复核和审计记录。文件包含署名与意见，请妥善保管。登录凭据、邀请码和权限不导出。','Download studies, versions, comments, reviews and activity. Protect the file, including names and remarks. Credentials, invites and permissions are excluded.')+'</p>'+
-    btn(tr('下载团队备份','Download backup'),'TeamDesk.backup()','primary')+
-    '<p><small>'+tr('上次备份请求　','Last export request　')+(last?when(last):tr('暂无记录','None'))+'</small></p></section>'+
-    '<section><h2>'+tr('恢复预览','Preview a backup')+'</h2><p>'+
-    tr('选择本团队的备份 JSON，在浏览器校验文件并比较差异。文件留在本机，预览不会写入数据库。','Select a backup from this team. Validation and comparison run in your browser. No file upload or database writes.')+'</p>'+
-    '<label>'+tr('选择备份文件','Select backup file')+'<input type="file" accept=".json,application/json" onchange="TeamDesk.inspect(this.files[0]);this.value=\'\'"></label></section></div>')+
-    (preview?comparison(preview):'')
+   '</div><p>'+(example?tr('统计来自示例中的两次提交和两次复核。真实数据库仅管理员可见。','Counts reflect two sample revisions and two reviews. Only owners can inspect a live database.'):
+    'SQLite · '+tr('占用空间 ','Storage ')+size(info.bytes)+'　·　'+tr('统计于 ','Checked ')+when(info.at))+'</p>'+metrics+'</section>'+
+   (message?note(esc(message)):'')+archivePanel(archive,example)+
+   (example?'':localFiles(info.lastBackup))+(preview?comparison(preview,null,example):'')
  }
  function demo(record,events){
   const counts={studies:1,revisions:record.versions.length,events:record.comments.length,audit:events.length}

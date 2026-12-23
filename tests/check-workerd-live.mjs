@@ -74,7 +74,12 @@ async function connect(user){
 }
 try{
  mkdirSync(join(dir,'worker'))
- for(const name of ['index.js','cloud.mjs','live.mjs'])copyFileSync('worker/'+name,join(dir,'worker',name))
+ for(const name of ['index.js','cloud.mjs','live.mjs','schedule.mjs','archive.mjs'])copyFileSync('worker/'+name,join(dir,'worker',name))
+ // Only the isolated test copy shortens the initial five-minute delay.
+ const schedule=join(dir,'worker','schedule.mjs')
+ const source=readFileSync(schedule,'utf8')
+ assert(source.includes('now+300000'))
+ writeFileSync(schedule,source.replace('now+300000','now+1800'))
  const config=readFileSync('wrangler.toml','utf8').replace(/\[build\]\s*command\s*=.*\n/,'')
  assert(!/\bremote\s*=\s*true/.test(config),'Test may only use local bindings')
  writeFileSync(join(dir,'wrangler.toml'),config)
@@ -97,6 +102,8 @@ try{
   try{return (await call(null,'status')).ready}catch(e){startup=e.message;return false}
  },'temporary HTTPS worker',45000)
  const owner=await call(null,'create',{team:'Local verification',name:'Owner',password})
+ const initial=await call(owner,'database')
+ assert(initial.archive?.enabled&&initial.archive.next>0,'Expected independent archive binding')
  const first=await connect(owner)
  const invite=await call(owner,'invite',{role:'editor'})
  const editor=await call(null,'join',{key:invite.invitation,name:'Editor'})
@@ -110,6 +117,9 @@ try{
  const inbox=await call(owner,'inbox')
  assert.equal(inbox.unread,1)
  assert.equal(inbox.inbox.items[0].pending,true)
+ const manual=(await call(owner,'snapshot')).item
+ assert.equal(manual.kind,'manual')
+ await call(editor,'recoveryPreview',{id:manual.id},403)
  const approved=await call(owner,'review',{id:published.experiment.id,base:1,stage:'approved',note:'Local review'})
  await event(second,approved.stamp)
  assert.equal((await call(editor,'inbox')).inbox.items[0].type,'approved')
@@ -120,6 +130,26 @@ try{
  const page=(await call(owner,'backup',{part:'revisions',mark:snapshot.mark,offset:0})).database
  assert.equal(page.rows.length,1)
  assert.equal(page.rows[0].eid,published.experiment.id)
+ const daily=await until(async()=>{
+  const report=await call(owner,'database')
+  if(report.archive?.error)throw Error('Scheduled copy failed: '+report.archive.error)
+  return report.archive?.items.find(x=>x.kind==='daily')
+ },'fresh SQLite archive alarm',16000)
+ assert.equal((await call(owner,'snapshotDownload',{id:daily.id})).file.sha256,daily.sha256)
+ const preview=await call(owner,'recoveryPreview',{id:manual.id})
+ assert.equal(preview.impact.changed,1)
+ const confirm={id:manual.id,token:preview.token,confirmation:'RESTORE'}
+ const result=await call(owner,'recover',confirm)
+ assert(result.epoch>0&&result.safety.kind==='safety')
+ await call(owner,'recover',confirm,409)
+ const rolled=await call(editor,'detail',{id:published.experiment.id})
+ await event(second,rolled.stamp)
+ assert.equal(rolled.experiment.stage,'pending')
+ await call(editor,'comment',{id:published.experiment.id,base:1,note:'cached page'},409)
+ const undoId=result.safety.id,undo=await call(owner,'recoveryPreview',{id:undoId})
+ await call(owner,'recover',{id:undoId,token:undo.token,confirmation:'RESTORE'})
+ assert.equal((await call(editor,'detail',{id:published.experiment.id})).experiment.stage,'approved')
+ console.log('PASS · separate SQLite object, real workerd alarm, snapshot download, restore, stale-client refusal and undo')
  await call(owner,'revoke',{id:editor.actor.id,previous:'editor'})
  await until(()=>second.closed,'editor disconnect')
  assert.equal(second.closed,4401)

@@ -235,8 +235,8 @@ try{
  assert(audit.events.some(e=>e.action==='revoke'))
  assert(audit.events.some(e=>e.action==='rotate'))
  assert(limitKeys.length>10&&limitKeys.every(k=>k==='team:192.0.2.1'))
- assert.equal(readdirSync(dir).length,2)
- for(const name of readdirSync(dir)){
+ assert.equal(readdirSync(dir).filter(x=>x.endsWith('.sqlite')).length,2)
+ for(const name of readdirSync(dir,{recursive:true}).filter(x=>x.endsWith('.sqlite'))){
   const contents=readFileSync(join(dir,name))
   for(const secret of secrets)assert(!contents.includes(secret),'plaintext credential persisted')
  }

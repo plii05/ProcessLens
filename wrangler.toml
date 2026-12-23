@@ -17,3 +17,11 @@ class_name = "TeamRoom"
 [[migrations]]
 tag = "processlens-team-v1"
 new_sqlite_classes = ["TeamRoom"]
+
+[[durable_objects.bindings]]
+name = "TEAM_ARCHIVES"
+class_name = "TeamArchive"
+
+[[migrations]]
+tag = "processlens-archive-v1"
+new_sqlite_classes = ["TeamArchive"]

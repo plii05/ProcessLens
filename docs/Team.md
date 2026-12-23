@@ -26,8 +26,24 @@
 
 1. 在「数据管理」确认 SQLite 占用空间、实验和版本数、评论与复核数、审计条数。关联检查覆盖版本顺序、恢复来源和讨论引用，不能替代磁盘检测。
 2. 选择「下载团队备份」，将文件保存至受控位置。文件含实验标题、各版汇总、署名、意见、复核结论与已删减敏感字段的操作历史。文件为明文 JSON。登录密钥、会话、邀请码、当前成员权限和个人已读记录均不导出。上次备份请求的时间无法证明下载已成功。
-3. 在同一团队的「恢复预览」选择文件。浏览器校验大小、结构、团队标识、SHA-256 校验和及记录关联，再与当前数据比较。校验和用于发现意外损坏，不能证明文件来源。文件不会上传。预览显示新增、仅当前团队有、变更及相同的实验，**不执行导入或回滚**。
-4. 先核对刚下载的文件，再用较早的文件比较差异。若分页导出期间有实验变动，重新发起备份。单文件最多 64 MiB，审计记录最多 10 万条。没有启用 R2、计划备份或全库写回。
+3. 在同一团队的「核对本机文件」选择文件。浏览器校验大小、结构、团队标识、SHA-256 校验和及记录关联，再与当前数据比较。校验和用于发现意外损坏，不能证明文件来源。文件不会上传。预览显示新增、仅当前团队有、变更及相同的实验，**不执行导入或回滚**。
+4. 先核对刚下载的文件，再用较早的文件比较差异。若分页导出期间有实验变动，重新发起备份。单文件最多 64 MiB，审计记录最多 10 万条。
+
+### v2.7.4 · 每日归档
+
+线上团队升级后，任一成员首次成功访问团队即会启动归档。首次任务安排在 5 分钟内，之后每天北京时间 02:00 运行，关闭网页后仍会执行。管理员也可以在「数据管理」选择「创建快照」。只读演示使用模拟数据，本机开发服务仅支持手动快照。
+
+- 每个团队用独立的 SQLite 归档库存储压缩后的业务快照，相同内容复用存储。每日、手动和恢复前快照均保留 90 天，在归档任务或访问归档时清理过期记录。
+- 管理员可查看最近成功时间、下次任务和异常提示。失败后依次间隔 1、5、15、60、240 分钟重试，最迟在下个每日任务重新开始。若提示容量不足，请及时下载本机副本并核对。
+- 单份快照压缩前最多 8 MiB。每团队的归档预算为 768,000,000 字节，按压缩内容和预估开销计，达到 80% 提醒，最多 4,096 条。平台账户配额也可能提前限制写入。业务库和归档库共用同一 Cloudflare 账户，无需 R2。重要数据请定期另存到受控位置。
+
+### v2.7.5 · 从历史快照恢复
+
+1. 管理员在「数据管理」的「历史快照」选择「预览恢复」。逐项检查差异。**恢复会替换整个团队的实验、版本、评论和复核结果**，快照之后新增的内容将离开当前工作区。只想取回某个实验的参数时，使用实验详情中的单版恢复。
+2. 预览有效期 5 分钟。确认后输入 `RESTORE`，选择「备份当前数据并恢复」。系统先写入并回读校验恢复前快照，再在事务中替换业务记录，保留成员、权限、凭据、邀请和审计历史。预览过期、期间数据变化、快照校验失败或备份失败时，恢复会停止。
+3. 刷新检查结果。如需撤销，在历史中找到对应的「恢复前快照」，重新预览并确认。若恢复后又有同事提交了修改，请先核对这些新内容。
+
+**隔离演练**　运行 `npm test` 验证重复触发、90 天清理、容量不足、备份中断、损坏、并发恢复与撤销。运行 `npm run build` 并安装 Wrangler 4 和 ws 8 后，执行 `node tests/check-workerd-live.mjs`，在临时环境缩短首次任务的等待时间，联测 SQLite、定时任务和 WebSocket。
 
 ## 角色与版本
 
@@ -78,9 +94,9 @@
 
 ## 部署与本机开发
 
-线上请求通过同源 `POST /api/team` 进入 Cloudflare Worker。每个团队对应一个独立的 SQLite Durable Object。服务端在事务内核对身份、角色和版本，将业务变更与相应审计记录一起提交。线上客户端通过同源 `GET /api/team/live` 建立连接，数据库提交后分发通知。团队协作不调用模型接口。
+线上请求通过同源 `POST /api/team` 进入 Cloudflare Worker。每个团队的业务库和归档库分别使用独立的 SQLite Durable Object。服务端在事务内核对身份、角色和版本，将业务变更与相应审计记录一起提交。线上客户端通过同源 `GET /api/team/live` 建立连接，数据库提交后分发通知。团队协作不调用模型接口。
 
-- **Cloudflare**　从仓库根目录按 [wrangler.toml](../wrangler.toml) 部署。入口为 `worker/cloud.mjs`，构建命令会生成便携服务包。保留 `TEAM_ROOMS` 对 `TeamRoom` 的绑定、SQLite 迁移记录和 `LOGIN_LIMIT`。仅发布静态 HTML 时无法连接团队数据库。
+- **Cloudflare**　从仓库根目录按 [wrangler.toml](../wrangler.toml) 部署。入口为 `worker/cloud.mjs`，构建命令会生成便携服务包。保留 `TEAM_ROOMS` 与 `TEAM_ARCHIVES` 两个绑定、两条 SQLite 迁移记录以及 `LOGIN_LIMIT`。仅发布静态 HTML 时无法连接团队数据库。
 - **创建密码**　可在 Workers 的 Secret 中单独设置 `PROCESSLENS_TEAM_PASSWORD`。未单设时沿用 `PROCESSLENS_PASSWORD`。建议单独设置并限制知悉范围，避免所有持有工作台密码的人都能创建团队。密码长度为 12 至 128 个字符，不能使用模型 API Key。请勿将密钥写入源码。
 - **本机 SQLite**　使用 Node.js 24，在仓库根目录运行 `npm run dev`，打开 [本机团队空间](http://127.0.0.1:3911/#team)。默认只监听回环地址，本机开发创建团队无需线上密码。勿将该开发端口转发到公网。更换端口可设置 `PORT` 环境变量。
 - **存储位置**　默认每个团队在 `.processlens/teams/` 下使用独立的 SQLite 文件，可用 `PROCESSLENS_TEAM_DIR` 指定受控目录。同一目录可跨重启保留记录。备份本机开发数据时应先停止服务再复制完整目录，并保护备份文件。托管预览和 `--port` 启动模式禁用该本机绑定。
@@ -95,6 +111,10 @@ Save each key when issued. Rotate a lost key while signed in. Otherwise an owner
 
 The live workspace counts connected members once per person. Only an owner sees per-member presence. WebSocket events carry change markers. The page reads authorized content over HTTP, checks for missed changes after reconnecting, and falls back to polling when necessary. The local Node server uses polling. Drafts are temporary. The inbox lists colleagues’ publications, comments and reviews since joining. Marking a page of notifications as read never marks later arrivals.
 
-**Data management** is for owners. Check storage and record links, download the business backup, then select the same file to verify it. The browser checks the team, schema, references and SHA-256 checksum and compares with a fresh snapshot without uploading the file. A checksum cannot authenticate the origin. Backups contain plain-text names, notes, revisions and redacted activity. Keep them private. No keys, invitations, access grants or read receipts are exported. Maximum 64 MiB and 100,000 audit rows. A logged request does not guarantee that the download completed. The preview has no restore action. There is no R2 integration or scheduled backup.
+**Data management** is for owners. Check storage and record links, download the business backup, then select the same file to verify it. The browser checks the team, schema, references and SHA-256 checksum and compares with a fresh snapshot without uploading the file. A checksum cannot authenticate the origin. Backups contain plain-text names, notes, revisions and redacted activity. Keep them private. No keys, invitations, access grants or read receipts are exported. Maximum 64 MiB and 100,000 audit rows. A logged request does not guarantee that the download completed. Local files are for comparison only.
 
-Production uses a separate SQLite Durable Object per team. Keep the bindings and migrations in [wrangler.toml](../wrangler.toml). Set the `PROCESSLENS_TEAM_PASSWORD` secret for team creation or the deployment falls back to `PROCESSLENS_PASSWORD`. For local testing, run `npm run dev` with Node.js 24 and use [loopback](http://127.0.0.1:3911/#team). The default database directory is `.processlens/teams/`. Override it with `PROCESSLENS_TEAM_DIR`. Keep the development server private.
+**Scheduled archives (2.7.4).** Open each existing team once after upgrading. The first authenticated visit schedules a snapshot within five minutes. Later runs are scheduled for 02:00 Asia/Shanghai, even with the browser closed. Check the last success, next attempt and alerts under Data management. Failed jobs retry after 1, 5, 15, 60 and 240 minutes, up to the next daily run. Each team has a separate SQLite archive. All snapshot types expire after 90 days. The limit is 8 MiB per uncompressed snapshot, 4,096 entries and an estimated 768 MB per team with a warning at 80%. Account quotas may apply earlier. Both databases share one Cloudflare account. Keep a separate local copy. No R2 setup is needed.
+
+**Team recovery (2.7.5).** Owners can create a snapshot or preview a saved one. The preview expires after five minutes. Type `RESTORE` to replace all shared studies, versions, comments and reviews. A verified pre-restore copy is required. Stale previews and corrupted copies stop the operation. Members, access, invitations and audit history remain intact. To undo, preview the pre-restore snapshot and confirm again. For one study, restore a single revision instead. Local Node supports manual snapshots only. The bundled demo is read-only.
+
+Production uses two SQLite Durable Objects per team, bound as `TEAM_ROOMS` and `TEAM_ARCHIVES`. Keep the bindings and migrations in [wrangler.toml](../wrangler.toml). Set the `PROCESSLENS_TEAM_PASSWORD` secret for team creation or the deployment falls back to `PROCESSLENS_PASSWORD`. For local testing, run `npm run dev` with Node.js 24 and use [loopback](http://127.0.0.1:3911/#team). The default database directory is `.processlens/teams/`. Override it with `PROCESSLENS_TEAM_DIR`. Keep the development server private.

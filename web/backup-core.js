@@ -17,7 +17,7 @@ const TeamBackup=(()=>{
  const note=x=>typeof x==='string'&&x===x.trim()&&[...x].length<=500&&
   !/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f\u202a-\u202e\u2066-\u2069]/.test(x)
  const title=x=>note(x)&&!!x&&[...x].length<=80&&!/[\t\n\r\u2028\u2029]/.test(x)
- const assets=()=>typeof TeamAssets==='undefined'?require('./team-assets.js'):TeamAssets
+ const assets=()=>typeof TeamAssets==='undefined'?backupAssetImports:TeamAssets
  function checkCounts(counts){
   exact(counts,parts)
   for(const k of parts){
@@ -25,7 +25,14 @@ const TeamBackup=(()=>{
    check(counts[k]<=caps[k],'SIZE')
   }
  }
+ function unsigned(data){
+  if(!data||!Object.hasOwn(data,'sha256'))return data
+  const {sha256,...body}=data
+  check(typeof sha256==='string'&&/^[a-f0-9]{64}$/.test(sha256))
+  return body
+ }
  function validate(data,room){
+  data=unsigned(data)
   exact(data,['format','room','at','counts',...parts])
   check(data.format===format&&uuid(data.room)&&timestamp(data.at))
   check(data.room===room,'CONTEXT')
@@ -87,7 +94,17 @@ const TeamBackup=(()=>{
     if(n===1)expected.delete(k)
     else expected.set(k,n-1)
    }else{
-    check(['create','join','login','logout','invite','cancel','role','revoke','rotate','backup'].includes(a.action))
+    if(['inactive_publish','inactive_restore','inactive_comment','inactive_review'].includes(a.action)){
+     // Historical branch metadata only. It cannot satisfy an active audit link.
+     const action=a.action.slice(9)
+     check(uuid(a.subject)&&typeof a.detail==='string'&&a.role!=='viewer'&&
+      (action==='comment'||a.role==='owner'||a.role===(action==='review'?'reviewer':'editor')))
+     const v='(?:[1-9]|[12][0-9]|30)'
+     const suffix=action==='review'?' (?:approved|changes)':action==='restore'?' from v'+v:''
+     check(new RegExp('^v'+v+suffix+'$').test(a.detail))
+     continue
+    }
+    check(['create','join','login','logout','invite','cancel','role','revoke','rotate','backup','recover'].includes(a.action))
     check(a.subject===''&&a.detail==='')
    }
   }
@@ -95,7 +112,7 @@ const TeamBackup=(()=>{
   return studies
  }
  async function digest(data){
-  const bytes=new TextEncoder().encode(JSON.stringify(data))
+  const bytes=new TextEncoder().encode(JSON.stringify(unsigned(data)))
   check(bytes.length+76<=maxBytes,'SIZE')
   const hash=await crypto.subtle.digest('SHA-256',bytes)
   return Array.from(new Uint8Array(hash),x=>x.toString(16).padStart(2,'0')).join('')
@@ -135,7 +152,12 @@ const TeamBackup=(()=>{
   check(sha256===await digest(backup))
   // Only ask for a live snapshot after the local file passes every check.
   const live=await current(fetchPage,room,false)
-  const before=validate(live,room)
+  return impactOf(backup,live,after,validate(live,room))
+ }
+ function compare(backup,live,room){
+  return impactOf(backup,live,validate(backup,room),validate(live,room))
+ }
+ function impactOf(backup,live,after,before){
   const impact={at:backup.at,counts:backup.counts,liveCounts:live.counts,added:0,removed:0,changed:0,unchanged:0,rows:[]}
   for(const id of new Set([...before.keys(),...after.keys()])){
    const a=before.get(id),b=after.get(id)
@@ -145,6 +167,9 @@ const TeamBackup=(()=>{
   }
   return impact
  }
- return {collect,preview,maxBytes}
+ return {collect,preview,maxBytes,compare,digest,validate}
 })()
-if(typeof module!=='undefined')module.exports=TeamBackup
+if(typeof module!=='undefined'){
+ var backupAssetImports=require('./team-assets.js')
+ module.exports=TeamBackup
+}

@@ -12,10 +12,17 @@ const TeamDesk=(()=>{
   publish:['提交版本','Publish'],restore:['恢复版本','Restore'],review:['复核','Review'],comment:['评论','Comment'],
   invite:['生成邀请','Create invite'],cancel:['撤销邀请','Cancel invite'],rotate:['更换个人密钥','Rotate key'],
   role:['调整权限','Change role'],revoke:['停用成员','Deactivate'],list:['实验库','Experiments'],members:['成员管理','Members'],
-  inbox:['消息中心','Inbox'],database:['数据管理','Data management'],backup:['请求备份','Backup requested'],
+  recover:['恢复团队实验','Recover team studies'],inbox:['消息中心','Inbox'],database:['数据管理','Data management'],backup:['请求备份','Backup requested'],
   audit:['操作审计','Activity log'],detail:['版本记录','History'],preview:['共享预览','Share preview']
  }
  const errors={
+  CONFIRM:['请先核对差异并输入 RESTORE。','Review differences and type RESTORE.'],
+  UNCHANGED:['实验内容一致，无需恢复。','Studies match. No recovery needed.'],
+  ARCHIVE_FULL:['归档空间不足，未覆盖当前实验。请下载本机副本。','Archive full. Studies unchanged. Download a local copy.'],
+  CORRUPT:['快照校验失败，未执行恢复。','Snapshot verification failed. Recovery stopped.'],
+  ARCHIVE_OFFLINE:['归档服务暂时不可用，请稍后刷新。','Archive unavailable. Refresh and try again.'],
+  PREVIEW_EXPIRED:['预览已过期或数据已更新。请重新预览快照。','Preview expired or records changed. Preview the snapshot again.'],
+  SNAP_SIZE:['单份归档快照最多 8 MiB，请下载本机副本。','Archive snapshots are limited to 8 MiB. Download a local copy.'],
   DB_SIZE:['超出备份限制。文件上限为 64 MiB，审计记录上限为 10 万条。','Backup limits are 64 MiB and 100,000 activity entries.'],
   DB_ROOM:['请使用当前团队的备份文件。','Choose a backup from this team.'],
   DB_CHANGED:['备份期间实验已更新，请重新获取完整快照。','Data changed during export. Retry to take a consistent snapshot.'],
@@ -74,7 +81,7 @@ const TeamDesk=(()=>{
   current=record;viewId='detail';rev=record.head;other=rev-1
  }
  function resetPrivate(){
-  dbPreview=null;dbMessage='';savedDraft=null;auditBefore=null;pending=false;notice=''
+  plan=null;dbPreview=null;dbMessage='';savedDraft=null;auditBefore=null;pending=false;notice=''
   current=null;events=[];choices=[];cursor=null;viewId='list'
  }
  // Separate read-only synchronization from foreground submissions. A changing
@@ -143,7 +150,7 @@ const TeamDesk=(()=>{
   return {action:'status'}
  }
  function editing(){
-  if(viewId==='preview')return true
+  if(viewId==='preview'||plan)return true
   if(viewId==='members'&&state.members?.some((m,i)=>{
    const sel=$('#tdRole'+i)
    return m.active&&m.role!=='owner'&&sel?.value&&sel.value!==m.role
@@ -158,6 +165,7 @@ const TeamDesk=(()=>{
  }
  function message(){
   if(syncFailed)return tr('同步暂时中断，将自动重试。','Sync interrupted. Retrying automatically.')
+  if(state?.actor?.role==='owner'&&state?.archiveAlarm)return tr('归档任务异常，请打开「数据管理」查看备份状态。','Backup alert. Check Data management.')
   if(pending)return tr('团队内容有更新。已保留当前输入，请先核对最新记录再提交。','Updates available. Your draft is unchanged. Check the latest record before submitting.')
   return notice
  }
@@ -182,8 +190,22 @@ const TeamDesk=(()=>{
    const check=await query({action:'sync',room,actor})
    if(stale()){if(id===serial)rescan=true;return}
    if(check.actor.id!==actor||check.team.id!==room)return endSession('CONTEXT')
+   if(check.epoch!==state.epoch){
+    const held=oldDraft()
+    stopLive();resetPrivate();state=null;redraw()
+    await request({action:'status'})
+    if(state?.actor?.id===actor&&up()){
+     savedDraft=held;notice=tr('管理员已恢复实验，请重新核对最新版本。','An owner restored team studies. Check the latest versions.')
+     redraw()
+    }
+    return
+   }
    if(check.actor.role!==state.actor.role){
     stopLive();resetPrivate();state=null;redraw();return request({action:'status'})
+   }
+   if(state.archiveAlarm!==check.archiveAlarm){
+    state.archiveAlarm=check.archiveAlarm
+    updateBanner()
    }
    if(syncFailed){syncFailed=false;updateBanner()}
    if(check.stamp===state.stamp&&check.unread===state.unread&&!pending)return
@@ -220,7 +242,7 @@ const TeamDesk=(()=>{
   if(busy||offline()||example||!up())return
   const ticket=++generation
   const prev=state,action=input.action
-  if(state?.actor){input.room=state.team.id;input.actor=state.actor.id}
+  if(state?.actor){input.room=state.team.id;input.actor=state.actor.id;input.epoch=state.epoch||0}
   const before=oldDraft()
   busy=true;error='';notice=''
   const wrap=$('#tdArea')
@@ -230,7 +252,7 @@ const TeamDesk=(()=>{
    if(ticket!==generation||!up())return
    const {personal,invitation,experiment,events:log,...fresh}=data
    state=fresh
-   if(fresh.actor?.id!==prev?.actor?.id||fresh.team?.id!==prev?.team?.id||fresh.actor?.role!==prev?.actor?.role){
+   if(fresh.actor?.id!==prev?.actor?.id||fresh.team?.id!==prev?.team?.id||fresh.actor?.role!==prev?.actor?.role||fresh.epoch!==prev?.epoch){
     stopLive();resetPrivate();auth='login'
    }else if(!keepView&&action==='status'){resetPrivate();auth='login'}
    if(experiment){
@@ -241,7 +263,7 @@ const TeamDesk=(()=>{
    }
    if(log){events=log;cursor=data.before;auditBefore=input.before??null;viewId='audit'}
    if(fresh.inbox)viewId='inbox'
-   if(fresh.database){viewId='database';dbPreview=null;dbMessage=''}
+   if(fresh.database){viewId='database';plan=null;dbPreview=null;dbMessage=''}
    if(personal)resetPrivate()
    if(personal||invitation)oneTime={key:personal||invitation,invite:!!invitation}
    if(['comment','review','publish'].includes(action))savedDraft=null
@@ -282,14 +304,74 @@ const TeamDesk=(()=>{
    const sample=TeamDatabase.demo(current,events)
    return TeamDatabase.view(sample.info,sample.preview,'',true)
   }
-  return TeamDatabase.view(state.database,dbPreview,dbMessage,false)
+  return TeamDatabase.view(state.database,dbPreview,dbMessage,false,{status:state.archive,...plan})
+ }
+ // Only a server-held, team-scoped snapshot can be restored. A local file is
+ // never posted. A ticket is bound to the owner session and the exact stamp.
+ let plan=null
+ function recover(form){
+  const confirmation=form.elements.confirmation.value
+  if(!plan||confirmation!=='RESTORE'||dbPreview)return
+  return archive('recover',plan.selection,confirmation)
+ }
+ async function archive(op,id='',confirmation=''){
+  if(busy||example||oneTime||viewId!=='database'||state?.actor?.role!=='owner'||!up())return
+  if(op==='cancel'){plan=null;dbMessage='';error='';redraw();return}
+  if(op==='refresh')return request({action:'database'})
+  const action={create:'snapshot',download:'snapshotDownload',preview:'recoveryPreview',recover:'recover'}[op]
+  if(!action)return
+  if(op==='recover'&&(!plan||plan.selection!==id||confirmation!=='RESTORE'||dbPreview))return
+  const ticket=++generation,room=state.team.id,actor=state.actor.id
+  const input={action,room,actor,id}
+  if(op==='recover')Object.assign(input,{token:plan.token,confirmation})
+  plan=null;dbPreview=null;error='';pending=false;notice='';busy=true
+  dbMessage=op==='recover'?tr('正在备份当前实验并复核快照，请勿重复提交。','Saving a safety copy and checking the selected snapshot…'):
+   tr('正在核对归档记录…','Checking the archive…')
+  redraw()
+  let committed=false
+  try{
+   const data=await query(input)
+   if(ticket!==generation||!up())return
+   if(op==='download'){
+    const {sha256,...image}=data.file
+    TeamBackup.validate(image,room)
+    if(sha256!==await TeamBackup.digest(image))throw Error('CORRUPT')
+    if(ticket!==generation||!up())return
+    save('ProcessLens-archive-'+id+'.json',JSON.stringify(data.file))
+    dbMessage=tr('已校验快照并请求下载。请妥善保管文件。','Snapshot verified. Keep the downloaded file private.')
+   }else if(op==='preview'){
+    plan={...data,selection:id}
+    dbMessage=tr('预览 5 分钟内有效。团队记录变化后须重新核对。','Preview valid for five minutes. Any new team activity requires a fresh check.')
+   }else{
+    committed=!!data.recovered
+    if(committed){resetPrivate();viewId='database'}
+    const fresh=await query({action:'database',room,actor})
+    if(ticket!==generation||!up())return
+    state=fresh
+    dbMessage=committed?tr('恢复完成。可在「历史快照」中找到恢复前快照，核对后可再次恢复。','Recovery complete. The pre-restore snapshot is available in history.'):
+     tr('已保存团队快照。','Team snapshot saved.')
+   }
+  }catch(e){
+   if(ticket!==generation)return
+   if(['SIGN_IN','CONTEXT','FORBIDDEN'].includes(e.message))return endSession(e.message)
+   plan=null;dbMessage=''
+   if(committed){resetPrivate();state=null;busy=false;redraw();return request({action:'status'})}
+   error=e.message==='SIZE'?'SNAP_SIZE':e.message==='CONFLICT'?'PREVIEW_EXPIRED':
+    (e.info?.code||e.message==='CORRUPT')?e.message:'UNAVAILABLE'
+  }finally{
+   if(ticket===generation){
+    busy=false;redraw()
+    if(op==='preview'&&plan)document.querySelector('.tdComparison')?.scrollIntoView?.({block:'start'})
+    if(rescan)schedule()
+   }
+  }
  }
  async function databaseJob(file){
   if(busy||example||oneTime||viewId!=='database'||state?.actor?.role!=='owner'||!up())return
   const ticket=++generation,room=state.team.id,actor=state.actor.id
   const check=()=>{if(ticket!==generation||!up()||state?.team?.id!==room||state?.actor?.id!==actor)throw Error('STALE')}
   const page=async input=>{check();const result=await query({...input,room,actor});check();return result.database}
-  busy=true;dbPreview=null;error='';dbMessage=file?tr('正在核对文件与当前团队记录…','Comparing the file with the current team…'):tr('正在整理并校验团队记录…','Collecting and checking team records…')
+  busy=true;plan=null;dbPreview=null;error='';dbMessage=file?tr('正在核对文件与当前团队记录…','Comparing the file with the current team…'):tr('正在整理并校验团队记录…','Collecting and checking team records…')
   redraw()
   try{
    if(file){
@@ -331,6 +413,7 @@ const TeamDesk=(()=>{
  }
  function changeView(k){
   if(busy||oneTime)return
+  plan=null
   const refreshList=pending||viewId==='preview'
   error='';notice='';pending=false
   if(!example){
@@ -402,12 +485,12 @@ const TeamDesk=(()=>{
  function exportData(){
   if(!canExport())return
   const data=viewId==='inbox'?{inbox:state.inbox,unread:state.unread}:viewId==='audit'?{events,more:!!cursor}:viewId==='detail'?{experiment:current}:{experiments:state.experiments}
-  save(example?'team-example.json':'team-'+viewId+'.json',JSON.stringify({version:'2.7.3',example,team:state.team.name,...data},null,2))
+  save(example?'team-example.json':'team-'+viewId+'.json',JSON.stringify({version:'2.7.5',example,team:state.team.name,...data},null,2))
  }
  function help(){
   popup(tr('团队协作说明','Team collaboration'),'<div class="tdWrap"><p>'+tr('创建团队需要部署者设置的创建密码，默认沿用工作台密码。接受邀请只需一次性邀请码。每位成员用各自的个人密钥登录，密钥只显示一次。密钥丢失且没有已登录会话时无法找回，成员可由管理员停用后重新邀请。','Creation requires the deployment setup password, defaulting to the workbench password. Joining requires a one-use code. Save your personal key when it appears. A lost key cannot be recovered without a session. Owners can deactivate and re-invite a member.')+'</p><p>'+
   tr('管理员管理成员、提交和复核。编辑提交、恢复和评论。复核人独立复核、评论并查看审计。只读成员查看实验。每团队最多 100 个成员记录、50 个实验，每实验 30 个版本、200 条普通评论。','Owners manage members, publish and review. Editors publish, restore and comment. Reviewers assess, comment and read audits. Viewers inspect experiments. Limits per team are 100 member records and 50 experiments, with 30 versions and 200 comments per experiment.')+'</p><p>'+
-  tr('同一成员再次登录会结束先前会话。会话有效期 12 小时。线上优先实时同步，断线时定时检查。消息中心可查看提交、评论和复核结果。管理员可在数据管理下载业务备份并预览差异。','Signing in ends the previous session. Sessions last 12 hours. Live updates fall back to polling. The inbox tracks submissions, comments and reviews. Owners can download business backups and preview changes in Data management.')+'</p></div>')
+  tr('同一成员再次登录会结束先前会话。会话有效期 12 小时。线上优先实时同步，断线时定时检查。消息中心可查看提交、评论和复核结果。管理员可在数据管理查看 90 天快照，先预览再恢复实验。','Signing in ends the previous session. Sessions last 12 hours. Live updates fall back to polling. The inbox tracks submissions, comments and reviews. Owners can compare and recover business snapshots in Data management.')+'</p></div>')
  }
  function demo(renderNow=true){
   if(busy)return
@@ -552,6 +635,6 @@ const TeamDesk=(()=>{
   return top+'<div class="tdWrap" id="tdArea" '+(busy?'inert':'')+'>'+note(error?lang(errors[error]||errors.UNAVAILABLE):'',true)+body+'</div>'
  }
  function canExport(){return !!state?.actor&&!oneTime&&!busy&&viewId!=='preview'&&viewId!=='database'}
- return {view,route,mail,backup,inspect,clearDraft,leave,enter,access,changeView,loginTab,refresh,selectRevision,selectExperiment,prepare,publish,post,
+ return {view,route,archive,recover,mail,backup,inspect,clearDraft,leave,enter,access,changeView,loginTab,refresh,selectRevision,selectExperiment,prepare,publish,post,
   invite,member,cancel,logout,rotate,source,restore,exportData,canExport,choose,dismiss,toggleKey,next,help,demo}
 })()
