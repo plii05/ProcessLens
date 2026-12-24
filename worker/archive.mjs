@@ -1,3 +1,4 @@
+import {ImageCodec} from './image.mjs'
 // One archive SQLite object per team, separate from its live database. The
 // caller validates the business schema and supplies a canonical TeamBackup v1.
 // Only the storage boundary can write here. No external requests or timers.
@@ -70,7 +71,7 @@ export class ArchiveStore{
   let counts
   try{counts=JSON.parse(row.counts)}catch{throw Error('CORRUPT')}
   ArchiveStore.check(ArchiveStore.validId(id)&&['daily','manual','safety'].includes(kind)&&
-   Number.isSafeInteger(at)&&at>=0&&at<=8640000000000000&&Number.isSafeInteger(bytes)&&bytes>0&&bytes<=ArchiveStore.maxBody&&
+   Number.isSafeInteger(at)&&at>=0&&at<=8640000000000000&&Number.isSafeInteger(bytes)&&bytes>0&&bytes<=ImageCodec.limit&&
    /^[a-f0-9]{64}$/.test(sha256)&&counts&&Object.keys(counts).length===4&&
    ['studies','revisions','events','audit'].every(k=>Number.isSafeInteger(counts[k])&&counts[k]>=0))
   return {id,kind,at,bytes,counts,sha256}
@@ -82,6 +83,7 @@ export class ArchiveStore{
    return {items,used,limit:this.limit,warning:used>=this.limit*.8||count>=ArchiveStore.maxItems*.8}
   })
  }
+ // v2.7.5 compatibility codec for replay and format-migration tests.
  // Exclude volatile file timestamp and checksum when storing the payload.
  // Each row keeps its original timestamp and checksum for exact reconstruction.
  static async encode(room,body){
@@ -120,26 +122,58 @@ export class ArchiveStore{
   return bytes
  }
  async put(room,kind,body,now=Date.now()){
-  const {check,day,maxItems,chunk}=ArchiveStore
+  const {check,chunk}=ArchiveStore
   check(['daily','manual','safety'].includes(kind),'INVALID')
   const file=await ArchiveStore.encode(room,body)
+  const chunks=[]
+  for(let i=0;i<file.buffer.byteLength;i+=chunk)chunks.push(file.buffer.slice(i,i+chunk))
+  return this.commit(room,kind,now,file,chunks,file.buffer.byteLength)
+ }
+ // v2 pages are independently compressed. The manifest binds their order,
+ // compressed digests and decoded lengths. Only a complete, digest-checked
+ // transfer can reach the SQLite transaction. Interrupted transfers write
+ // neither a visible snapshot nor orphaned chunks.
+ async putStream(room,kind,body,now=Date.now()){
+  const {check,digest}=ArchiveStore
+  check(['daily','manual','safety'].includes(kind),'INVALID')
+  const frames=[],sizes=[]
+  let total=0
+  const meta=await ImageCodec.receive(body,room,async(_key,_rows,raw)=>{
+   const gzip=new Blob([raw]).stream().pipeThrough(new CompressionStream('gzip'))
+   const buf=await new Response(gzip).arrayBuffer()
+   total+=buf.byteLength
+   check(total<=this.limit,'ARCHIVE_FULL')
+   sizes.push([raw.byteLength,buf.byteLength,await digest(buf)])
+   frames.push(buf)
+  })
+  const manifest=ImageCodec.encode(JSON.stringify({v:2,counts:meta.counts,parts:sizes}))
+  check(manifest.byteLength<=ImageCodec.pageLimit,'SIZE')
+  const content='v2-'+await digest(manifest)
+  const chunks=[manifest,...frames]
+  return this.commit(room,kind,now,{...meta,content,counts:JSON.stringify(meta.counts)},chunks,total+manifest.byteLength)
+ }
+ commit(room,kind,now,file,chunks,packed){
+  const {check,day,maxItems}=ArchiveStore
   const daily=kind==='daily'?Math.floor((now-ArchiveStore.boundary)/day):null
   return this.transaction(room,now,()=>{
    const duplicate=daily!==null&&this.one('SELECT * FROM archive_snapshots WHERE day=?',daily)
    if(duplicate)return this.meta(duplicate)
    const {used,items}=this.footprint()
    const match=this.one('SELECT content,packed FROM archive_snapshots WHERE content=? LIMIT 1',file.content)
-   const packed=file.buffer.byteLength
    check(items<maxItems&&used+1024+(match?0:packed+4096)<=this.limit,'ARCHIVE_FULL')
    if(match){
-    // Check a reused payload before acknowledging a safety copy. Never
-    // silently point a second snapshot at a damaged earlier one.
-    const expected=new Uint8Array(file.buffer),seen=this.readChunks(match)
-    check(seen.length===expected.length&&seen.every((b,i)=>b===expected[i]))
+    // Reuse only after checking every existing frame. In particular, do
+    // not link a new pre-restore copy to a corrupt payload.
+    check(match.packed===packed)
+    const existing=this.sql('SELECT part,data FROM archive_chunks WHERE content=? ORDER BY part',file.content)
+    check(existing.length===chunks.length)
+    for(const [i,p] of existing.entries()){
+     const seen=new Uint8Array(p.data),expected=new Uint8Array(chunks[i])
+     check(p.part===i&&seen.length===expected.length&&seen.every((b,j)=>b===expected[j]))
+    }
    }else{
-    for(let i=0;i<packed;i+=chunk){
-     this.sql('INSERT INTO archive_chunks(content,part,data) VALUES(?,?,?)',
-      file.content,i/chunk,file.buffer.slice(i,i+chunk))
+    for(const [part,data] of chunks.entries()){
+     this.sql('INSERT INTO archive_chunks(content,part,data) VALUES(?,?,?)',file.content,part,data)
     }
    }
    const id=crypto.randomUUID()
@@ -147,6 +181,58 @@ export class ArchiveStore{
     id,kind,now,daily,file.at,file.bytes,file.counts,file.sha256,file.content,packed)
    return this.meta(this.one('SELECT * FROM archive_snapshots WHERE id=?',id))
   })
+ }
+ async open(room,id,now=Date.now()){
+  const {check,digest,page}=ArchiveStore
+  check(ArchiveStore.validId(id),'NOT_FOUND')
+  const {row,parts}=this.transaction(room,now,()=>{
+   const row=this.one('SELECT * FROM archive_snapshots WHERE id=?',id)
+   if(!row)return {}
+   this.meta(row)
+   if(!row.content.startsWith('v2-'))return {row}
+   const parts=this.sql('SELECT part,data FROM archive_chunks WHERE content=? ORDER BY part',row.content)
+   return {row,parts}
+  })
+  check(row,'NOT_FOUND')
+  if(!parts){
+   // Pre-v2.7.6 snapshot. Its original checksum is preserved on export.
+   return ImageCodec.wire(JSON.parse(await this.get(room,id,now)))
+  }
+  check(parts.length>1&&parts[0].part===0&&parts[0].data.byteLength<=ImageCodec.pageLimit)
+  check('v2-'+await digest(parts[0].data)===row.content)
+  const manifest=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(parts[0].data))
+  check(manifest.v===2&&JSON.stringify(manifest.counts)===row.counts&&manifest.parts.length+1===parts.length)
+  check(parts.reduce((n,p)=>n+p.data.byteLength,0)===row.packed)
+  const head={format:'processlens.team.v1',room,at:row.source_at,counts:manifest.counts,sha256:row.sha256}
+  const base={...head,studies:[],revisions:[],events:[],audit:[]}
+  const size=ImageCodec.encode(JSON.stringify(base)).byteLength+
+   manifest.parts.reduce((n,[len])=>n+len-1,0)-Object.values(head.counts).filter(n=>n>0).length
+  check(size===row.bytes)
+  return ImageCodec.stream((async function*(){
+   yield JSON.stringify(head)+'\n'
+   for(let i=1;i<parts.length;i++){
+    const [length,packed,hash]=manifest.parts[i-1],p=parts[i]
+    check(p.part===i&&p.data.byteLength===packed&&await digest(p.data)===hash)
+    yield await page(p.data,length)
+   }
+  })())
+ }
+ static async page(data,n){
+  const {check}=ArchiveStore
+  check(Number.isSafeInteger(n)&&n>0&&n<=ImageCodec.pageLimit)
+  const reader=new Blob([data]).stream().pipeThrough(new DecompressionStream('gzip')).getReader()
+  const line=new Uint8Array(n+1)
+  let cursor=0
+  for(;;){
+   const {done,value}=await reader.read()
+   if(done)break
+   if(cursor+value.length>n){await reader.cancel();throw Error('CORRUPT')}
+   line.set(value,cursor)
+   cursor+=value.length
+  }
+  check(cursor===n)
+  line[n]=10
+  return line
  }
  async get(room,id,now=Date.now()){
   const {check,digest,maxBody}=ArchiveStore

@@ -113,7 +113,7 @@ try{
   if(down)throw Error('simulated loss')
   const res=await env.TEAM_ROOMS.get(room).fetch('https://room.internal/snapshot',{method:'POST',body:JSON.stringify({room})})
   assert(res.ok)
-  return res.text()
+  return res.body
  }
  let job=new ArchiveService(ctx,reader)
  await job.ensure(owner.room)

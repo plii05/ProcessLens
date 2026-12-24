@@ -33,7 +33,7 @@ const Planner = (() => {
     const rows = typeof buildBatch==="function"?buildBatch(data,next,run):classifier.plan(data,next)
     const byId = new Map(rows.map(x => [x.id,x]))
     const selected = evidence.map(x=>({...x,status:byId.get(x.id).status,reason:byId.get(x.id).reason}))
-    return {next,selected,total:rows.length,auto:rows.filter(x=>!x.reason).length,
+    return {next,selected,total:rows.length,held:rows.filter(x=>x.first==='completion').length,auto:rows.filter(x=>!x.reason).length,
             assigned:selected.filter(x=>x.action==='自动分派').length,
             manual:selected.filter(x=>x.action==='人工确认').length}
   }

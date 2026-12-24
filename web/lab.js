@@ -57,11 +57,27 @@ function reviewTeam(r,id,gate){
  const doc=Object.hasOwn(r.docs||{},id)?r.docs[id]:null
  return doc||r.owners?.[gate]||'运营组'
 }
+// Templates and old CLI files have explicit single-end rules. Generic CSV
+// imports carry a separate completion decision. Even a reordered workflow
+// must not pass an unfinished case to either archive or review.
+function completionReady(r){
+ if(r.completion===undefined)return true
+ const c=r.completion
+ return c?.confirmed===true&&Array.isArray(c.ends)&&c.ends.every(v=>typeof v==='string'&&v.trim())&&
+  (c.ends.length?c.allOpen===false&&c.ends[0]===r.end:c.allOpen===true)
+}
 function plan(data,r){
+ const ready=completionReady(r)
+ const ends=ready&&r.completion?new Set(r.completion.ends):null
  const risks=(r.steps.includes('spec')||r.groups?.some(g=>g.keys.includes('spec')))?audit(data,r.seq).risk:new Map()
  return data.list.map(x=>{
+ const last=x.a.at(-1).n
+ if(!ready||ends&&!ends.has(last))return {
+  id:x.id,h:x.h,status:ready?'在途':'待确认',first:'completion',team:'—',
+  reason:ready?'尚未到达完成节点':'请先确认完成条件'
+ }
  let doc=Object.hasOwn(r.docs,x.id)?r.docs[x.id]:null
- let failed={end:x.a.at(-1).n!==r.end?'末节点不符':'',hours:x.h>r.hours?'历时超限':'',block:x.re?'出现重复':'',spec:risks.get(x.id),doc:r.holds&&Object.hasOwn(r.holds,x.id)?'材料风险待复核':!doc?'缺少材料':doc==='人工分拣'?'材料待分拣':''}
+ let failed={end:!ends&&last!==r.end?'末节点不符':'',hours:x.h>r.hours?'历时超限':'',block:x.re?'出现重复':'',spec:risks.get(x.id),doc:r.holds&&Object.hasOwn(r.holds,x.id)?'材料风险待复核':!doc?'缺少材料':doc==='人工分拣'?'材料待分拣':''}
  let reasons=r.steps.filter(k=>failed[k]);if(r.holds&&Object.hasOwn(r.holds,x.id)&&!reasons.includes('doc'))reasons.push('doc')
  if(Object.hasOwn(r.signals||{},x.id)){failed.signal='统计异常待核查';reasons.push('signal')}
  if(r.policy){
@@ -79,7 +95,7 @@ function plan(data,r){
 function queue(data,rows,staff,mins,sla){
  const free=Array(staff).fill(0),wait=[],loads=Array(staff).fill(0),start=Math.min(...data.list.map(x=>x.a.at(-1).t))
  let late=0,peak=0,ends=[],head=0
- const jobs=data.list.map((x,i)=>({t:(x.a.at(-1).t-start)/60000,i})).filter(x=>rows[x.i].reason).sort((a,b)=>a.t-b.t)
+ const jobs=data.list.map((x,i)=>({t:(x.a.at(-1).t-start)/60000,i})).filter(x=>rows[x.i].reason&&rows[x.i].first!=='completion').sort((a,b)=>a.t-b.t)
  for(let {t} of jobs){
  let k=free.indexOf(Math.min(...free)),b=Math.max(t,free[k]);free[k]=b+mins;wait.push(b-t);loads[k]++
  if(b+mins-t>sla)late++
@@ -113,6 +129,6 @@ function drivers(data,risks){
  return [...a.values()].map(e=>({...e,diff:e.other-e.ref})).sort((a,b)=>Math.abs(b.diff)-Math.abs(a.diff))
 }
 
-return {drivers,audit,plan,queue,teams,gates,classify,evaluate,reviewTeam}
+return {drivers,audit,plan,queue,teams,gates,classify,evaluate,reviewTeam,completionReady}
 })()
 if(typeof module!=='undefined')module.exports=Lab

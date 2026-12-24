@@ -30,6 +30,7 @@ function dropBranch(i){ctrl.groups.splice(i,1);cancelFrozen();render()}
 // in the frozen batch rules, including in snapshots created before this check.
 function reviewChanges(before,after){
  const changed=new Set(['hours','end'].filter(k=>before[k]!==after[k]))
+ if(JSON.stringify(before.completion)!==JSON.stringify(after.completion))changed.add('end')
  if(before.seq?.length!==after.seq?.length||before.seq?.some((v,i)=>v!==after.seq[i]))changed.add('spec')
  const fields=new Map()
  const value=(rule,k,id)=>Object.hasOwn(rule[k]||{},id)?rule[k][id]:null
@@ -109,19 +110,20 @@ if(typeof window!=='undefined'&&window.setInterval)window.setInterval(()=>{if(pa
 function estimate(rows,r,c){
  const auto=rows.filter(x=>!x.reason).length,checks=rows.reduce((a,x)=>a+(x.checks||[]).filter(y=>!y.ok).length,0)
  const hours=(auto*r.min-checks*c.extra)/60,benefit=hours*r.cost-auto*c.unit
- return {cases:rows.length,auto,checks,hours,benefit,firstMonth:benefit*c.monthly-c.setup,payback:benefit>0?Math.ceil(c.setup/benefit):null}
+ return {cases:rows.length,...(r.completion?{in_progress:rows.filter(x=>x.status==='在途').length,unconfirmed:rows.filter(x=>x.status==='待确认').length}:{}),auto,checks,hours,benefit,firstMonth:benefit*c.monthly-c.setup,payback:benefit>0?Math.ceil(c.setup/benefit):null}
 }
 function outcomes(){
  const current=config(),base={...current,groups:[],hours:rule.hours},calc7=r=>estimate(buildBatch(d,r,run),r,ctrl)
  return [{name:'不新增会签',...calc7(base)},...[.75,1,1.25].map(k=>({name:(k===1?'当前方案':'时限 × '+k)+' · '+num(k*rule.hours)+' h',...calc7({...current,hours:rule.hours*k})}))]
 }
 function costPage(){
+ if(!Lab.completionReady(rule))return completionNotice()
  const data=outcomes(),x=data[2],money=v=>'¥ '+num(v)
  const q=compare(),staff=q.results[0].n?(q.recommended?.staff||'上限内无解'):0
  return metrics([['每批净释放工时',num(x.hours)+' h','扣除 '+x.checks+' 次新增会签',7],['每批净收益',money(x.benefit),'人工折算减自动化开销',3],['首月净收益',money(x.firstMonth),'已扣一次投入',1],['回本批次',x.payback===null?'无法回本':x.payback+' 批','按当前日志重复估算',4]])+
  '<section>'+head('成本假设',btn('修改基础参数','go(2)'))+'<p>每笔人工归档 '+rule.min+' 分钟，每小时 ¥ '+rule.cost+'。假设每批组成相同，常规复核成本前后相抵。工时价值不等同于现金节省，未计错放损失。</p><div class="controls">'+
  [['一次投入（元）','setup',0],['自动归档单价（元）','unit',0],['会签用时（分钟 / 组）','extra',0],['每月批次','monthly',1],['新任务期限（小时）','deadline',1]].map(([label,k,min])=>field(label,k+'7',ctrl[k],min,1000000).replace('type="number"','type="number" step="any"')).join('')+btn('更新测算','updateCosts()','primary')+'</div></section>'+
- '<section>'+head('同批方案对比',btn('下载测算','saveCosts()','tiny'))+table('方案|自动归档|人工复核|待会签次数|净工时|首月净收益',data.map(r=>[r.name,r.auto,r.cases-r.auto,r.checks,num(r.hours),money(r.firstMonth)]))+
+ '<section>'+head('同批方案对比',btn('下载测算','saveCosts()','tiny'))+table('方案|自动归档|人工复核|'+(rule.completion?'在途|':'')+'待会签次数|净工时|首月净收益',data.map(r=>[r.name,r.auto,r.cases-r.auto-(r.in_progress||0),...(rule.completion?[r.in_progress]:[]),r.checks,num(r.hours),money(r.firstMonth)]))+
  '<p>调整流程历时上限时，会签中的历时条件也同步变化。所有方案均保留上批未结任务及既有会签要求。此处仅做模拟。</p><div class="block">基础复核建议人数 · '+staff+'<p>按每笔 '+mins+' 分钟、复核期限 '+sla+' 分钟、超时率不超过 5% 的先到先服务模型估算。独立会签用时只计入收益，人员建议未包含会签组。</p>'+btn('调整人力仿真','go(7)')+'</div>'+btn('编辑会签条件','go(5)','tiny')+' '+btn('预览执行','go(3)','primary')+'</section>'
 }
 function updateCosts(){
@@ -166,22 +168,21 @@ async function spaces(){
  popup('切换工作区','<div class="block">当前 · '+esc(spaceName)+'<p>'+esc(title)+' · '+d.list.length+' 笔</p></div><p>切换前自动保存当前进度，并取消本页预约。新工作区从采购示例开始，可自行导入。所有工作区共享本机快照库。</p><label>新工作区名称<input id="newSpace" maxlength="32"></label>'+btn('创建并切换','changeSpace(-1)','primary')+'<p id="spaceErr"></p>'+spaceKeys.map((k,i)=>'<div class="mark">'+head(esc(k.slice(6)),btn('打开','changeSpace('+i+')','tiny'))+'</div>').join(''))
 }
 async function changeSpace(i){
+ if(!ready)return
  const name=i<0?$('#newSpace').value.trim():spaceKeys[i].slice(6)
  if(!name||name===spaceName||i<0&&spaceKeys.includes('space:'+name))return $('#spaceErr').textContent='请填写新的工作区名称'
  const before=structuredClone(picture()),key='space:'+name
  clearTimeout(saveTick);ready=false;saveVersion++
  try{
+ await vaultPending
  const next=i<0?null:await tx('readonly',s=>s.get(key))
  if(i>=0&&!next)throw Error()
- if(next)applyPicture(next);else{RiskDesk.restore();ModelDesk.restore();TrialDesk.restore();FieldDesk.restore();DecisionDesk.restore();restoreDemo()}
  spaceName=name
- await tx('readwrite',s=>{
- s.add(before,'space:'+before.spaceName)
- if(next)s.delete(key)
- return s.put({...picture(),time:Date.now()},'latest')
- })
- dlg.close();toast('已打开 '+name)
- }catch{applyPicture(before);toast('切换失败，已恢复原工作区')}
+ if(next)applyPicture(next);else{RiskDesk.restore();ModelDesk.restore();TrialDesk.restore();FieldDesk.restore();DecisionDesk.restore();restoreDemo()}
+ const saved=await vaultCommit(picture(),before,next?key:'')
+ if(saved!=='saved'){spaceName=before.spaceName;applyPicture(before);dlg.close();return}
+ vaultState();dlg.close();toast('已打开 '+name)
+ }catch{spaceName=before.spaceName;applyPicture(before);toast('切换失败，已恢复原工作区')}
  finally{ready=true;persist()}
 }
 async function saveRetry(write,wait){

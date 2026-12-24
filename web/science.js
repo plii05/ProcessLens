@@ -101,7 +101,7 @@ const Science=(()=>{
   const start=Math.min(...data.list.map(x=>x.a.at(-1).t))
   return data.list.flatMap((x,i)=>{
     const r=rows[i]
-    if(!r.reason)return []
+    if(!r.reason||r.first==='completion')return []
     const arrival=x.a.at(-1).t,urgent=['policy','end','doc'].includes(r.first)
     const service=opt.service*(x.re?1.5:1)*(r.first==='policy'?1.25:1)
     const t=(arrival-start)/60000/opt.load

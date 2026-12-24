@@ -44,6 +44,7 @@ function localAI(x,mode=modeAI){
 }
 function candidate(r){
  let next=config()
+ if(next.completion&&next.end!==r.end)next.completion={...pendingCompletion(),ends:d.list.some(x=>x.a.at(-1).n===r.end)?[r.end]:[]}
  next.hours=r.hours;next.end=r.end;next.owners.hours=r.team;next.block=r.repeat
  for(let [key,on] of [['block',r.repeat],['spec',r.standard],['doc',r.material]]){
  if(on&&!next.steps.includes(key))next.steps.push(key)
@@ -54,7 +55,7 @@ function candidate(r){
 function diffPlan(r){
  const a=routing(),b=buildBatch(d,candidate(r),run)
  let changes=b.map((x,i)=>({id:x.id,was:a[i].status,now:x.status,before:a[i].team,after:x.team,reason:x.reason,previous:a[i].reason})).filter(x=>x.was!==x.now||x.before!==x.after||x.previous!==x.reason)
- return {changes,was:a.filter(x=>!x.reason).length,now:b.filter(x=>!x.reason).length}
+ return {changes,prevReviews:a.filter(isOpen).length,reviews:b.filter(isOpen).length,was:a.filter(x=>!x.reason).length,now:b.filter(x=>!x.reason).length}
 }
 function downloadDifference(){
  let out=diffPlan(advice.result)
@@ -65,8 +66,10 @@ function acceptAI(){
  const r=advice.result
  if(modeAI==='flow'){
  let next=candidate(r)
+ if(next.completion&&rule.end!==next.end)cancelFrozen()
+ if(next.completion)rule.completion=next.completion
  steps=next.steps;owners=next.owners;rule={...rule,hours:r.hours,end:r.end,block:r.repeat};positions={};selectedGate='hours';go(5)
- toast('规则已应用，尚未执行批次')
+ toast(Lab.completionReady(rule)?'规则已应用，尚未执行批次':'请先确认完成条件')
  }else if(modeAI==='document'){
  if($('#aiReviewed')&&!$('#aiReviewed').checked)return toast('请先核对材料与分派组')
  let id=$('#aiId').value.trim(),team=$('#aiTeam').value
@@ -90,10 +93,10 @@ function outputAI(){
  if(modeAI==='explain')return intro+'<div class="block"><b>待验证假设</b><p>'+esc(r.hypothesis)+'</p><b>核查建议</b><p>'+esc(r.checks)+'</p></div>'+btn('查看原始统计','go(1)')
  if(modeAI==='document')return intro+'<div class="block">'+tag(review||r.risk||riskSignal(aiText)||r.team==='人工分拣'?'需复核':'未命中风险词','warm')+'　'+esc(r.amount||'未提取金额')+(r.date?' · '+esc(r.date):'')+'<p>原文证据　'+esc(r.evidence)+'</p></div><label>关联编号<input id="aiId" value="'+esc(r.reference)+'"></label><label>建议分派组<select id="aiTeam">'+opts(['运营组',...Object.keys(Lab.teams),'人工分拣'],r.team)+'</select></label>'+(review?'<label class="toggle"><input type="checkbox" id="aiReviewed">'+(english?'I checked the source and routing team':'我已核对原文、编号与分派组')+'</label>':'')+btn('确认关联材料','acceptAI()','primary')
  const out=diffPlan(r),yn=b=>b?'启用':'关闭'
- return intro+table('条件|当前|草案',[['末节点',esc(rule.end),esc(r.end)],['时限（小时）',rule.hours,r.hours],['超时分派',esc(owners.hours),esc(r.team)],['重复复核',yn(rule.block),yn(r.repeat)],['标准路径',yn(steps.includes('spec')),yn(r.standard)],['材料核对',yn(steps.includes('doc')),yn(r.material)]])+
+ return intro+table('条件|当前|草案',[['末节点',esc(completionCaption(rule)),esc(r.end===rule.end?completionCaption(rule):r.end)],['时限（小时）',rule.hours,r.hours],['超时分派',esc(owners.hours),esc(r.team)],['重复复核',yn(rule.block),yn(r.repeat)],['标准路径',yn(steps.includes('spec')),yn(r.standard)],['材料核对',yn(steps.includes('doc')),yn(r.material)]])+
  bar('当前归档',out.was+' 笔',out.was/d.list.length,'#89a5bd')+bar('草案归档',out.now+' 笔',out.now/d.list.length,'#008675')+
- '<p>待复核由 '+(d.list.length-out.was)+' 笔变为 '+(d.list.length-out.now)+' 笔。'+out.changes.length+' 笔状态、原因或分派有变化。</p>'+
- (out.changes.length?'<details><summary>查看变化样本</summary>'+table('编号|原状态|新状态|分派',out.changes.slice(0,6).map(x=>[esc(x.id),x.was,x.now,esc(x.after)]))+btn('下载全部差异','downloadDifference()')+'</details>':'')+'<br>'+btn('应用到画布','acceptAI()','primary')+'<p>仅修改当前规则，保留已有批次和已预约任务。</p>'
+ '<p>待复核由 '+out.prevReviews+' 笔变为 '+out.reviews+' 笔。'+out.changes.length+' 笔状态、原因或分派有变化。</p>'+
+ (out.changes.length?'<details><summary>查看变化样本</summary>'+table('编号|原状态|新状态|分派',out.changes.slice(0,6).map(x=>[esc(x.id),x.was,x.now,esc(x.after)]))+btn('下载全部差异','downloadDifference()')+'</details>':'')+'<br>'+btn('应用到画布','acceptAI()','primary')+'<p>'+(rule.completion&&rule.end!==r.end?'更改完成节点会取消原预约，请重新确认完成条件。':'仅修改当前规则，保留已有批次和已预约任务。')+'</p>'
 }
 function clearAdvice(v){
  aiText=v;advice=null;reqNo++;aiPending=false

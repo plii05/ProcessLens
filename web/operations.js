@@ -25,10 +25,13 @@ function buildBatch(data,r,prev){
  if(!prev)return rows
  const needsReview=reviewChanges(prev.rule,r)
  rows.forEach((x,i)=>{
-  const old=prev.rows[i]
+  const old=prev.rows[i].suspended||prev.rows[i]
   if(old.id!==x.id)throw Error('批次与日志不匹配')
   if(!isOpen(old))return
-  inheritTasks(x,old,needsReview);x.reason=[x.reason,'上批未结'].filter(Boolean).join('、')
+  // Preserve pending work when the new completion set makes this case
+  // ineligible. Resume it only after it qualifies again, with fresh checks.
+  if(x.first==='completion'){x.suspended=old;return}
+  inheritTasks(x,old,prev.rows[i].suspended?()=>true:needsReview);x.reason=[x.reason,'上批未结'].filter(Boolean).join('、')
   x.status=old.status;x.team=old.team;x.log=[...(old.log||[])];x.at=old.at
   x.origin=old.origin||{batch:prev.id,reason:old.reason,signal:Object.hasOwn(prev.rule.signals||{},x.id)?prev.rule.signals[x.id]:null}
  })
@@ -76,6 +79,7 @@ function decide(row,action,who,note,batch,team){
  }
 }
 function decisionView(x,i){
+ if(x.first==='completion')return '<p>'+esc(x.reason)+'</p>'
  const signal=Object.hasOwn(run.rule.signals||{},x.id)?run.rule.signals[x.id]:null
  let actions=x.status==='待复核'?['退回','转派','批准']:x.status==='已退回'?['补正提交']:['重新打开']
  return checkPanel(x,i)+(x.origin?'<p>继承自 #'+x.origin.batch+' · '+esc(x.origin.reason)+'</p>':'')+
@@ -137,11 +141,115 @@ function errorFile(){csvOut('errors.csv',[['event','case_id','activity','timesta
 function acceptLog(){
  const {rows,unique,s,name}=intake
  const selected=$('#dedup')?.checked?unique:rows
- reset(selected,name)
+ reset(selected,name,!s)
  if(s){bindScenario(s);render()}
  dlg.close();toast('已导入 '+selected.length+' 条事件')
 }
 function nextSteps(){
  const n=run?.rows.filter(isOpen).length
  return '<div class="toolrow">'+(run?btn('批次 #'+run.id+' · '+n+' 笔未结','go(4)','primary'):btn('检查异常','openAnomaly()','primary'))+btn('诊断瓶颈','go(1)','tiny')+btn('模拟规则','go(2)','tiny')+btn(run?'比较重跑方案':'预览分流','go(3)','tiny')+'</div>'
+}
+
+// Completion on generic event logs is an explicit decision. Never infer a
+// closed case from frequency. Keep the draft with this workspace and keep
+// each executed batch independent of later edits.
+function pendingCompletion(){return {confirmed:false,ends:[],allOpen:false}}
+function migrateTerminalRules(){
+ if(rule.template||rule.builtIn||rule.completion)return
+ if(['采购验收流程 · 模拟数据','pandas · GitHub Actions','Helpdesk · 13,619 events','Helpdesk · 13,710 events'].includes(title)){
+  rule.builtIn=true;return
+ }
+ rule.completion=pendingCompletion()
+ for(const b of [run,...priorRuns])if(b&&!b.rule.completion&&!b.rule.template){
+  b.rule.completion=pendingCompletion()
+  for(const row of b.rows)if(row.status==='自动归档'){
+   row.previousStatus=row.status
+   row.status='待确认';row.reason='请先确认完成条件';row.first='completion';row.team='—'
+  }
+ }
+}
+function completionCaption(r){
+ if(!r.completion)return r.end
+ if(!Lab.completionReady(r))return '待确认'
+ return r.completion.allOpen?'本批全部在途':r.completion.ends.join('、')
+}
+function completionNotice(){
+ if(!rule.completion)return ''
+ const ready=Lab.completionReady(rule)
+ return '<div class="decisionStrip"><div><b>'+(ready?'已确认完成条件':'请先确认完成条件')+'</b>'+
+ (ready?'<p><span data-original>'+esc(completionCaption(rule))+'</span></p>':'<p>日志最后一步可能仍在处理中。确认完成条件后才可执行。</p>')+
+ '</div>'+btn(ready?'修改完成条件':'选择完成节点','go(2)',ready?'secondary':'primary')+'</div>'
+}
+function canRun(r=rule){
+ if(Lab.completionReady(r)&&Lab.completionReady(rule)&&
+   JSON.stringify(r.completion)===JSON.stringify(rule.completion))return true
+ toast('请先确认完成条件')
+ return false
+}
+function terminalChoices(search=''){
+ const counts=new Map()
+ for(const x of d.list){
+  const n=x.a.at(-1).n
+  counts.set(n,(counts.get(n)||0)+1)
+ }
+ const selected=new Set(rule.completion.ends)
+ const term=search.trim().toLowerCase()
+ const entries=[...counts].filter(([n])=>n.toLowerCase().includes(term)).sort((a,b)=>b[1]-a[1])
+ const index=new Map(d.ns.map(({n},i)=>[n,i]))
+ return entries.slice(0,60).map(([name,n])=>
+  '<label class="terminalOption"><input type="checkbox" name="terminal" value="'+index.get(name)+'" '+(selected.has(name)?'checked':'')+
+  ' onchange="changeTerminal(this)"><span data-original>'+esc(name)+'</span><small>'+n+' 笔</small></label>').join('')+
+  (!entries.length?'<p>未找到匹配的末节点</p>':entries.length>60?'<p>仅展示前 60 项，输入活动名可查找其他末节点。</p>':'')
+}
+function terminalSummary(){
+ const c=rule.completion
+ if(!c.ends.length&&!c.allOpen)return '请选择代表业务已完结的末节点。'
+ const selected=new Set(c.ends),count=d.list.filter(x=>selected.has(x.a.at(-1).n)).length
+ return '<b>'+count+' 笔已完结 · '+(d.list.length-count)+' 笔在途</b> '+
+  (c.allOpen?'本批全部在途':'<span data-original>'+esc(c.ends.join('、'))+'</span>')
+}
+function terminalPanel(){
+ if(!rule.completion)return ''
+ const c=rule.completion,ready=Lab.completionReady(rule)
+ return '<section class="terminalPanel">'+head('确认完成条件','<span id="completionState">'+tag(ready?'已确认':'待确认',ready?'':'warm')+'</span>')+
+ '<p>最常见路径的末节点为「<span data-original>'+esc(d.paths[0].seq.at(-1))+'</span>」。它可能仍在处理中。可多选完成节点。其余实例视为在途，不归档、不分派复核。</p>'+
+ (new Set(d.list.map(x=>x.a.at(-1).n)).size>8?'<input id="findTerminal" type="search" aria-label="查找末节点" placeholder="查找末节点" oninput="filterTerminal()">':'')+
+ '<div class="terminalList" id="terminalList">'+terminalChoices()+'</div>'+
+ '<label class="terminalOption"><input type="checkbox" id="terminalAllOpen" '+(c.allOpen?'checked':'')+' onchange="changeTerminal(this)">本批没有已完结实例</label>'+
+ '<div class="row"><div role="status" id="completionSummary">'+terminalSummary()+'</div>'+
+ '<button class="primary" id="confirmTerminal" onclick="confirmTerminals()" '+(ready||!c.ends.length&&!c.allOpen?'disabled':'')+'>确认完成条件</button></div></section>'
+}
+function filterTerminal(){$('#terminalList').innerHTML=terminalChoices($('#findTerminal')?.value||'')}
+function changeTerminal(input){
+ const c=rule.completion
+ let ends=new Set(c.ends),allOpen=false
+ if(input.id==='terminalAllOpen'){
+  ends.clear()
+  allOpen=input.checked
+  for(const el of document.querySelectorAll('[name=terminal]'))el.checked=false
+ }else{
+  const node=d.ns[Number(input.value)].n
+  if(input.checked)ends.add(node);else ends.delete(node)
+  $('#terminalAllOpen').checked=false
+ }
+ cancelFrozen()
+ rule.completion={confirmed:false,ends:[...ends],allOpen}
+ $('#completionState').innerHTML=tag('待确认','warm')
+ $('#completionSummary').innerHTML=terminalSummary()
+ $('#confirmTerminal').disabled=!ends.size&&!allOpen
+ $('#preview').innerHTML='<h2>模拟结果</h2><p>请先确认完成条件</p>'
+ dirty()
+}
+function confirmTerminals(){
+ const c=rule.completion
+ if(!c||(!c.ends.length&&!c.allOpen))return toast('请先确认完成条件')
+ const seen=new Set(d.list.map(x=>x.a.at(-1).n))
+ if(c.ends.some(x=>!seen.has(x))||c.ends.length&&c.allOpen)return toast('请先确认完成条件')
+ cancelFrozen()
+ rule.completion={...c,confirmed:true}
+ rule.end=c.ends[0]||d.paths[0].seq.at(-1)
+ $('#completionState').innerHTML=tag('已确认')
+ $('#confirmTerminal').disabled=true
+ calc()
+ persist()
 }

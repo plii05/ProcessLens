@@ -80,19 +80,20 @@ function changeTrend(i){trendMode=i;render()}
 function allocation8(rows){
  const parts=run?['自动归档','人工批准','待复核','已退回']:['自动归档','待复核']
  const colors=run?['#008b80','#72d2c7','#f0aa48','#cf6262']:['#008b80','#f0aa48']
+ for(const status of ['在途','待确认'])if(rows.some(x=>x.status===status)){parts.push(status);colors.push('#75889c')}
  let pos=0,legend='',arc=''
  parts.forEach((s,i)=>{
  const count=rows.filter(x=>x.status===s).length,ratio=count/rows.length
  arc+='<circle cx="80" cy="80" r="64" fill="none" stroke="'+colors[i]+'" stroke-width="17" pathLength="100" stroke-dasharray="'+Math.max(0,ratio*100-(ratio===1?0:.6))+' 100" stroke-dashoffset="'+(-pos)+'"/>'
  pos+=ratio*100
- legend+='<div><i style="background:'+colors[i]+'"></i>'+(run?s:s==='自动归档'?'可自动归档':'需人工复核')+'<b>'+count+'</b><small>'+pct(ratio)+'</small></div>'
+ legend+='<div><i style="background:'+colors[i]+'"></i>'+(run?s:s==='自动归档'?'可自动归档':s==='待复核'?'需人工复核':s)+'<b>'+count+'</b><small>'+pct(ratio)+'</small></div>'
  })
  return '<section class="split8">'+head(run?'批次分流':'分流预览',btn(run?'查看记录 →':'调整规则 →',run?'go(4)':'go(2)'))+'<p>'+(run?'批次 #'+run.id+' · 当前状态':'按当前规则模拟，尚未执行')+'</p><div class="ring8"><svg viewBox="0 0 160 160" aria-hidden="true"><g transform="rotate(-90 80 80)">'+arc+'</g></svg><div><b>'+pct(rows.filter(x=>x.status==='自动归档').length/rows.length)+'</b><small>自动归档率</small></div></div><div class="legend8">'+legend+'</div></section>'
 }
 function dashboard(){
  const rows=run?run.rows:routing(),{bins,step,lo,hi}=buckets8(d.list)
  const cards=[['流程实例',d.list.length,d.rows.length+' 条事件',12,0],['平均历时',num(d.avg)+' h','P90 为 '+num(d.list.map(x=>x.h).sort((a,b)=>a-b)[Math.ceil(.9*d.list.length)-1])+' h',22,1],['重复活动率',pct(d.repeat/d.list.length),d.repeat+' 笔含重复活动',23,16],['流程变体',d.paths.length,d.ns.length+' 个活动节点',5,16]]
- return '<div class="row homeTitle"><div><h1>流程总览</h1><p>'+esc(short(title,54))+'</p></div><div class="date8">'+glyph(21)+day8(lo)+'　–　'+day8(hi)+'</div></div>'+
+ return completionNotice()+'<div class="row homeTitle"><div><h1>流程总览</h1><p>'+esc(short(title,54))+'</p></div><div class="date8">'+glyph(21)+day8(lo)+'　–　'+day8(hi)+'</div></div>'+
  '<div class="decisionStrip"><div><b>'+(english?'What changes when the deadline moves?':'调整时限后，多少流程需要人工复核？')+'</b><p>'+(english?'Compare rules on this log or explore a separate historical dataset.':'用当前日志模拟分流，或打开独立的真实工单案例。')+'</p></div><div class="row">'+btn(english?'Simulate rules':'模拟分流','go(2)','primary')+btn(english?'Helpdesk study':'查看真实工单','go(18)','secondary')+btn(english?'Industry risk':'行业预测','go(20)','secondary')+btn(english?'Field experiments':'真实实验','go(24)','secondary')+btn(english?'Decision cases →':'决策案例 →','DecisionDesk.open(0)','secondary')+'</div></div>'+
  '<div class="kpis8">'+cards.map(([n,v,h,i,p])=>'<button onclick="go('+p+')"><span>'+n+'</span><i>'+glyph(i)+'</i><b>'+v+'</b><small>'+h+'</small></button>').join('')+'</div>'+
  '<div class="grid8"><section>'+head('流程趋势',switch8(['实例数','平均历时'],trendMode,'changeTrend'))+'<p>按开始时间统计 · UTC · '+(step===1?'每天':'每 '+step+' 天')+' · '+(trendMode?'小时':'笔')+'（点击数据点查看明细）</p>'+trend8(bins)+'</section>'+allocation8(rows)+'</div>'+

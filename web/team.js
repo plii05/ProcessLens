@@ -22,7 +22,7 @@ const TeamDesk=(()=>{
   CORRUPT:['快照校验失败，未执行恢复。','Snapshot verification failed. Recovery stopped.'],
   ARCHIVE_OFFLINE:['归档服务暂时不可用，请稍后刷新。','Archive unavailable. Refresh and try again.'],
   PREVIEW_EXPIRED:['预览已过期或数据已更新。请重新预览快照。','Preview expired or records changed. Preview the snapshot again.'],
-  SNAP_SIZE:['单份归档快照最多 8 MiB，请下载本机副本。','Archive snapshots are limited to 8 MiB. Download a local copy.'],
+  SNAP_SIZE:['单份快照最多 32 MiB、10 万条审计记录，请核对数据管理中的用量。','Snapshots are limited to 32 MiB and 100,000 audit entries. Check Data management.'],
   DB_SIZE:['超出备份限制。文件上限为 64 MiB，审计记录上限为 10 万条。','Backup limits are 64 MiB and 100,000 activity entries.'],
   DB_ROOM:['请使用当前团队的备份文件。','Choose a backup from this team.'],
   DB_CHANGED:['备份期间实验已更新，请重新获取完整快照。','Data changed during export. Retry to take a consistent snapshot.'],
@@ -133,7 +133,7 @@ const TeamDesk=(()=>{
   scheduled=setTimeout(()=>{scheduled=null;reconcile()},120)
  }
  async function query(input){
-  const timer=new AbortController(),time=setTimeout(()=>timer.abort(),18000)
+  const timer=new AbortController(),time=setTimeout(()=>timer.abort(),['snapshot','snapshotDownload','recoveryPreview','recover'].includes(input.action)?90000:18000)
   try{
    const res=await fetch('/api/team',{method:'POST',headers:{'Content-Type':'application/json','X-ProcessLens':'1'},
     credentials:'same-origin',redirect:'error',signal:timer.signal,body:JSON.stringify(input)})
@@ -485,7 +485,7 @@ const TeamDesk=(()=>{
  function exportData(){
   if(!canExport())return
   const data=viewId==='inbox'?{inbox:state.inbox,unread:state.unread}:viewId==='audit'?{events,more:!!cursor}:viewId==='detail'?{experiment:current}:{experiments:state.experiments}
-  save(example?'team-example.json':'team-'+viewId+'.json',JSON.stringify({version:'2.7.5',example,team:state.team.name,...data},null,2))
+  save(example?'team-example.json':'team-'+viewId+'.json',JSON.stringify({version:'2.7.6',example,team:state.team.name,...data},null,2))
  }
  function help(){
   popup(tr('团队协作说明','Team collaboration'),'<div class="tdWrap"><p>'+tr('创建团队需要部署者设置的创建密码，默认沿用工作台密码。接受邀请只需一次性邀请码。每位成员用各自的个人密钥登录，密钥只显示一次。密钥丢失且没有已登录会话时无法找回，成员可由管理员停用后重新邀请。','Creation requires the deployment setup password, defaulting to the workbench password. Joining requires a one-use code. Save your personal key when it appears. A lost key cannot be recovered without a session. Owners can deactivate and re-invite a member.')+'</p><p>'+

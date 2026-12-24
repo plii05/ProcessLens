@@ -12,10 +12,14 @@ class NoRedirect(HTTPRedirectHandler):
 def payload(data, channel):
     d = data.get('summary',data)
     p = {k:d[k] for k in ['batch','total','archived','approved','pending','returned']}
-    if any(type(v) is not int or v<0 for v in p.values()) or sum(p[k] for k in ['archived','approved','pending','returned']) != p['total']:
+    if 'in_progress' in d:
+        p['in_progress'] = d['in_progress']
+    if any(type(v) is not int or v<0 for v in p.values()) or sum(p[k] for k in ['archived','approved','pending','returned']) + p.get('in_progress',0) != p['total']:
         raise ValueError('Invalid counts')
     p['generated_at']=datetime.fromisoformat(d['generated_at'].replace('Z','+00:00')).isoformat()
     text='ProcessLens · 批次 #{batch} / {total} 笔，自动归档 {archived}，待复核 {pending}，人工批准 {approved}，退回 {returned}'.format(**p)
+    if p.get('in_progress'):
+        text += '，在途 {in_progress}'.format(**p)
     if channel=='email':return text
     if channel=='feishu':return {'msg_type':'text','content':{'text':text}}
     return p

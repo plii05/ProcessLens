@@ -1,3 +1,4 @@
+import {ImageCodec} from './image.mjs'
 import {applyRecovery} from './recovery.mjs'
 import TeamBackup from '../web/backup-core.js'
 import {teamBackup} from './backup.mjs'
@@ -94,6 +95,9 @@ export async function teamEndpoint(req,env){
    personal:await secret(personal),invitation:await secret(invitation)}
   const stub=env.TEAM_ROOMS.get(env.TEAM_ROOMS.idFromName(id))
   const result=await stub.fetch(new Request('https://room.internal/team',{method:'POST',body:JSON.stringify(body)}))
+  // Downloads already contain a verified JSON projection from the owner
+  // transaction. Forward the response without parsing the whole file again.
+  if(action==='snapshotDownload'&&result.ok)return result
   const data=await result.json()
   const expired=result.status===401&&!auth
   if(!result.ok&&!expired)return roomReply({code:data.code},result.status)
@@ -113,33 +117,41 @@ const expectedEpoch=exec=>exec("SELECT 1 FROM sqlite_master WHERE type='table' A
 
 // A business image is assembled under one synchronous SQLite read transaction.
 // Page it locally to retain the same projection as the existing JSON export.
-function imageOf(exec,room){
+function imageOf(exec,room,meter=false){
  if(!exec("SELECT 1 FROM sqlite_master WHERE type='table' AND name='team_space'").length||
     !exec('SELECT 1 FROM team_space WHERE id=?',room).length)teamFail('NOT_FOUND',404)
  const read=args=>teamBackup(exec,{action:'backup',...args},{role:'owner'},{id:room},teamFail,()=>teamFail())
  const {at,mark,counts,studies}=read({record:false})
  const image={format:'processlens.team.v1',room,at,counts,studies,revisions:[],events:[],audit:[]}
- let bytes=roomBytes(JSON.stringify(image)).length
+ // Account for the signed JSON file exactly (including commas between
+ // pages). On a status request, release each page after measuring it.
+ let bytes=roomBytes(JSON.stringify(image)).length+76
  for(const part of ['revisions','events','audit']){
-  const list=image[part]
-  while(list.length<counts[part]){
-   const page=read({part,mark,offset:list.length}).rows
-   bytes+=roomBytes(JSON.stringify(page)).length
-   if(bytes+76>8*1024*1024)teamFail('SIZE',413)
+  for(let offset=0;offset<counts[part];){
+   const page=read({part,mark,offset}).rows
    if(!page.length)teamFail('CORRUPT',409)
-   list.push(...page)
+   bytes+=roomBytes(JSON.stringify(page)).length-2+(offset?1:0)
+   if(!meter&&bytes>ImageCodec.limit)teamFail('SIZE',413)
+   if(!meter)image[part].push(...page)
+   offset+=page.length
   }
  }
- return image
+ return meter?bytes:image
+}
+function snapshotMeter(exec,room,info){
+ const limit=ImageCodec.limit,auditLimit=100000
+ const bytes=info.counts.audit>auditLimit?null:imageOf(exec,room,true)
+ const blocked=bytes===null||bytes>limit
+ return {bytes,limit,auditLimit,blocked,warning:blocked||bytes>=limit*.8||info.counts.audit>=auditLimit*.8}
 }
 async function validateImage(image,room){
  try{
   TeamBackup.validate(image,room)
-  const {sha256,...source}=image
-  const checksum=await TeamBackup.digest(source)
-  if(sha256!==undefined&&sha256!==checksum)teamFail('CORRUPT',409)
-  return {...source,sha256:checksum}
- }catch{teamFail('CORRUPT',409)}
+  return await ImageCodec.seal(image)
+ }catch(e){
+  if(e.message==='SIZE')teamFail('SIZE',413)
+  teamFail('CORRUPT',409)
+ }
 }
 function previewTable(exec){
  exec(`CREATE TABLE IF NOT EXISTS recovery_ticket(
@@ -161,7 +173,7 @@ export class TeamRoom{
    // This path is reachable only via the private binding in worker/cloud.mjs.
    if(new URL(req.url).pathname==='/snapshot'){
     const image=tx(()=>imageOf(exec,room))
-    return roomReply(await validateImage(image,room))
+    return new Response(ImageCodec.wire(await validateImage(image,room)))
    }
    let committed=false
    const run=(args=request,recovery)=>teamTransaction(exec,args,
@@ -175,6 +187,10 @@ export class TeamRoom{
    if(vaultCommands.includes(input.action)){
     const result=await this.operation({data,request,exec,tx,run})
     notify()
+    if(input.action==='snapshotDownload'){
+     const headers=roomReply(null).headers
+     return new Response(ImageCodec.download(result.file),{headers})
+    }
     return roomReply(result)
    }
    notify()
@@ -208,13 +224,14 @@ export class TeamRoom{
    }
   }
   const current=()=>tx(()=>imageOf(exec,room))
-  const save=async(kind,source)=>call('put',{kind,body:JSON.stringify(source)})
-  const read=async target=>{
-   const file=await call('get',{id:target})
-   let parsed
-   try{parsed=JSON.parse(file.body)}catch{teamFail('CORRUPT',409)}
-   if(typeof parsed?.sha256!=='string')teamFail('CORRUPT',409)
-   return validateImage(parsed,room)
+  const save=async(kind,source)=>call('put',{kind,body:ImageCodec.wire(source)})
+  const read=async(target,verifyOnly=false)=>{
+   const stream=await call('get',{id:target})
+   try{
+    const image=await ImageCodec.read(stream,room,verifyOnly)
+    if(!verifyOnly)TeamBackup.validate(image,room)
+    return image
+   }catch{teamFail('CORRUPT',409)}
   }
   const verify=()=>{
    const check=run()
@@ -267,7 +284,7 @@ export class TeamRoom{
   // The safety snapshot must survive a full independent read and checksum
   // verification. No team write is held open while the archive is contacted.
   const safety=await save('safety',live)
-  if((await read(safety.id)).sha256!==live.sha256)teamFail('CORRUPT',409)
+  if((await read(safety.id,true)).sha256!==live.sha256)teamFail('CORRUPT',409)
   const result=tx(()=>{
    verify();checkTicket(claim)
    const updated=run(request,target)
@@ -400,6 +417,7 @@ function teamTransaction(exec,{input,room,proof,session,personal,invitation},byt
   if(!owner)forbid()
   extra.database=teamBackup(exec,input,actor,team,teamFail,log,bytes)
   if(action==='backup')return {database:extra.database}
+  extra.database.snapshot=snapshotMeter(exec,room,extra.database)
  }else if(!auth&&!['status','inbox','read','readAll'].includes(action)){
   if(!['publish','restore','detail','comment','review'].includes(action))teamFail()
   extra.experiment=store.perform(input,actor,now)

@@ -19,6 +19,23 @@ const port=await new Promise((ok,fail)=>{
 const origin='https://'+host+':'+port,password=crypto.randomUUID()
 const dir=mkdtempSync(join(tmpdir(),'processlens-live-')),sockets=[]
 let child,ca,logs='',startup=''
+// This function is compiled only into the temporary worker below. Seed a
+// second, isolated room via its existing SQLite transaction instead of making
+// 10,000 network calls. Never change the worker source or any live binding.
+function seedLargeRoom(exec,actor,now){
+ const body=JSON.stringify({kind:'targeting',settings:{coverage:25,margin:30,cost:.05,fixed:0,offer:'learned'}})
+ const text='复核记录'.repeat(125)
+ const seq='WITH RECURSIVE ids(i) AS (SELECT 1 UNION ALL SELECT i+1 FROM ids WHERE i<200) '
+ for(let i=0;i<50;i++){
+  const eid=crypto.randomUUID(),title='Study '+i
+  exec("INSERT INTO exp_studies VALUES(?,?,?,'targeting',1,?)",eid,title,title.toLowerCase(),now)
+  exec("INSERT INTO exp_revisions VALUES(?,1,?,?,?,'',NULL,?)",eid,now,actor.id,actor.name,body)
+  const audit='INSERT INTO team_log(at,actor,display_name,role,action,subject,detail) '
+  exec(audit+"VALUES(?,?,?,'owner','publish',?,'v1')",now,actor.id,actor.name,eid)
+  exec(seq+"INSERT INTO exp_events(eid,v,at,author,display_name,note,type) SELECT ?,1,?,?,?,?,'comment' FROM ids",eid,now,actor.id,actor.name,text)
+  exec(seq+audit+"SELECT ?,?,?,'owner','comment',?,'v1' FROM ids",now,actor.id,actor.name,eid)
+ }
+}
 async function until(check,label,ms=8000){
  const end=Date.now()+ms
  while(Date.now()<end){
@@ -31,7 +48,7 @@ async function until(check,label,ms=8000){
 }
 function call(user,action,fields={},expected=200){
  return new Promise((ok,fail)=>{
-  const req=request(origin+'/api/team',{method:'POST',ca,agent:false,timeout:5000,headers:{
+  const req=request(origin+'/api/team',{method:'POST',ca,agent:false,timeout:30000,headers:{
    origin,cookie:user?.cookie||'','content-type':'application/json','x-processlens':'1'
   }},res=>{
    let text=''
@@ -74,7 +91,12 @@ async function connect(user){
 }
 try{
  mkdirSync(join(dir,'worker'))
- for(const name of ['index.js','cloud.mjs','live.mjs','schedule.mjs','archive.mjs'])copyFileSync('worker/'+name,join(dir,'worker',name))
+ for(const name of ['index.js','cloud.mjs','live.mjs','schedule.mjs','archive.mjs','image.mjs'])copyFileSync('worker/'+name,join(dir,'worker',name))
+ const probe=join(dir,'worker','index.js')
+ const match='const stamp=()=>one(\'SELECT COALESCE(MAX(seq),0) AS n FROM team_log\').n'
+ const bundle=readFileSync(probe,'utf8')
+ assert.equal(bundle.split(match).length,2)
+ writeFileSync(probe,bundle.replace(match,()=>match+"\n if(action==='create'&&input.team==='Size fixture')("+seedLargeRoom.toString()+")(exec,actor,now)\n"))
  // Only the isolated test copy shortens the initial five-minute delay.
  const schedule=join(dir,'worker','schedule.mjs')
  const source=readFileSync(schedule,'utf8')
@@ -155,6 +177,25 @@ try{
  assert.equal(second.closed,4401)
  await call(editor,'sync',{},401)
  console.log('PASS · local workerd TLS, two WebSockets, SQLite commit, review, inbox, backup and revocation')
+ const sizeOwner=await call(null,'create',{team:'Size fixture',name:'Reviewer',password})
+ const sizeBefore=(await call(sizeOwner,'database')).database
+ assert.equal(sizeBefore.counts.events,10000)
+ assert(sizeBefore.snapshot.bytes>16*1024*1024&&!sizeBefore.snapshot.blocked)
+ const big=(await call(sizeOwner,'snapshot')).item
+ assert.equal(big.bytes,sizeBefore.snapshot.bytes)
+ const changed=sizeOwner.experiments[0]
+ await call(sizeOwner,'publish',{id:changed.id,base:1,
+  payload:{kind:'targeting',settings:{coverage:40,margin:30,cost:.05,fixed:0,offer:'learned'}}})
+ const check=await call(sizeOwner,'recoveryPreview',{id:big.id})
+ assert.equal(check.impact.changed,1)
+ const restored=await call(sizeOwner,'recover',{id:big.id,token:check.token,confirmation:'RESTORE'})
+ assert(restored.recovered&&restored.safety.bytes>=big.bytes)
+ const undoCheck=await call(sizeOwner,'recoveryPreview',{id:restored.safety.id})
+ assert.equal(undoCheck.impact.changed,1)
+ const reversed=await call(sizeOwner,'recover',{id:restored.safety.id,token:undoCheck.token,confirmation:'RESTORE'})
+ assert(reversed.recovered)
+ assert.equal((await call(sizeOwner,'database')).database.counts.events,10000)
+ console.log('PASS · isolated workerd, 10000 comments, preview, restore and undo · snapshot bytes',big.bytes)
 }catch(error){
  console.error(startup,logs.replaceAll(password,'[redacted]'))
  throw error

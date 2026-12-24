@@ -33,7 +33,7 @@ export class TeamArchive extends DurableObject{
     method:'POST',body:JSON.stringify({room})
    }))
    if(!response.ok)throw Error((await response.json()).code)
-   return response.text()
+   return response.body
   })
  }
  fetch(req){return this.vault.fetch(req)}

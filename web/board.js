@@ -1,4 +1,4 @@
-const detailsOf=k=>({end:rule.end,hours:'不超过 '+rule.hours+' 小时',spec:'参考路径 '+(standard+1),block:'无重复活动',doc:'材料已确认'})[k]
+const detailsOf=k=>({end:completionCaption(rule),hours:'不超过 '+rule.hours+' 小时',spec:'参考路径 '+(standard+1),block:'无重复活动',doc:'材料已确认'})[k]
 function pickGate(k){selectedGate=k;render()}
 function reorder(i){shiftGate(selectedGate,steps.indexOf(selectedGate)+i)}
 function gateSwitch(k,on){
@@ -57,20 +57,21 @@ function dragNode(e,k){
 function board(){
  if(!steps.includes(selectedGate))selectedGate=steps[0]
  let all=routing(),auto=all.filter(x=>!x.reason).length,p=layout(),height=steps.length*86+200
+ const held=all.filter(x=>x.first==='completion').length,review=all.length-auto-held
  let k=selectedGate,i=steps.indexOf(k),exceptions=all.map((x,j)=>[x,j]).filter(([x])=>x.first===k)
  const card=(key,t,h,cl)=>'<button class="flowNode '+cl+'" style="left:'+p[key][0]+'px;top:'+p[key][1]+'px" '+(steps.includes(key)?'onpointerdown="dragNode(event,\''+key+'\')" onclick="pickGate(\''+key+'\')"':'disabled')+'><strong>'+esc(t)+'</strong><small>'+esc(short(h,22))+'</small></button>'
- const modes='<div class="row tools8">'+switch8(['分流画布','并行会签 · '+ctrl.groups.length,'定时触发'],boardMode,'modeBoard8')+tag(auto+' 笔可归档 · '+(all.length-auto)+' 笔转人工')+'</div>'
+ const modes=completionNotice()+'<div class="row tools8">'+switch8(['分流画布','并行会签 · '+ctrl.groups.length,'定时触发'],boardMode,'modeBoard8')+(Lab.completionReady(rule)?tag(auto+' 笔可归档 · '+review+' 笔转人工'+(held?' · '+held+' 笔在途':'')):tag('待确认','warm'))+'</div>'
  if(boardMode===1)return modes+branchPanel()
- if(boardMode===2)return modes+scheduleCard()
+ if(boardMode===2)return modes+(Lab.completionReady(rule)?scheduleCard():'')
  return modes+'<section class="boardOuter">'+head('规则与流向', '<div class="row">'+btn('−','scaleCanvas(-.1)','tiny')+'<b>'+Math.round(zoom*100)+'%</b>'+btn('＋','scaleCanvas(.1)','tiny')+btn('自动布局','positions={};zoom=1;render()','tiny')+'</div>')+
  '<div class="toolrow">'+['block','spec','doc'].map(key=>'<label class="toggle"><input type="checkbox" '+(steps.includes(key)?'checked':'')+' onchange="gateSwitch(\''+key+'\',this.checked)">'+Lab.gates[key]+'</label>').join('')+'</div>'+
  (rule.policy?'<div class="block">场景强制复核 · '+esc(rule.policy.flag)+' 或缺少 '+esc(rule.policy.required)+'，共 '+all.filter(x=>x.first==='policy').length+' 笔交由'+esc(rule.policy.owner)+'。</div>':'')+'<div class="boardGrid"><div class="boardScroll"><div style="width:'+580*zoom+'px;height:'+height*zoom+'px;margin:auto"><div class="sheet" style="height:'+height+'px;transform:scale('+zoom+')"><svg id="wires" width="580" height="'+height+'">'+connectors()+'</svg>'+
  card('start','读取日志',all.length+' 笔实例','source')+
  steps.map((key,j)=>card(key,'0'+(j+1)+'　'+Lab.gates[key],detailsOf(key),key===k?'activeGate':'')).join('')+
- card('ok','自动归档',auto+' 笔 · '+pct(auto/all.length),'accept')+card('review','人工复核',(all.length-auto)+' 笔 · '+pct(1-auto/all.length),'reject')+
+ card('ok','自动归档',auto+' 笔 · '+pct(auto/all.length),'accept')+card('review','人工复核',review+' 笔 · '+pct(review/all.length),'reject')+
  '<div class="keybox"> <b>━　通过，继续检查</b><br><span>┄　未通过，转人工</span></div></div></div></div>'+
  '<div class="inspector">'+head('节点设置',tag((i+1)+' / '+steps.length,'blue'))+'<h2>'+Lab.gates[k]+'</h2><p>拖动节点调整布局。通过下方按钮改变执行次序，首个异常决定分派组。</p><div class="toolrow"><button onclick="reorder(-1)" '+(!i?'disabled':'')+'>↑ 上移</button><button onclick="reorder(1)" '+(i===steps.length-1?'disabled':'')+'>↓ 下移</button></div>'+
- (k==='hours'?'<label>最长历时（小时）<input type="number" min="0" step="any" value="'+rule.hours+'" onchange="setRuleValue(\'hours\',this.value)"></label>':k==='end'?select('要求的末节点',d.ns.map(x=>x.n),rule.end,"setRuleValue('end',this.value)"):k==='spec'?btn('选择参考路径 →','go(1)'):k==='doc'?btn('批量处理材料 →','go(10)'):'<p>出现相同活动则转人工。</p>')+
+ (k==='hours'?'<label>最长历时（小时）<input type="number" min="0" step="any" value="'+rule.hours+'" onchange="setRuleValue(\'hours\',this.value)"></label>':k==='end'&&rule.completion?btn('选择完成节点','go(2)'):k==='end'?select('要求的末节点',d.ns.map(x=>x.n),rule.end,"setRuleValue('end',this.value)"):k==='spec'?btn('选择参考路径 →','go(1)'):k==='doc'?btn('批量处理材料 →','go(10)'):'<p>出现相同活动则转人工。</p>')+
  select('异常分派组',['运营组',...Object.keys(Lab.teams),'人工分拣'],owners[k],"owners['"+k+"']=this.value;render()")+
  '<p>已关联的材料分派优先。已标记风险的材料始终转人工。</p><div class="block">'+head('首项异常',tag(exceptions.length+' 笔','warm'))+
  exceptions.slice(0,3).map(([x,j])=>'<div class="row">'+btn(esc(short(x.id,12)),'trace('+j+')')+'<small>'+esc(x.team)+'</small></div>').join('')+'</div>'+
@@ -85,7 +86,7 @@ function planNow(){
 }
 function invalidate(){proposal=null;document.querySelector('#auditPreview')?.remove();$('#planResult').innerHTML=planResult()}
 function runAgent(){
- if(!proposal)return
+ if(!proposal||!canRun(proposal.next))return
  if(run&&!confirmUI(replayMessage()))return
  const p=proposal
  agentLog={at:new Date().toISOString(),floor,items:p.selected,auto:p.auto,assigned:p.assigned,manual:p.manual}
@@ -98,9 +99,10 @@ function evidenceTable(items){
 function planResult(){
  if(!proposal)return '<section>'+head('执行计划',tag('等待预演','blue'))+'<p>先核对编号并识别文本，再检查现有分派和归档条件。</p>'+['匹配分派组','保留已有记录','将低相似度材料转人工','校验整批日志并生成记录'].map((x,i)=>'<div class="step">0'+(i+1)+'　'+x+'</div>').join('')+'</section>'
  const p=proposal
- return '<section>'+head('材料分派预演',tag(p.selected.length+' 份'))+bar('自动分派',p.assigned+' 份',p.assigned/p.selected.length,'#009884')+bar('人工确认',p.manual+' 份',p.manual/p.selected.length,'#e2933e')+'<p>其余 '+(p.selected.length-p.manual-p.assigned)+' 份沿用原分派。</p><div class="block"><h3>工作流将处理全部 '+p.total+' 笔</h3><p>归档 '+p.auto+' 笔，复核 '+(p.total-p.auto)+' 笔。将启用材料核对，未关联材料的实例也会转人工。</p></div>'+btn('确认并执行整批','runAgent()','primary')+'</section>'
+ return '<section>'+head('材料分派预演',tag(p.selected.length+' 份'))+bar('自动分派',p.assigned+' 份',p.assigned/p.selected.length,'#009884')+bar('人工确认',p.manual+' 份',p.manual/p.selected.length,'#e2933e')+'<p>其余 '+(p.selected.length-p.manual-p.assigned)+' 份沿用原分派。</p><div class="block"><h3>工作流将处理全部 '+p.total+' 笔</h3><p>归档 '+p.auto+' 笔，复核 '+(p.total-p.auto-p.held)+' 笔'+(p.held?'，在途 '+p.held+' 笔':'')+'。将启用材料核对，未关联材料的实例也会转人工。</p></div>'+btn('确认并执行整批','runAgent()','primary')+'</section>'
 }
 function agentPage(){
+ if(!Lab.completionReady(rule))return completionNotice()
  return '<div class="pair"><section>'+head('批量材料',btn('填入 6 条示例','examples()'))+'<p>每行填写“实例编号 | 材料正文”，最多 200 行，每行正文不超过 1,000 字。</p><textarea style="margin-top:16px;height:185px" oninput="agentText=this.value;invalidate()" placeholder="PO-1201 | 发票抬头有误">'+esc(agentText)+'</textarea><label>最低相似度（%）<input type="number" min="16" max="100" value="'+floor+'" oninput="floor=this.valueAsNumber;invalidate()"></label><div class="row">'+btn('单条识别与纠正','go(6)')+btn('生成执行计划','planNow()','primary')+'</div></section><div id="planResult">'+planResult()+'</div></div>'+
  (proposal?'<section id="auditPreview">'+head('逐条核对',tag('未执行','warm'))+evidenceTable(proposal.selected)+'</section>':'')+
  (agentLog?'<section>'+head('最近一次助手执行',btn('导出决策记录','exportAgent()'))+'<p>'+new Date(agentLog.at).toLocaleString()+' · 相似度下限 '+agentLog.floor+'%</p>'+evidenceTable(agentLog.items)+'</section>':'')+

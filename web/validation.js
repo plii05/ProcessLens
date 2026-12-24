@@ -19,17 +19,17 @@ function loadLogs(){
 }
 function summaryPayload(){
  let count=status=>run.rows.filter(x=>x.status===status).length
- return {batch:run.id,generated_at:run.time,total:run.rows.length,archived:count('自动归档'),pending:count('待复核'),approved:count('人工批准'),returned:count('已退回')}
+ return {batch:run.id,generated_at:run.time,total:run.rows.length,archived:count('自动归档'),pending:count('待复核'),approved:count('人工批准'),returned:count('已退回'),...(run.rule.completion?{in_progress:count('在途')}:{} )}
 }
-function summaryText(x){return 'ProcessLens · 批次 #'+x.batch+' / '+x.total+' 笔，自动归档 '+x.archived+'，待复核 '+x.pending+'，人工批准 '+x.approved+'，退回 '+x.returned}
+function summaryText(x){return 'ProcessLens · 批次 #'+x.batch+' / '+x.total+' 笔，自动归档 '+x.archived+'，待复核 '+x.pending+'，人工批准 '+x.approved+'，退回 '+x.returned+(x.in_progress?'，在途 '+x.in_progress:'')}
 function integrations(){
- let p=run?summaryPayload():null,t=p?summaryText(p):''
- return '<section>'+head('运行通知',tag('仅发送汇总字段','blue'))+
+ let p=run&&Lab.completionReady(run.rule)?summaryPayload():null,t=p?summaryText(p):''
+ return completionNotice()+'<section>'+head('运行通知',tag('仅发送汇总字段','blue'))+
  (p?'<div class="block">'+esc(t)+'</div><div class="toolrow">'+btn('导出通知包','exportJob()','primary')+'<a href="mailto:?subject=ProcessLens%20Report&body='+encodeURIComponent(t)+'">打开邮件草稿 ↗</a>'+btn('预览飞书消息','showBody(true)')+btn('预览 Webhook','showBody(false)')+'</div>':'<div class="block">先执行一次工作流，即可生成通知包。 '+btn('查看执行流程 →','go(3)')+'</div>')+
  '<p>页面不会代发。通知包只含批次、时间和汇总数量，收件人和凭据由本地连接器读取。</p></section>'+
  '<div class="pair"><section>'+head('飞书 · Webhook · SMTP')+'<p>解压源码包，在本机把通知包放到项目目录。先运行预览，再按 README 配置目标和凭据。</p><pre>python3 cli/notify.py notification.json --channel feishu</pre><p>替换渠道为 webhook 或 email 可查看对应格式。只有显式加入 --send 才会发送。</p></section>'+
- '<section>'+head('本地 API 与批处理')+'<p>导出当前规则，用同一引擎处理后续 CSV。支持命令行和仅监听本机的 HTTP 接口。</p><pre>node cli/runner.cjs examples/rules.json examples/sample.csv\nnode cli/runner.cjs examples/rules.json --serve</pre>'+btn('下载规则 JSON','exportRules()','tiny')+'<p>规则文件不含已关联材料、统计标记和未结事项。开启材料核对后，未提供材料的记录进入复核。接口与定期运行示例见 README。</p></section></div>'
+ '<section>'+head('本地 API 与批处理')+'<p>导出当前规则，用同一引擎处理后续 CSV。支持命令行和仅监听本机的 HTTP 接口。</p><pre>node cli/runner.cjs examples/rules.json examples/sample.csv\nnode cli/runner.cjs examples/rules.json --serve</pre>'+(Lab.completionReady(rule)?btn('下载规则 JSON','exportRules()','tiny'):'')+'<p>规则文件不含已关联材料、统计标记和未结事项。开启材料核对后，未提供材料的记录进入复核。接口与定期运行示例见 README。</p></section></div>'
 }
 function showBody(f){let p=summaryPayload();popup(f?'飞书消息':'Webhook 请求体','<pre>'+esc(JSON.stringify(f?{msg_type:'text',content:{text:summaryText(p)}}:p,null,2))+'</pre>')}
-function exportJob(){save('notification.json',JSON.stringify(summaryPayload(),null,2))}
-function exportRules(){save('rules.json',JSON.stringify({...config(),docs:{},holds:{},signals:{}},null,2))}
+function exportJob(){if(!run||!Lab.completionReady(run.rule))return toast('请先确认完成条件');save('notification.json',JSON.stringify(summaryPayload(),null,2))}
+function exportRules(){if(!canRun())return;save('rules.json',JSON.stringify({...config(),docs:{},holds:{},signals:{}},null,2))}

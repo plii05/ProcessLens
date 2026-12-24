@@ -4,7 +4,7 @@ function initLab(){
  owners={end:'运营组',hours:'物流组',block:'质检组',spec:'合规组',doc:'人工分拣'}
  docs=Object.create(null);training=[];draft='';picked='';assigned=null
 }
-function config(){return {...rule,groups:structuredClone(ctrl.groups),reviewHours:ctrl.deadline,signals:Object.assign(Object.create(null),signals),holds:Object.assign(Object.create(null),holds),seq:spec.slice(),steps:[...steps],owners:{...owners},docs:Object.assign(Object.create(null),docs)}}
+function config(){return {...rule,...(rule.completion?{completion:structuredClone(rule.completion)}:{}),groups:structuredClone(ctrl.groups),reviewHours:ctrl.deadline,signals:Object.assign(Object.create(null),signals),holds:Object.assign(Object.create(null),holds),seq:spec.slice(),steps:[...steps],owners:{...owners},docs:Object.assign(Object.create(null),docs)}}
 function routing(){return buildBatch(d,config(),run)}
 const head=(t,u='')=>'<div class="row"><h2>'+t+'</h2>'+u+'</div>'
 const field=(t,id,v,min=1,max=99999)=>'<label>'+t+'<input type="number" id="'+id+'" min="'+min+'" max="'+max+'" value="'+v+'"></label>'
@@ -36,19 +36,22 @@ function scheduleCard(){
  (deadline?'<div class="row"><b>'+new Date(deadline).toLocaleString()+'</b>'+btn('取消定时','clearTimeout(alarm);deadline=0;render()')+'</div>':field('延迟执行（秒）','delay',60,5,86400)+btn('设置一次定时','scheduleOnce()','tiny'))+'</section>'
 }
 function scheduleOnce(){
+ if(!canRun())return
  let s=$('#delay')
  if(!s.checkValidity()||!s.value)return toast('请输入 5 至 86400 秒')
  if(run)return toast('已有记录，导出并切换数据后可预约')
  let r=config();deadline=Date.now()+Number(s.value)*1000
- alarm=setTimeout(()=>{deadline=0;if(run){render();return toast('已有记录，定时任务已跳过')}commitRun(r,'定时');toast('已按预约规则完成分流')},s.value*1000);render()
+ alarm=setTimeout(()=>{deadline=0;if(run){render();return toast('已有记录，定时任务已跳过')}if(commitRun(r,'定时'))toast('已按预约规则完成分流')},s.value*1000);render()
 }
 function commitRun(r,source){
+ if(!canRun(r))return false
  let rows=buildBatch(d,r,run)
  cancelFrozen()
  if(run)priorRuns=[run,...priorRuns].slice(0,5)
  prepareTasks(rows,r.reviewHours||24);run={time:new Date().toISOString(),rule:r,rows,id:++rev,source}
  if(dlg.open)dlg.close()
  go(4)
+ return true
 }
 function materials(){
  return '<div class="pair"><section>'+head('材料识别',tag(Object.keys(docs).length+' 笔已关联'))+
@@ -67,6 +70,7 @@ function assignDoc(){let id=$('#caseLink').value.trim();if(!d.list.some(x=>x.id=
  docs[id]=picked;if(riskSignal(draft))holds[id]=riskSignal(draft);if($('#learn').checked&&picked!=='人工分拣'){training.push({team:picked,text:draft});training=training.slice(-50)}
  assigned=null;draft='';render();toast('已关联 '+id+' · '+picked)}
 function simulations(){
+ if(!Lab.completionReady(rule))return completionNotice()
  return '<div class="banner"><p>此页比较固定服务时间与先到先服务。到数据实验室比较任务优先级与多种人力配置。</p>'+btn('调度优化','openResearch(2)','tiny')+'</div>'+'<section>'+head('复核队列仿真',tag('FIFO · 离散事件'))+
  '<p>按日志末事件时间到达，空闲人员立即接单，忙时按到达顺序排队。假设全天连续工作，每笔复核用时相同，归档不占用人工。</p><div class="controls">'+field('最多可用人数','staff',budget,1,20)+field('单笔复核用时（分钟）','duration',mins,1,1440)+field('完成时限（分钟）','sla',sla,1,10080)+btn('重新仿真','rerun()','primary')+'</div></section><div id="simout">'+simout()+'</div>'
 }
@@ -76,7 +80,7 @@ function rerun(){dirty();
  ;[budget,mins,sla]=fields.map(x=>+x.value);$('#simout').innerHTML=simout()
 }
 function compare(){
- let rows=routing(),all=rows.map(x=>({reason:'人工'}))
+ let rows=routing(),all=rows.map(x=>x.first==='completion'?x:{reason:'人工'})
  let results=Array.from({length:budget},(_,i)=>Lab.queue(d,rows,i+1,mins,sla))
  return {budget,mins,sla,manual:Lab.queue(d,all,1,mins,sla),results,recommended:results.find(x=>x.late<=.05*x.n)}
 }

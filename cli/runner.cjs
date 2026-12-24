@@ -2,10 +2,11 @@ const fs=require('node:fs'),http=require('node:http')
 const {mine,csv}=require('../web/engine'),Lab=require('../web/lab')
 function execute(input,r) {
  if(Buffer.byteLength(input)>8000000)throw Error('CSV too large')
+ if(!Lab.completionReady(r))throw Error('Confirm completion events before running this workflow')
  if(!Array.isArray(r.steps)||!['end','hours'].every(k=>r.steps.includes(k))||!r.steps.every(k=>Object.hasOwn(Lab.gates,k))||!Number.isFinite(r.hours)||r.hours<0||!Array.isArray(r.seq)||!r.owners||typeof r.end!=='string')throw Error('Invalid rules')
  const data=mine(csv(input)),rows=Lab.plan(data,{...r,docs:Object.assign(Object.create(null),r.docs||{})})
- let archived=rows.filter(x=>!x.reason).length
- return {summary:{batch:1,generated_at:new Date().toISOString(),total:rows.length,archived,pending:rows.length-archived,approved:0,returned:0},rows}
+ const archived=rows.filter(x=>!x.reason).length,inProgress=rows.filter(x=>x.status==='在途').length
+ return {summary:{batch:1,generated_at:new Date().toISOString(),total:rows.length,archived,pending:rows.length-archived-inProgress,approved:0,returned:0,...(r.completion?{in_progress:inProgress}:{})},rows}
 }
 function api(r){
  return http.createServer(async(req,res)=>{

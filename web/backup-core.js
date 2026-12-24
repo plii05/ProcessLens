@@ -157,13 +157,79 @@ const TeamBackup=(()=>{
  function compare(backup,live,room){
   return impactOf(backup,live,validate(backup,room),validate(live,room))
  }
+ // Only the validated, bounded study payloads reach these comparisons. Do not
+ // stringify a whole experiment (or retain discussion text in the response).
+ function equal(a,b){
+  if(a===b)return true
+  if(!a||!b||typeof a!=='object'||typeof b!=='object')return false
+  const keys=Object.keys(a)
+  return keys.length===Object.keys(b).length&&keys.every(k=>Object.hasOwn(b,k)&&equal(a[k],b[k]))
+ }
+ function parameters(p){
+  const map=new Map()
+  if(!p)return map
+  const body=p.settings||p.design||p
+  for(const [key,value] of Object.entries(body)){
+   if(key==='kind')continue
+   if(key==='arms'){
+    value.forEach((arm,i)=>{
+     for(const [field,n] of Object.entries(arm)){
+      if(field!=='id')map.set(String.fromCharCode(65+i)+'.'+field,n)
+     }
+    })
+   }else map.set(key,value)
+  }
+  if(p.kind==='field'){map.set('source',p.source);map.set('study',p.study)}
+  return map
+ }
+ function details(a,b){
+  // Count removed comments even when another thread has exactly as many.
+  // The sequence number can be re-used after a restore, so match by content.
+  const comments=new Map(),reviews=[new Map(),new Map()]
+  const signature=e=>JSON.stringify([e.v,e.at,e.author,e.name,e.note])
+  let removed=0,added=0
+  for(const [i,s] of [a,b].entries()){
+   for(const e of s?.events||[]){
+    if(e.type!=='comment'){reviews[i].set(e.v,e);continue}
+    const key=signature(e),n=comments.get(key)||0
+    if(!i){comments.set(key,n+1);removed++}
+    else if(n){comments.set(key,n-1);removed--}
+    else added++
+   }
+  }
+  const stage=(i,v)=>v?reviews[i].get(v)?.type||'pending':null
+  const reviewChanges=[],replaced=[]
+  const from=a?.header.head||0,to=b?.header.head||0
+  for(let v=1;v<=Math.max(from,to);v++){
+   const left=reviews[0].get(v),right=reviews[1].get(v)
+   if(left?.type!==right?.type||left&&signature(left)!==signature(right))
+    reviewChanges.push([v,stage(0,v<=from?v:0),stage(1,v<=to?v:0)])
+   if(v<=Math.min(from,to)&&!equal(a.revisions[v-1],b.revisions[v-1]))replaced.push(v)
+  }
+  // Compare the current heads even when the revision numbers are identical.
+  // Additional fields on large multi-arm studies are counted, not serialized.
+  const changes=[]
+  let total=0
+  if(a&&b){
+   const x=parameters(a.revisions.at(-1).payload),y=parameters(b.revisions.at(-1).payload)
+   for(const key of new Set([...x.keys(),...y.keys()])){
+    if((x.get(key)??null)===(y.get(key)??null))continue
+    total++
+    if(changes.length<32)changes.push([key,x.get(key)??null,y.get(key)??null])
+   }
+  }
+  return {kind:(b||a).header.kind,changes,total,replaced,
+   comments:[a?.comments||0,b?.comments||0],removed,added,
+   stages:[stage(0,from),stage(1,to)],reviewChanges}
+ }
  function impactOf(backup,live,after,before){
-  const impact={at:backup.at,counts:backup.counts,liveCounts:live.counts,added:0,removed:0,changed:0,unchanged:0,rows:[]}
+  const impact={at:backup.at,counts:backup.counts,liveCounts:live.counts,added:0,removed:0,changed:0,unchanged:0,rows:[],details:[]}
   for(const id of new Set([...before.keys(),...after.keys()])){
    const a=before.get(id),b=after.get(id)
-   const status=!a?'added':!b?'removed':JSON.stringify(a)===JSON.stringify(b)?'unchanged':'changed'
+   const status=!a?'added':!b?'removed':equal(a.header,b.header)&&equal(a.revisions,b.revisions)&&equal(a.events,b.events)?'unchanged':'changed'
    impact[status]++
    impact.rows.push({title:(b??a).header.title,before:a?.header.head??null,after:b?.header.head??null,status})
+   impact.details.push(status==='unchanged'?null:details(a,b))
   }
   return impact
  }

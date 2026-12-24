@@ -55,7 +55,7 @@ export class ArchiveService{
   try{
    const body=await this.source(current.room)
    const stamp=Date.now()
-   await this.store.put(current.room,'daily',body,stamp)
+   await this.store.putStream(current.room,'daily',body,stamp)
    this.exec('UPDATE vault_watch SET due=?,success=?,attempts=0,issue=NULL WHERE singleton=1',nextRun(stamp),stamp)
   }catch(e){
    const n=current.attempts,stamp=Date.now(),next=nextRun(stamp)
@@ -69,12 +69,18 @@ export class ArchiveService{
  }
  async fetch(request){
   try{
-   const {room,op,kind,body,id}=await request.json()
+   const url=new URL(request.url)
+   if(url.pathname==='/segments'){
+    const room=url.searchParams.get('room'),kind=url.searchParams.get('kind')
+    if(!['manual','safety'].includes(kind))throw Error('INVALID')
+    await this.ensure(room)
+    return json(await this.store.putStream(room,kind,request.body))
+   }
+   const {room,op,id}=await request.json()
    await this.ensure(room)
    if(op==='ensure')return json({ok:true,error:this.load().issue})
    if(op==='list')return json(this.status(room))
-   if(op==='get')return json({body:await this.store.get(room,id)})
-   if(op==='put'&&['manual','safety'].includes(kind))return json(await this.store.put(room,kind,body))
+   if(op==='get')return new Response(await this.store.open(room,id),{headers:{'Cache-Control':'no-store'}})
    throw Error('INVALID')
   }catch(e){return Response.json({code:code(e)},{status:503})}
  }
@@ -83,7 +89,11 @@ export function archiveClient(namespace){
  if(!namespace)return null
  return async(room,op,fields={})=>{
   const stub=namespace.get(namespace.idFromName(room))
-  const res=await stub.fetch(new Request('https://archive.internal/team',{method:'POST',body:JSON.stringify({room,op,...fields})}))
+  const upload=op==='put'
+  const url=upload?'https://archive.internal/segments?'+new URLSearchParams({room,kind:fields.kind}):'https://archive.internal/team'
+  const res=await stub.fetch(new Request(url,upload?{method:'POST',body:fields.body,duplex:'half'}:
+   {method:'POST',body:JSON.stringify({room,op,...fields})}))
+  if(op==='get'&&res.ok)return res.body
   const data=await res.json()
   if(!res.ok)throw Error(data.code||'ARCHIVE_OFFLINE')
   return data
