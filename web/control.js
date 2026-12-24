@@ -89,7 +89,7 @@ function saveTask(i){
  checkLog(x,who,owner+' · '+priority+' · '+new Date(due).toLocaleString(),'分配任务',run.id)
  x.task={owner,priority,due};dlg.close();render();persist()
 }
-function tasks(){return RiskDesk.board()+workflowTasks()}
+function tasks(){return RiskDesk.board()+(typeof ActionDesk!=='undefined'?ActionDesk.strip():'')+workflowTasks()}
 function workflowTasks(){
  if(!run)return '<section><h2>尚未生成任务</h2><p>执行工作流后，需复核的事项会进入看板。</p>'+btn('预览并执行','go(3)','primary')+'</section>'
  prepareTasks(run.rows,run.rule.reviewHours||24,Date.parse(run.time))

@@ -204,10 +204,11 @@ async function boot(){
  if(typeof location!=='undefined'){
   if(location.hash==='#learning')go(22)
   if(location.hash==='#learning-demo')ModelDesk.example('boston311')
-  if(location.hash==='#trials')go(23)
-  if(location.hash==='#trial-demo')TrialDesk.example()
-  if(location.hash==='#execution')TrialDesk.practice()
-  const fieldRoute=()=>{if(/^#field(?:-|$)/.test(location.hash||''))FieldDesk.route(location.hash);else if(/^#team(?:-|$)/.test(location.hash||''))TeamDesk.route(location.hash);else DecisionDesk.route(location.hash)}
+  const fieldRoute=()=>{
+   if(location.hash==='#execution')return TrialDesk.practice()
+   if(location.hash==='#trials')return go(23)
+   if(location.hash==='#trial-demo')return TrialDesk.example()
+   if(/^#field(?:-|$)/.test(location.hash||''))FieldDesk.route(location.hash);else if(/^#team(?:-|$)/.test(location.hash||''))TeamDesk.route(location.hash);else DecisionDesk.route(location.hash)}
   fieldRoute()
   window.addEventListener('hashchange',fieldRoute)
   if(location.hash==='#industry')go(20)

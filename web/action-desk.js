@@ -4,7 +4,6 @@ const ActionDesk=(()=>{
  const {tr,number,rate,money,original,stats,note,section,stamp}=StudyUI
  const I=Intervention
  const who=()=>TrialDesk.selected()
- const t=(zh,en)=>tr(zh,en)
  const time=ms=>ms!=null&&Number.isFinite(+ms)?stamp(new Date(+ms).toISOString()):'—'
  const fieldTime=(name,label,ms=Date.now())=>'<label>'+label+' (UTC)<input name="'+name+'" type="datetime-local" required step="1" value="'+new Date(ms??Date.now()).toISOString().slice(0,19)+'"></label>'
  const amount=(name,label,v)=>'<label>'+label+'<input name="'+name+'" type="number" min="0" max="1000000000" step="0.01" value="'+(v??'')+'" placeholder="0.00"></label>'
@@ -138,7 +137,7 @@ const ActionDesk=(()=>{
   const indexes=js.map((r,i)=>i).filter(i=>checks[filter](js[i])&&(!query||js[i].id.toLowerCase().includes(query)||js[i].intervention?.owner?.toLowerCase().includes(query)))
   if(offset>=indexes.length)offset=Math.max(0,Math.floor((indexes.length-1)/12)*12)
   const end=Math.min(offset+12,indexes.length)
-  const trButtons=Object.keys(checks).map(k=>btn(t(...names[k])+' '+js.filter(checks[k]).length,"ActionDesk.select('"+k+"')",filter===k?'chosen':'')).join('')
+  const trButtons=Object.keys(checks).map(k=>btn(tr(...names[k])+' '+js.filter(checks[k]).length,"ActionDesk.select('"+k+"')",filter===k?'chosen':'')).join('')
   const body=indexes.slice(offset,end).map(i=>{
    const r=js[i],j=r.intervention
    return [original(r.id)+(j?' · #'+j.no:'')+'<br>'+tag(r.arm,'blue'),
@@ -149,7 +148,7 @@ const ActionDesk=(()=>{
   })
   const hint=x.link?note(tr('此批次已关联团队任务。请在团队协作中执行并取回进度，再核对结果和损失。','Linked to a team board. Pull the latest execution records there, then review outcomes and losses.'),true):''
   return '<section class="studyCard ixPanel"><div class="row"><h2>'+tr('干预执行台','Intervention queue')+'</h2><div class="row">'+
-   (!b.demo?btn(x.link?tr('前往团队同步','Team sync'):tr('与团队执行','Run with team'),'DispatchDesk.enter()','secondary'):'')+
+   (!b.demo?btn(x.link?tr('前往团队同步','Team sync'):tr('共享到团队','Share with team'),'DispatchDesk.enter()','secondary'):'')+
    btn(tr('执行明细 CSV','Task CSV'),'ActionDesk.exportRows()','tiny')+btn(tr('操作记录 CSV','History CSV'),'ActionDesk.audit()','tiny')+'</div></div>'+
    '<div id="ixStats">'+stats([[tr('常规复核','Standard reviews'),number(s.regular),tr('沿用原队列','Separate queue')],[tr('B 组额外任务','Extra B tasks'),number(s.assigned),tr('已执行 ','Delivered ')+s.delivered],[tr('待处理','Open'),s.open,tr('逾期 ','Overdue ')+s.overdue],[tr('待补数据','Missing data'),s.unreconciled,tr('含 A、B 两组','Both arms')]])+'</div>'+
    '<div class="ixTrack" role="img" aria-label="'+tr('执行进度','Task progress')+'">'+[s.delivered,s.failed,s.skipped,s.open].map((v,i)=>'<i class="ixS'+i+'" style="width:'+(100*v/Math.max(1,s.assigned))+'%"></i>').join('')+'</div>'+
@@ -207,6 +206,13 @@ const ActionDesk=(()=>{
    if(!b.demo)persist()
   }catch(e){$('#ixError').textContent=e.message}
  }
+ function strip(){
+  const batches=RiskDesk.tracked(),i=batches.findIndex(b=>b.trial?.execution&&b.rows.some(r=>openTask(r.intervention)))
+  if(i<0)return ''
+  const work=batches.flatMap(b=>b.trial?.execution?b.rows.map(r=>r.intervention).filter(openTask):[])
+  return '<div class="decisionStrip"><div><b>'+tr('干预执行','Intervention tasks')+'</b><p>'+tr('本机待处理 ','Local open ')+work.length+tr(' · 逾期 ',' · Overdue ')+work.filter(j=>expired(j)).length+'</p></div>'+
+    btn(tr('查看干预任务','Open execution queue'),'TrialDesk.choose('+i+');TrialDesk.show(3)','secondary')+'</div>'
+ }
  function exportRows(){
   const b=who(),iso=t=>t==null?'':new Date(t).toISOString()
   csvOut(b.id+'-execution.csv',[['trial_id','case_id','arm','regular_review','task_no','state','owner','reason','due_utc','action_utc','received','cost','outcome','result_visible_utc','damage','simulated'],
@@ -217,5 +223,5 @@ const ActionDesk=(()=>{
    })])
  }
  function audit(){const b=who();csvOut(b.id+'-execution-history.csv',I.audit(b))}
- return {fields,estimate,setup,attach,decorate,sandbox,simulate,view,summary,open,saveEdit,exportRows,audit,reset,move,select,search,fixed,settlement,time,label,status,expired,fieldTime,when}
+ return {strip,fields,estimate,setup,attach,decorate,sandbox,simulate,view,summary,open,saveEdit,exportRows,audit,reset,move,select,search,fixed,settlement,time,label,status,expired,fieldTime,when}
 })()

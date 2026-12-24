@@ -47,6 +47,12 @@
 
 **隔离演练**　运行 `npm test` 验证重复触发、90 天清理、容量不足、备份中断、损坏、并发恢复与撤销。运行 `npm run build` 并安装 Wrangler 4 和 ws 8 后，执行 `node tests/check-workerd-live.mjs`，在临时环境缩短首次任务的等待时间，联测 SQLite、定时任务和 WebSocket。
 
+## 共同执行干预任务
+
+在「干预任务」选择尚未处理的本机 B 组队列，确认类别和数据范围后再共享。管理员和编辑可认领、交接、记录执行成本及结果状态。复核人和只读成员也可查看任务与费用。执行人需在外部业务系统完成获授权的实际操作。
+
+队列与实验快照分开保存。恢复实验、删除本机批次或重开任务均不能撤回已经发生的干预。发起人请妥善保留本机映射，结算前刷新团队队列，再取回执行情况和成本。详见[执行与收益指南](Execution.md)。
+
 ## 角色与版本
 
 | 角色 | 查看实验和版本 | 评论 | 提交及恢复版本 | 独立复核 | 查看审计 | 管理成员与邀请 |
@@ -64,10 +70,11 @@
 
 ## 共享内容与安全边界
 
-工作台不会自动同步本机日志、CSV 明细、客户编号或整个工作区。团队空间支持以下三类内容。
+工作台不会自动同步本机日志、CSV 明细、客户编号或整个工作区。团队空间支持以下四类内容。
 
 | 来源 | 共享内容 |
 |---|---|
+| 干预任务 | 单独确认后共享的队列标识、任务类别、匿名序号、截止时间、执行成员、状态、原因码、操作时间与变动成本。逐笔业务结果和损失留在本机。 |
 | 已有实验 | 公开案例或本机导入的分组统计、分配方案和金额汇总。导入组名替换为 A、B 等字母。 |
 | 零售投放回测 | 覆盖率、邮件选择、毛利率及成本假设。成员使用内置汇总重新计算结果。 |
 | 干预实验 | 已有结果的批次可共享计划参数、组别计数、缺失、成本、损失与执行情况汇总。 |
@@ -106,6 +113,8 @@
 ## English
 
 Try the [read-only demo](https://processlens.lee00c-05.workers.dev/#team-demo) to compare a 50% retail audience with the revised 25% plan. The example does not write to a team. In the [team workspace](https://processlens.lee00c-05.workers.dev/#team), an owner creates a team and issues single-use invitations valid for 24 hours. Each member saves a personal key and signs in with it. Sessions last 12 hours. A fresh sign-in ends the previous session.
+
+**Intervention tasks.** Owners and editors can share an untouched B queue with explicit confirmation. All team members can see anonymous task numbers, category, deadlines, ownership, action history and operating costs. Keep the source mapping locally. Study snapshots do not include or rewind the task ledger. Refresh and pull execution data before settlement. [Execution guide](Execution.md#english)
 
 Editors and owners explicitly publish selected aggregates or targeting settings. Local records do not sync automatically. Reviewers and owners can review another member’s revision and inspect the audit log. Viewers can read shared experiments. Refresh before retrying a stale change. Restoring a revision creates a new pending version and preserves the history. Disabling access keeps past contributions.
 

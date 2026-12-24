@@ -102,7 +102,9 @@ const Intervention=(()=>{
    }
    return entry
   })
-  b.trial.execution={...opts,created:stamp(now),history:[{at:stamp(now),op:'fixed',from:null,to:opts.actualFixed,reason:''}]}
+  // The same queue key is retained even when a pre-share workspace copy is restored.
+  const key=globalThis.crypto?.randomUUID?.()
+  b.trial.execution={...opts,...(key?{key}:{}),created:stamp(now),history:[{at:stamp(now),op:'fixed',from:null,to:opts.actualFixed,reason:''}]}
   b.rows.forEach((r,i)=>Object.assign(r,entries[i]))
   return b.trial.execution
  }

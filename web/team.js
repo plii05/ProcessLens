@@ -303,7 +303,7 @@ const TeamDesk=(()=>{
     busy=false
     wrap?.removeAttribute?.('inert')
     redraw();watch()
-    if(action==='status'&&state?.actor)DispatchDesk.auto(state)
+    if(['login','status'].includes(action)&&state?.actor)DispatchDesk.auto(state)
     if(rescan)schedule()
    }
   }
@@ -484,7 +484,7 @@ const TeamDesk=(()=>{
  }
  function invite(form){
   const role=form.elements.permission.value
-  if(confirmUI(tr('生成一次性邀请码？接收人加入后可查看团队内所有实验。','Create a single-use invitation? The recipient can see all team experiments after joining.')))
+  if(confirmUI(tr('生成一次性邀请码？接收人加入后可查看全部实验、匿名任务和费用。','Create a single-use invitation? New members can see all studies, anonymous tasks and costs.')))
    return request({action:'invite',role})
  }
  function member(i,remove=false){
@@ -513,7 +513,7 @@ const TeamDesk=(()=>{
  }
  function help(){
   popup(tr('团队协作说明','Team collaboration'),'<div class="tdWrap"><p>'+tr('创建团队需要部署者设置的创建密码，默认沿用工作台密码。接受邀请只需一次性邀请码。每位成员用各自的个人密钥登录，密钥只显示一次。密钥丢失且没有已登录会话时无法找回，成员可由管理员停用后重新邀请。','Creation requires the deployment setup password, defaulting to the workbench password. Joining requires a one-use code. Save your personal key when it appears. A lost key cannot be recovered without a session. Owners can deactivate and re-invite a member.')+'</p><p>'+
-  tr('管理员管理成员、提交和复核。编辑提交、恢复和评论。复核人独立复核、评论并查看审计。只读成员查看实验。每团队最多 100 个成员记录、50 个实验，每实验 30 个版本、200 条普通评论。','Owners manage members, publish and review. Editors publish, restore and comment. Reviewers assess, comment and read audits. Viewers inspect experiments. Limits per team are 100 member records and 50 experiments, with 30 versions and 200 comments per experiment.')+'</p><p>'+
+  tr('管理员管理成员、提交和复核。编辑提交、恢复和评论。复核人独立复核、评论并查看审计。所有成员可查看匿名任务和费用，管理员和编辑可执行。恢复实验快照不回滚已执行的任务。每团队最多 100 个成员记录、50 个实验，每实验 30 个版本、200 条普通评论。','Owners manage members, publish and review. Editors publish, restore and comment. Reviewers assess, comment and read audits. All members can see anonymous tasks and costs. Owners and editors can act. Restoring studies leaves the task ledger intact. Limits per team are 100 member records and 50 experiments, with 30 versions and 200 comments per experiment.')+'</p><p>'+
   tr('同一成员再次登录会结束先前会话。会话有效期 12 小时。线上优先实时同步，断线时定时检查。消息中心可查看提交、评论和复核结果。管理员可在数据管理查看 90 天快照，先预览再恢复实验。','Signing in ends the previous session. Sessions last 12 hours. Live updates fall back to polling. The inbox tracks submissions, comments and reviews. Owners can compare and recover business snapshots in Data management.')+'</p></div>')
  }
  function demo(renderNow=true){
@@ -624,7 +624,7 @@ const TeamDesk=(()=>{
     edit?button(tr('保存','Save'),'member('+i+')','tiny')+' '+button(tr('停用','Disable'),'member('+i+',true)','tiny'):'—']
   }))
   return `<section><h2>${tr('邀请成员','Invite a member')}</h2>
-   <p>${tr('只读可查看所有实验。编辑可评论、提交与恢复。复核人可评论、复核和查看操作审计。','Viewers can read all experiments. Editors comment, publish and restore. Reviewers comment, review and inspect activity.')}</p>
+   <p>${tr('成员均可查看实验、匿名任务和费用。编辑和管理员可派单与执行，编辑可评论、提交与恢复。复核人可评论、复核和查看操作审计。','All members can see studies, anonymous tasks and costs. Editors and owners can run tasks. Editors also comment, publish and restore. Reviewers comment, review and inspect activity.')}</p>
    <form class="tdInline" onsubmit="event.preventDefault();TeamDesk.invite(this)"><label>${tr('邀请角色','Invite as')}<select name="permission">${roles('viewer')}</select></label>${submit(label('invite'))}</form>
    ${state.invites.length?table(tr('待使用邀请|角色|失效时间|操作','Pending|Role|Expires|Action'),state.invites.map((r,i)=>[r.id.slice(0,8),label(r.role),when(r.expires),button(label('cancel'),'cancel('+i+')','tiny')])):''}
    </section><section><h2>${label('members')}</h2>${roster}<p>${tr('停用会同时撤销会话与登录密钥，历史署名、成员记录及名称仍保留。','Deactivation revokes sessions and keys. Attribution, member slots and names remain reserved.')}</p></section>`

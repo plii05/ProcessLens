@@ -1,7 +1,7 @@
 // Only anonymous B task numbers, deadlines and structured actions are sent.
 // The mapping, outcomes, effect estimates and personal notes stay local.
 const DispatchDesk=(()=>{
- const {tr,original,number,note,money,section,stats}=StudyUI
+ const {tr,original,note,money,section}=StudyUI
  const {time,status,label,expired,when,fieldTime}=ActionDesk
  const kinds={contact:['主动联系','Contact'],check:['提前核查','Early check'],escalate:['升级处理','Escalation'],other:['其他措施','Other']}
  const kind=k=>tr(...kinds[k])
@@ -25,7 +25,7 @@ const DispatchDesk=(()=>{
  function auto(s){
   if(!opening||!s?.actor)return
   opening=false
-  const id=linked(s,preferred)?preferred.trial.execution.link.id:null
+  const id=linked(s,preferred)&&preferred.trial.execution.link.confirmed?preferred.trial.execution.link.id:null
   return send({action:'dispatchList',...(id?{id}:{})})
  }
  function board(i){
@@ -42,19 +42,24 @@ const DispatchDesk=(()=>{
  async function share(i,k){
   const s=live(),b=RiskDesk.tracked()[i]
   if(!s||!can(s)||!fresh(b)||lock||!Object.hasOwn(kinds,k))return
+  if(!globalThis.crypto?.randomUUID)return notice(tr('请在安全连接中使用团队功能。','Use a secure context for team actions.'))
+  if(typeof ready!=='undefined'&&ready&&(!db||vaultWarning))return notice(tr('请先处理本机保存异常再共享。','Resolve local save issues before sharing.'))
   const x=b.trial.execution,dues=tasks(b).map(r=>r.intervention.due)
   if(x.link&&(!linked(s,b)||x.link.kind!==k))return notice(tr('请核对之前选择的团队和操作类别。','Check the original team and action type.'))
   if(!confirmUI(tr('确认已获授权，向「','Confirm authorization to share with “')+s.team.name+tr('」共享 ','” · ')+dues.length+tr(' 项 B 组任务？',' B tasks?')+'\n'+
-   kind(k)+' · '+tr('仅共享随机队列编号、匿名序号、类别和截止时间。团队成员可查看，执行时会记录成员、状态、时间、原因码和费用。原编号、备注、结果和损失留在本机。共享后请在此团队执行，不能通过恢复快照撤回。','Share a random board ID, ordinal, category and deadline. Team members can see assignments, time, status, reason codes and costs. Case IDs, notes, outcomes and loss stay local. Manage shared tasks here. A snapshot restore will not undo sharing.')))return
+   kind(k)+' · '+b.id+' · '+tr('仅共享随机队列编号、匿名序号、类别和截止时间。团队成员可查看，执行时会记录成员、状态、时间、原因码和费用。原编号、备注、结果和损失留在本机。共享后请在此团队执行，不能通过恢复快照撤回。','Share a random board ID, ordinal, category and deadline. Team members can see assignments, time, status, reason codes and costs. Case IDs, notes, outcomes and loss stay local. Manage shared tasks here. A snapshot restore will not undo sharing.')))return
   lock=true
   try{
    // Preserve an idempotency key across reloads before the first request.
    x.key??=crypto.randomUUID()
    x.link??={id:x.key,room:s.team.id,kind:k}
    await persist()
-   if(s!==live()||!fresh(b)||!RiskDesk.tracked().includes(b))return
+   if(s!==live()||!fresh(b)||!RiskDesk.tracked().includes(b)){
+    if(x.link&&!x.link.requested){delete x.link;await persist()}
+    return
+   }
    if(typeof vaultWarning!=='undefined'&&vaultWarning||typeof ready!=='undefined'&&ready&&!db){
-    if(!x.link.requested)delete x.link
+    if(x.link&&!x.link.requested){delete x.link;await persist()}
     return notice(tr('请先恢复本机保存并刷新团队。任务尚未发送。','Restore local storage and refresh Team. No tasks sent.'))
    }
    x.link.requested=true
@@ -67,6 +72,7 @@ const DispatchDesk=(()=>{
  function pull(){
   const s=live(),b=s&&match(s)
   if(!b)return
+  if(typeof ready!=='undefined'&&ready&&(!db||vaultWarning))return notice(tr('请先处理本机保存异常再取回。','Resolve local save issues before pulling changes.'))
   const p=group(s),rows=tasks(b)
   if(p.tasks.length!==rows.length||p.kind!==b.trial.execution.link.kind||rows.some((r,i)=>r.intervention.no!==p.tasks[i].no||r.intervention.due!==p.tasks[i].due))return notice(tr('本机队列与团队任务不匹配。','Local and team assignments differ.'))
   if(!confirmUI(tr('将当前已加载的执行状态、时间与费用同步到本机批次 ','Apply loaded statuses, times and costs to ')+b.id+tr('？两组结果和损失保持不变。','? Outcomes and losses stay local.')))return

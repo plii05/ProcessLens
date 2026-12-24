@@ -93,7 +93,6 @@ const TrialDesk=(()=>{
    // Publish the plan and its task list together, or leave the batch untouched.
    const staged=structuredClone(b)
    L.lock(staged,plan);Intervention.init(staged,execution)
-   if(globalThis.crypto?.randomUUID)staged.trial.execution.key=crypto.randomUUID()
    Object.assign(b,staged)
    currentId=b.id;leave();tab=3;render();persist()
   }catch(e){$('#trialError').textContent=e.message}
@@ -165,7 +164,7 @@ const TrialDesk=(()=>{
    (b.practice?'<div class="row ixExercise">'+note(tr('演练数据 · 同日 1,000 笔，风险 30%，复核阈值 25%。本次修改仅在演练中生效，无对外联系。','Practice only · 1,000 same-day tickets, risk 30%, review threshold 25%. Changes stay in this rehearsal. No external contact.'))+
     (!b.simulated?btn(tr('模拟剩余执行与结果','Simulate remaining cases'),'ActionDesk.simulate()','primary'):btn(tr('查看本次收支','View trial finances'),'TrialDesk.show(2)','secondary'))+'</div>':
     demo?'<div class="row studyDemo">'+note(tr('1,000 笔均为合成数据。干预接受率和降险幅度由模拟器预设，金额只用于演示。','All 1,000 records are synthetic. Uptake and risk reduction are programmed. Money is illustrative.'),true)+
-    btn(b.masked?tr('恢复全部结果','Restore all outcomes'):tr('模拟 B 组缺失 100 笔','Hide 100 B outcomes'),'TrialDesk.missing()','tiny')+'</div>':'<p>'+stamp(t.created)+' · '+tr('方案已锁定，需人工执行额外措施。','Assignment locked. Carry out the additional action manually.')+'</p>'),
+    btn(b.masked?tr('恢复全部结果','Restore all outcomes'):tr('模拟 B 组缺失 100 笔','Hide 100 B outcomes'),'TrialDesk.missing()','tiny')+'</div>':'<p>'+stamp(t.created)+' · '+tr('分组已锁定。在「干预执行」核对任务和成本，另行回填结果。','Assignment locked. Track tasks and costs in Execution. Verify outcomes separately.')+'</p>'),
    tag(demo?tr('模拟实验','Simulated trial'):tr('分组已固定','Locked'),demo?'warm':'blue'))
  }
  function diagnostics(m){
@@ -216,7 +215,7 @@ const TrialDesk=(()=>{
   if(!b?.trial)return html+design(b)
   const m=C.evaluate(b.rows,b.trial)
   return html+runSummary(b,m)+'<div class="riskTabs">'+[0,3,1,2].map(i=>btn(tr(['分组与回填','效果评估','收益验证','干预执行'],['Allocation and outcomes','Effect','Economics','Execution'])[i],'TrialDesk.show('+i+')',tab===i?'chosen':'')).join('')+'</div>'+
-    note(esc(notice),tab===0)+(tab===0?operations(b):tab===3?X.view(b):tab===1?result(m,b.trial):Benefits.view(b,m)+X.settlement(b)+finance(m))
+    note(esc(notice),tab===0)+(tab!==3&&b.trial.execution?.link?note(tr('按本机已取回的数据计算。最后取回时间 ','Based on the local copy. Last team pull ')+X.time(b.trial.execution.link.syncedAt)+tr('。结算前请在团队队列刷新并取回最新进度。','. Refresh and pull the team queue before settling costs.'),true):'')+(tab===0?operations(b):tab===3?X.view(b):tab===1?result(m,b.trial):Benefits.view(b,m)+X.settlement(b)+finance(m))
  }
  function report(){
   const b=selected()
@@ -224,7 +223,7 @@ const TrialDesk=(()=>{
   const t=b.trial,m=C.evaluate(b.rows,t)
   const spend=m.economics.incrementalCost==null?null:m.economics.incrementalCost*m.n+t.fixed
   save(t.id+'-report.json',JSON.stringify({version:'2.8.0',model:b.model,simulated:!!demo,maskedOutcomes:demo?.masked?100:0,
-   execution:X.summary(b),trialFinances:Benefits.summarize(b,m),
+   execution:{...X.summary(b),shared:!!t.execution?.link,lastTeamPull:t.execution?.link?.syncedAt??null},trialFinances:Benefits.summarize(b,m),
    capacity:t.execution?{cap:t.execution.cap,minutes:t.execution.minutes,hours:t.execution.hours}:null,
    design:{id:t.id,action:t.action,planned:t.planned,seed:t.seed,loss:t.loss,fixed:t.fixed,baseline:t.baseline,mde:t.mde,created:t.created,allocation:'1:1 within five raw-risk bands',endpoint:'ITT A minus B late rate',alpha:.05,power:.8},
    evaluation:m,addedSpend:spend,roiAssumed:spend>0&&m.economics.totalNet!==null?m.economics.totalNet/spend:null,
