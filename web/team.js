@@ -5,7 +5,7 @@ const TeamDesk=(()=>{
  const when=ms=>stamp(new Date(ms).toISOString())
  const lang=pair=>pair[english?1:0]
  const names={
-  owner:['管理员','Owner'],editor:['编辑','Editor'],reviewer:['复核人','Reviewer'],viewer:['只读','Viewer'],
+  dispatch:['干预任务','Intervention tasks'],owner:['管理员','Owner'],editor:['编辑','Editor'],reviewer:['复核人','Reviewer'],viewer:['只读','Viewer'],
   field:['已有实验','Existing trial'],trial:['干预实验','Intervention'],targeting:['投放回测','Targeting'],
   pending:['待复核','Pending'],approved:['已通过','Approved'],changes:['需修改','Changes requested'],
   create:['创建团队','Create team'],join:['接受邀请','Join team'],login:['成员登录','Sign in'],logout:['退出团队','Sign out'],
@@ -60,8 +60,14 @@ const TeamDesk=(()=>{
  const canEdit=()=>!example&&['owner','editor'].includes(state?.actor?.role)
  const canReview=()=>['owner','reviewer'].includes(state?.actor?.role)
  const up=()=>page===26
+ const dispatchState=()=>up()&&viewId==='dispatch'&&!example&&!oneTime&&state?.actor&&state.dispatch?state:null
+ const dispatchRequest=input=>{
+  if(!up()||!state?.actor||example||oneTime||busy||!input.action.startsWith('dispatch'))return
+  return request(input)
+ }
+ const dispatchError=()=>error
  function leave(){
-  stopLive();resetPrivate()
+  DispatchDesk.clear();stopLive();resetPrivate()
   generation++;state=current=oneTime=null;error='';busy=example=false;auth='login';viewId='list'
   choices=[];events=[];cursor=null
  }
@@ -122,6 +128,7 @@ const TeamDesk=(()=>{
    }})
  }
  function endSession(code){
+  DispatchDesk.clear()
   generation++;stopLive();resetPrivate();oneTime=null;busy=false
   state={ready:true,local:state?.local,canCreate:state?.canCreate};auth='login';error=code
   redraw()
@@ -147,10 +154,14 @@ const TeamDesk=(()=>{
   if(viewId==='audit')return {action:'audit',...(auditBefore?{before:auditBefore}:{})}
   if(viewId==='inbox')return {action:'inbox',before:state.inbox?.before??null}
   if(viewId==='database')return {action:'database'}
+  if(viewId==='dispatch'){
+   const id=state.dispatch?.board?.id
+   return id?{action:'dispatchList',id}:{action:'dispatchList'}
+  }
   return {action:'status'}
  }
  function editing(){
-  if(viewId==='preview'||plan)return true
+  if(viewId==='preview'||plan||viewId==='dispatch'&&dlg.open)return true
   if(viewId==='members'&&state.members?.some((m,i)=>{
    const sel=$('#tdRole'+i)
    return m.active&&m.role!=='owner'&&sel?.value&&sel.value!==m.role
@@ -167,6 +178,8 @@ const TeamDesk=(()=>{
   if(syncFailed)return tr('同步暂时中断，将自动重试。','Sync interrupted. Retrying automatically.')
   if(state?.actor?.role==='owner'&&state?.archiveAlarm)return tr('归档任务异常，请打开「数据管理」查看备份状态。','Backup alert. Check Data management.')
   if(pending)return tr('团队内容有更新。已保留当前输入，请先核对最新记录再提交。','Updates available. Your draft is unchanged. Check the latest record before submitting.')
+  const due=state?.dispatchDue
+  if(due?.mine)return tr('我的干预任务 '+due.mine+' 项，已逾期 '+due.overdue+' 项。','My intervention tasks · '+due.mine+' open, '+due.overdue+' overdue. ')+notice
   return notice
  }
  function oldDraft(){
@@ -206,6 +219,10 @@ const TeamDesk=(()=>{
    if(state.archiveAlarm!==check.archiveAlarm){
     state.archiveAlarm=check.archiveAlarm
     updateBanner()
+   }
+   const oldDue=state.dispatchDue,nowDue=check.dispatchDue
+   if(nowDue&&(oldDue?.mine!==nowDue.mine||oldDue?.overdue!==nowDue.overdue)){
+    state.dispatchDue=nowDue;updateBanner()
    }
    if(syncFailed){syncFailed=false;updateBanner()}
    if(check.stamp===state.stamp&&check.unread===state.unread&&!pending)return
@@ -263,7 +280,12 @@ const TeamDesk=(()=>{
    }
    if(log){events=log;cursor=data.before;auditBefore=input.before??null;viewId='audit'}
    if(fresh.inbox)viewId='inbox'
+   if(fresh.dispatch){
+    viewId='dispatch'
+    if(fresh.dispatch.history)DispatchDesk.showHistory(fresh)
+   }
    if(fresh.database){viewId='database';plan=null;dbPreview=null;dbMessage=''}
+   if(action==='logout')DispatchDesk.clear()
    if(personal)resetPrivate()
    if(personal||invitation)oneTime={key:personal||invitation,invite:!!invitation}
    if(['comment','review','publish'].includes(action))savedDraft=null
@@ -281,6 +303,7 @@ const TeamDesk=(()=>{
     busy=false
     wrap?.removeAttribute?.('inert')
     redraw();watch()
+    if(action==='status'&&state?.actor)DispatchDesk.auto(state)
     if(rescan)schedule()
    }
   }
@@ -417,6 +440,7 @@ const TeamDesk=(()=>{
   const refreshList=pending||viewId==='preview'
   error='';notice='';pending=false
   if(!example){
+   if(k==='dispatch')return DispatchDesk.board(-1)
    if(k==='list'&&refreshList)return request({action:'status'})
    if(k==='audit'||k==='inbox'||k==='database')return request({action:k})
    if(k==='detail'&&current)return request({action:'detail',id:current.id},rev)
@@ -479,13 +503,13 @@ const TeamDesk=(()=>{
  function logout(){
   if(confirmUI(tr('确认已保存个人密钥并退出团队？','Have you saved your personal key? Sign out?')))return request({action:'logout'})
  }
- function dismiss(){oneTime=null;redraw();watch()}
+ function dismiss(){oneTime=null;redraw();watch();DispatchDesk.auto(state)}
  function toggleKey(){const el=$('#tdKey');el.type=el.type==='password'?'text':'password'}
  function choose(v){other=+v;redraw()}
  function exportData(){
   if(!canExport())return
-  const data=viewId==='inbox'?{inbox:state.inbox,unread:state.unread}:viewId==='audit'?{events,more:!!cursor}:viewId==='detail'?{experiment:current}:{experiments:state.experiments}
-  save(example?'team-example.json':'team-'+viewId+'.json',JSON.stringify({version:'2.7.6',example,team:state.team.name,...data},null,2))
+  const data=viewId==='dispatch'?{boards:state.dispatch.boards,board:state.dispatch.board}:viewId==='inbox'?{inbox:state.inbox,unread:state.unread}:viewId==='audit'?{events,more:!!cursor}:viewId==='detail'?{experiment:current}:{experiments:state.experiments}
+  save(example?'team-example.json':'team-'+viewId+'.json',JSON.stringify({version:'2.8.0',example,team:state.team.name,...data},null,2))
  }
  function help(){
   popup(tr('团队协作说明','Team collaboration'),'<div class="tdWrap"><p>'+tr('创建团队需要部署者设置的创建密码，默认沿用工作台密码。接受邀请只需一次性邀请码。每位成员用各自的个人密钥登录，密钥只显示一次。密钥丢失且没有已登录会话时无法找回，成员可由管理员停用后重新邀请。','Creation requires the deployment setup password, defaulting to the workbench password. Joining requires a one-use code. Save your personal key when it appears. A lost key cannot be recovered without a session. Owners can deactivate and re-invite a member.')+'</p><p>'+
@@ -619,22 +643,22 @@ const TeamDesk=(()=>{
   const session=state?.actor
   const tools=button(tr('使用说明','Help'),'help()','tiny')+(example?button(tr('退出示例','Exit example'),'refresh()'):!offline()&&!oneTime?button(tr('刷新','Refresh'),'refresh()','tiny'):'')
   const top=title(tr('团队协作','Team workspace'),example?tr('只读演示 · 成员、复核和操作记录均为模拟数据。','Read-only example · members, reviews and activity are simulated.'):
-   tr('只共享已确认的实验汇总，保留每次提交和复核记录。','Share confirmed summaries and keep a history of changes and decisions.'),tools)
+   tr('共享实验汇总或匿名干预任务，跟踪执行与复核。','Share study summaries or anonymous tasks. Track delivery and review.'),tools)
   let body=''
   if(!session)body=accessPanel()
   else if(oneTime)body=issued()
   else{
-   const nav=['list',...(current?['detail']:[]),'inbox',...(session.role==='owner'?['members']:[]),...(canReview()?['audit']:[]),
+   const nav=['list',...(current?['detail']:[]),...(example?[]:['dispatch']),'inbox',...(session.role==='owner'?['members']:[]),...(canReview()?['audit']:[]),
     ...(example||session.role==='owner'?['database']:[])]
    const indicator=example?'':'<span aria-live="polite" class="tdPulse" id="tdPulse" data-state="'+pulse+'">'+connection()+'</span>'
    body=`<div class="tdIdentity"><div><b>${original(state.team.name)}</b>　${original(session.name)}　${badge(session.role)}${indicator}</div>
    ${example?tag(tr('只读示例','Read only'),'blue'):'<div>'+button(label('rotate'),'rotate()','tiny')+' '+button(label('logout'),'logout()','tiny')+'</div>'}</div>`+
    tabs(nav,viewId,'changeView')+'<div class="tdUpdates" id="tdUpdates" role="status">'+message()+'</div>'+savedText()+
-   ({list:library,preview,detail,members,audit,database,inbox:()=>TeamInbox.view(state.inbox,state.unread,example)}[viewId])()
+   ({list:library,preview,detail,members,audit,database,dispatch:()=>DispatchDesk.view(state),inbox:()=>TeamInbox.view(state.inbox,state.unread,example)}[viewId])()
   }
   return top+'<div class="tdWrap" id="tdArea" '+(busy?'inert':'')+'>'+note(error?lang(errors[error]||errors.UNAVAILABLE):'',true)+body+'</div>'
  }
  function canExport(){return !!state?.actor&&!oneTime&&!busy&&viewId!=='preview'&&viewId!=='database'}
- return {view,route,archive,recover,mail,backup,inspect,clearDraft,leave,enter,access,changeView,loginTab,refresh,selectRevision,selectExperiment,prepare,publish,post,
+ return {view,dispatchState,dispatchRequest,dispatchError,route,archive,recover,mail,backup,inspect,clearDraft,leave,enter,access,changeView,loginTab,refresh,selectRevision,selectExperiment,prepare,publish,post,
   invite,member,cancel,logout,rotate,source,restore,exportData,canExport,choose,dismiss,toggleKey,next,help,demo}
 })()

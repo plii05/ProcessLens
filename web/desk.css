@@ -386,3 +386,28 @@ button{transition:background-color .13s,border-color .13s}button.link{font-size:
 .tdComparison .tdDiff summary{color:#006b61;cursor:pointer;margin:0;line-height:1.6;font-weight:600}
 .tdComparison .tdDiff p{margin:6px 0;color:#344d60;font-size:13px}
 .tdComparison .tdDiff table{margin:6px 0 0;font-variant-numeric:tabular-nums}
+
+/* Trial execution and team dispatch */
+.ixCapacity{border-block:1px solid #dae6e8;padding:0 0 12px;margin:14px 0}
+.ixExercise{border-top:1px solid #dce8ea;margin-top:12px;padding-top:12px}
+.ixExercise p{flex:1 1 320px;margin:0}
+.ixTrack{height:9px;display:flex;border-radius:6px;overflow:hidden;background:#dae5e8}
+.ixKey{margin-top:9px;display:flex;flex-wrap:wrap;gap:4px 18px;color:#476172;font-size:13px}
+.ixKey i{display:inline-block;width:9px;height:9px;margin-right:6px;border-radius:3px}
+.ixS0{background:#087d71}.ixS1{background:#bd542b}.ixS2{background:#d69d35}.ixS3{background:#cedde3}
+.ixFind{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:10px 0}
+.ixFind input,.ixFind select,.ixDialog input,.ixDialog select{min-width:0;width:100%;max-width:100%;box-sizing:border-box;min-height:36px}
+.ixFind input,.ixFind select{flex:1 1 126px;width:auto}
+.ixFixed{background:white;border:1px solid #dee8ec;border-radius:12px;margin:14px 0;padding:13px 16px}
+.ixFixed summary{font-weight:600;color:#086d63;cursor:pointer}
+.ixFixed .studyFields,.ixDialog .studyFields{align-items:center}
+.ixFixed [role=alert],.ixDialog [role=alert],#ixAttach{color:#9a3613}
+.ixDialog form{padding:12px 0;border-top:1px solid #dde8e9}
+.ixDialog .studyFields{grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 14px;margin-bottom:12px}
+.ixDialog label{display:block;overflow-wrap:anywhere;color:#445f6c;font-size:13px}
+.ixDialog h3{margin:0 0 8px}
+#ixRows td,#ixRows small,.ixDialog td{white-space:normal;overflow-wrap:anywhere;max-width:240px}
+#ixRows td:nth-child(3),#ixRows td:nth-child(4){min-width:125px}
+#ixRows td:last-child{min-width:104px}
+.ixDialog button,.ixFixed button,.ixFind button{white-space:normal;line-height:1.4}
+@media(max-width:620px){.ixDialog .studyFields{grid-template-columns:minmax(0,1fr)}.ixFind,.ixExercise button{width:100%}#ixRows td:first-child{min-width:104px}#ixRows td:last-child{position:sticky;right:0;background:white;box-shadow:-4px 0 7px #1d324008}.ixKey{gap:5px 13px}}

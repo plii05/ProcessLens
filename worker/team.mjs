@@ -1,3 +1,4 @@
+import {dispatchStore} from './dispatch.mjs'
 import {ImageCodec} from './image.mjs'
 import {applyRecovery} from './recovery.mjs'
 import TeamBackup from '../web/backup-core.js'
@@ -31,7 +32,10 @@ const roomRef=(s,prefix)=>{
  return match&&match[1]===prefix&&match[2]!==healthRoom?match[2]:null
 }
 async function teamInput(req){
- if(!req.body||Number(req.headers.get('content-length'))>16384)teamFail('SIZE',413)
+ // 2,500 anonymous due timestamps may exceed 16 KiB. Only the bounded
+ // dispatch manifest is allowed to exceed the normal request ceiling.
+ const reported=Number(req.headers.get('content-length'))
+ if(!req.body||reported>49152)teamFail('SIZE',413)
  const reader=req.body.getReader(),decoder=new TextDecoder('utf-8',{fatal:true})
  let raw='',n=0
  try{
@@ -39,11 +43,12 @@ async function teamInput(req){
    const {done,value}=await reader.read()
    if(done)break
    n+=value.byteLength
-   if(n>16384){await reader.cancel();teamFail('SIZE',413)}
+   if(n>49152){await reader.cancel();teamFail('SIZE',413)}
    raw+=decoder.decode(value,{stream:true})
   }
   const body=JSON.parse(raw+decoder.decode())
   if(!body||Array.isArray(body)||typeof body!=='object'||typeof body.action!=='string')teamFail()
+  if((n>16384||reported>16384)&&body.action!=='dispatchCreate')teamFail('SIZE',413)
   return body
  }catch(e){if(e instanceof TeamError)throw e;teamFail()}
 }
@@ -374,9 +379,13 @@ function teamTransaction(exec,{input,room,proof,session,personal,invitation},byt
  }
  const epoch=expectedEpoch(exec)
  if(['restore','publish','review','comment'].includes(action)&&(input.epoch??0)!==epoch)teamFail('CONFLICT',409)
- if(action==='sync')return {actor,team,epoch,stamp:stamp(),...teamInbox(exec,input,actor,teamFail)}
+ const dispatch=dispatchStore(exec,actor,teamFail,log,now)
+ if(action==='sync')return {actor,team,epoch,stamp:stamp(),dispatchDue:dispatch.due(),...teamInbox(exec,input,actor,teamFail)}
  const extra={}
- if(action==='invite'){
+ if(['dispatchList','dispatchCreate','dispatchUpdate','dispatchHistory'].includes(action)){
+  if(['dispatchCreate','dispatchUpdate'].includes(action)&&(input.epoch??0)!==epoch)teamFail('CONFLICT',409)
+  extra.dispatch=dispatch.perform(input)
+ }else if(action==='invite'){
   if(!owner)forbid()
   exec('DELETE FROM team_invites WHERE expires<=?',now)
   if(one('SELECT COUNT(*) AS n FROM team_invites').n>=30)limit()
@@ -424,6 +433,6 @@ function teamTransaction(exec,{input,room,proof,session,personal,invitation},byt
  }
  const members=owner?exec('SELECT id,name,role,active,created FROM team_members ORDER BY created,id'):undefined
  const invites=owner?exec('SELECT id,role,expires FROM team_invites WHERE expires>? ORDER BY expires DESC',now):undefined
- return {ready:true,team,actor,experiments:store.overview(),members,invites,epoch,stamp:stamp(),
+ return {ready:true,team,actor,experiments:store.overview(),members,invites,epoch,stamp:stamp(),dispatchDue:dispatch.due(),
   ...teamInbox(exec,input,actor,teamFail),...extra}
 }

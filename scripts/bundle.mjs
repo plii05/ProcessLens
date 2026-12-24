@@ -6,7 +6,7 @@ const html=read('web/index.html').replace(/<script src="([\w.-]+)"><\/script>/g,
 const shared=['field-core','field-data','targeting-core','team-assets','backup-core']
  .map(name=>read('web/'+name+'.js').split('if(typeof module')[0]).join('\n;\n')
 const team=[shared,read('worker/image.mjs').replace('export const ImageCodec','const ImageCodec'),
- ...['backup','inbox','recovery'].map(key=>read('worker/'+key+'.mjs').replace(/^export function /gm,'function ')),
+ ...['backup','inbox','recovery','dispatch'].map(key=>read('worker/'+key+'.mjs').replace(/^export function /gm,'function ')),
  read('worker/versions.mjs').replace('export function versionStore','function versionStore'),
  read('worker/team.mjs').replace(/^import .*$/gm,'').replace('export async function teamEndpoint','async function teamEndpoint')].join('\n;\n')
 writeFileSync('worker/index.js',read('worker/service.mjs').replace("import {teamEndpoint} from './team.mjs'",()=>team).replace("import Grounding from '../web/grounding.js'",()=>read('web/grounding.js').split("if(typeof module")[0]).replace('/*PAGE*/""',()=>JSON.stringify(html)))

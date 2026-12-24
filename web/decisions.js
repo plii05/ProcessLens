@@ -148,7 +148,7 @@ const DecisionDesk=(()=>{
    legend:'arm 0 no email, 1 menswear, 2 womenswear. History mens/womens flags, R 1-6 months, L 7-12. Test tuples [n,buyers,sum cents,sum squared cents].',
    limits:'Pointwise normal 95% intervals conditional on fixed policy, test strata and scenario. No adjustment for repeated choices.'}:
    {type:'casebook',cases:rows().map(({id,question,finding,decision,caution,source,url})=>({id,question,finding,decision,caution,source,url}))}
-  save('processlens-'+r.type+'.json',JSON.stringify({version:'2.7.6',...r},null,2))
+  save('processlens-'+r.type+'.json',JSON.stringify({version:'2.8.0',...r},null,2))
  }
  function brief(){
   if(invalid)return

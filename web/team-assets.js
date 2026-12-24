@@ -107,7 +107,7 @@ const TeamAssets=(()=>{
   }
   add({kind:'targeting',settings:DecisionDesk.snapshot().options})
   const b=TrialDesk.selected()
-  if(b?.trial&&b.rows.some(g=>g.outcome!=null)){
+  if(b?.trial&&!b.practice&&b.rows.some(g=>g.outcome!=null)){
    const m=TrialCore.evaluate(b.rows,b.trial)
    const {baseline,mde,planned,fixed,loss}=b.trial
    const cents=v=>v==null?null:Number(v.toFixed(2))

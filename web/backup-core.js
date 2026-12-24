@@ -104,7 +104,7 @@ const TeamBackup=(()=>{
      check(new RegExp('^v'+v+suffix+'$').test(a.detail))
      continue
     }
-    check(['create','join','login','logout','invite','cancel','role','revoke','rotate','backup','recover'].includes(a.action))
+    check(['create','join','login','logout','invite','cancel','role','revoke','rotate','backup','recover','dispatch'].includes(a.action))
     check(a.subject===''&&a.detail==='')
    }
   }

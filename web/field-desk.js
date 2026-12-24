@@ -157,7 +157,7 @@ const FieldDesk=(()=>{
   if(editing)return
   const study=current(),{all,design,shown,pooled}=analysis()
   const source=study?{...study,design:undefined}:null
-  save('field-'+(study?.id||'local')+'.json',JSON.stringify({version:'2.7.6',
+  save('field-'+(study?.id||'local')+'.json',JSON.stringify({version:'2.8.0',
    origin:study?'published':isExample(local)?'synthetic':'local',source,design,view:pooled?'pooled':'separate',
    original:all,pooled:pooled?shown:null,unit:'Rates as fractions. Positive delta favors treatment. Money in original currency.',
    method:'Newcombe interval with Bonferroni correction per control family. Original allocation check uses planned weights only. Bounds are not confidence intervals. Net is an estimate over treatment volume. No currency conversion.'},null,2))

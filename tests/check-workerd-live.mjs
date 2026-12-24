@@ -158,6 +158,26 @@ try{
   return report.archive?.items.find(x=>x.kind==='daily')
  },'fresh SQLite archive alarm',16000)
  assert.equal((await call(owner,'snapshotDownload',{id:daily.id})).file.sha256,daily.sha256)
+ // Dispatch uses the same authenticated room and change notifications. Keep
+ // its ordinal queue separate from revisions, even across a full rewind.
+ const queueId=crypto.randomUUID(),past=Date.now()-30000
+ const manifest={id:queueId,kind:'contact',dues:Array(500).fill(past)}
+ const created=await call(owner,'dispatchCreate',manifest)
+ assert.equal(created.dispatch.board.tasks.length,500)
+ await event(second,created.stamp)
+ const claim={id:queueId,no:1,version:0,requestId:crypto.randomUUID(),op:'claim'}
+ const claims=await Promise.all([call(editor,'dispatchUpdate',claim),call(editor,'dispatchUpdate',claim)])
+ assert.equal(claims[0].stamp,claims[1].stamp)
+ await event(first,claims[0].stamp)
+ assert.deepEqual((await call(editor,'sync')).dispatchDue,{mine:1,overdue:1})
+ await call(owner,'dispatchUpdate',{...claim,requestId:crypto.randomUUID()},409)
+ const done={...claim,requestId:crypto.randomUUID(),op:'done',version:1,at:past,cost:8.25,reason:''}
+ const finished=await call(editor,'dispatchUpdate',done)
+ await event(first,finished.stamp)
+ assert.equal(finished.dispatch.boards[0].done,1)
+ assert.equal(finished.dispatch.boards[0].open,499)
+ assert(!JSON.stringify(first.events).includes(queueId))
+ assert(!JSON.stringify(second.events).includes(queueId))
  const preview=await call(owner,'recoveryPreview',{id:manual.id})
  assert.equal(preview.impact.changed,1)
  const confirm={id:manual.id,token:preview.token,confirmation:'RESTORE'}
@@ -172,6 +192,12 @@ try{
  await call(owner,'recover',{id:undoId,token:undo.token,confirmation:'RESTORE'})
  assert.equal((await call(editor,'detail',{id:published.experiment.id})).experiment.stage,'approved')
  console.log('PASS · separate SQLite object, real workerd alarm, snapshot download, restore, stale-client refusal and undo')
+ await call(editor,'dispatchUpdate',done,409)
+ const trace=(await call(owner,'dispatchHistory',{id:queueId,no:1})).dispatch
+ assert.equal(trace.board.tasks[0].state,'done')
+ assert.deepEqual(trace.history.map(x=>x.op),['claim','done'])
+ assert.equal(trace.history[1].cost,8.25)
+ console.log('PASS · workerd 500 anonymous tasks, live reminders, idempotent claims and durable execution after restore')
  await call(owner,'revoke',{id:editor.actor.id,previous:'editor'})
  await until(()=>second.closed,'editor disconnect')
  assert.equal(second.closed,4401)

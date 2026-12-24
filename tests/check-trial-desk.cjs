@@ -59,7 +59,7 @@ const body=String.raw`
  R.request();await R.accept()
  assert.equal(R.active().rows.length,80)
  T.openCurrent();check()
- const f={elements:{fresh:{checked:true},action:{value:'<new review>'},baseline:{value:'20'},mde:{value:'8'},loss:{valueAsNumber:200},fixed:{valueAsNumber:100},seed:{valueAsNumber:23}}}
+ const f={elements:{cap:{valueAsNumber:50},minutes:{valueAsNumber:8},hours:{valueAsNumber:8},lead:{value:'Private lead'},actualFixed:{value:'',valueAsNumber:NaN},fresh:{checked:true},action:{value:'<new review>'},baseline:{value:'20'},mde:{value:'8'},loss:{valueAsNumber:200},fixed:{valueAsNumber:100},seed:{valueAsNumber:23}}}
  T.estimate(f);assert.match($('#trialEstimate').textContent,/658/)
  T.lock(f);assert.equal(T.editable(),false)
  approve=true;T.lock(f);assert.ok(T.editable())

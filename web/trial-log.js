@@ -35,7 +35,7 @@ const TrialLog=(()=>{
    row.damage=null
   }
  }
- const stateOf=r=>[r.id,r.arm,r.raw,r.outcomeHistory.length,r.trialHistory.length,...fields.map(k=>r[k])]
+ const stateOf=r=>[r.id,r.arm,r.raw,r.executionVersion,r.outcomeHistory.length,r.trialHistory.length,...fields.map(k=>r[k])]
  function preview(b,text){
   if(!b.trial||b.demo)fail('当前实验不可修改。','This trial cannot be edited.')
   if(typeof text!=='string'||text.length>2000000)fail('文件过大。','File too large.')
@@ -58,17 +58,19 @@ const TrialLog=(()=>{
     bad('损失需关联实际结果，按时的损失必须为零。','Loss requires an outcome and must be zero for on-time cases.')
    const diff=fields.filter(k=>r[k]!==next[k])
    if(!diff.length)return
+   if(r.arm==='B'&&b.trial.execution?.link&&diff.some(k=>k==='cost'||k==='received'))
+    bad('B 组执行情况和成本已由团队管理，请留空并到团队任务中核对。','B exposure and cost come from Team. Leave them blank and check the shared board.')
    const correction=diff.some(k=>r[k]!=null)
    if(correction)corrections++
    changes.push(Object.freeze({id,arm,next:Object.freeze(next),correction,diff:Object.freeze(diff),before:Object.freeze(Object.fromEntries(fields.map(k=>[k,r[k]])))}))
   })
   const result=Object.freeze({changes:Object.freeze(changes),corrections,skipped:incoming.length-changes.length})
-  pending.set(result,{b,trial:b.trial,revisions:b.rows.map(stateOf)})
+  pending.set(result,{b,trial:b.trial,link:b.trial.execution?.link,revisions:b.rows.map(stateOf)})
   return result
  }
  function apply(b,update){
   const state=pending.get(update)
-  if(!state||state.b!==b||b.trial!==state.trial||b.rows.length!==state.revisions.length||
+  if(!state||state.b!==b||b.trial!==state.trial||state.link!==b.trial.execution?.link||b.rows.length!==state.revisions.length||
      b.rows.some((r,i)=>stateOf(r).some((v,k)=>v!==state.revisions[i][k])))
     fail('预览已过期，请重新导入。','Preview expired. Import again.')
   const now=new Date().toISOString(),rows=new Map(b.rows.map(r=>[r.id,r]))
@@ -80,6 +82,7 @@ const TrialLog=(()=>{
     else r.trialHistory.push({...h,field})
     r[field]=next[field]
    }
+   if(typeof Intervention!=='undefined')Intervention.fromCSV(r,diff,now)
   }
   pending.delete(update)
   return update.changes.length

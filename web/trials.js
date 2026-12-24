@@ -2,18 +2,18 @@
 // case and no separate join or second editable copy is needed.
 const TrialDesk=(()=>{
  const {tr,number,fixed,rate,points,money,domains,stamp,title,stats,note,box,original,section}=StudyUI
- const C=TrialCore,L=TrialLog
+ const C=TrialCore,L=TrialLog,X=ActionDesk
  let currentId=null,demo=null,notice='',preview=null,generation=0,tab=0
  const tracked=()=>RiskDesk.tracked()
  const selected=()=>demo||tracked().find(b=>b.id===currentId)||tracked().find(b=>b.trial)||tracked().find(L.pristine)||tracked()[0]
  const editable=()=>!!selected()?.trial&&!demo
- const action=b=>b.demo?tr('提前核对工单与时限','Check cases and deadlines early'):original(b.trial.action)
+ const action=b=>b.practice?tr('超时前主动联系','Contact before the deadline'):b.demo?tr('提前核对工单与时限','Check cases and deadlines early'):original(b.trial.action)
  const span=(ci,fmt)=>ci?fmt(ci[0])+' ～ '+fmt(ci[1]):'—'
  function leave(){generation++;preview=null;notice=''}
  function restore(ref=null){
-  leave();demo=null
+  leave();demo=null;X.reset()
   currentId=tracked().find(b=>b.id===ref?.id)?.id||null
-  tab=currentId&&[0,1,2].includes(ref.tab)?ref.tab:0
+  tab=currentId&&[0,1,2,3].includes(ref.tab)?ref.tab:0
  }
  function snapshot(){
   const b=selected()
@@ -27,12 +27,16 @@ const TrialDesk=(()=>{
   go(23)
  }
  function openCurrent(){choose(tracked().indexOf(RiskDesk.active()))}
- function example(){restore();demo=TrialDemo.make();tab=1;go(23)}
+ function example(){restore();demo=X.decorate(TrialDemo.make());tab=1;go(23)}
+ function practice(){
+  if(demo?.practice&&!confirmUI(tr('重置本次演练？','Reset this rehearsal?')))return
+  restore();demo=X.sandbox();tab=3;go(23)
+ }
  function missing(){
-  if(!demo)return
+  if(!demo||demo.practice)return
   leave()
   const drop=!demo.masked
-  demo=TrialDemo.make()
+  demo=X.decorate(TrialDemo.make())
   if(drop){
    let count=0
    for(const row of demo.rows)if(row.arm==='B'&&count++<100){row.outcome=null;row.damage=null}
@@ -47,8 +51,9 @@ const TrialDesk=(()=>{
    (options?'<select aria-label="'+tr('选择实验批次','Trial batch')+'" onchange="TrialDesk.choose(+this.value)">'+(demo?'<option selected disabled>'+tr('模拟干预实验','Simulated trial')+'</option>':'')+options+'</select>':
     '<b>'+tr('尚无本机跟踪批次','No tracked batches yet')+'</b>')+
    '<div class="row">'+(demo?btn(tr('退出模拟','Exit demo'),'TrialDesk.choose(-1)','secondary'):btn(tr('体验模拟实验','Try simulated trial'),'TrialDesk.example()',b?'tiny':'primary'))+
-   btn(tr('导入新批次','New batch'),'RiskDesk.batchPage()','tiny')+'</div></div></section>'
+   btn(labLabel(),'TrialDesk.practice()',demo?'tiny':'secondary')+btn(tr('导入新批次','New batch'),'RiskDesk.batchPage()','tiny')+'</div></div></section>'
  }
+ function labLabel(){return demo?.practice?tr('重新演练','Reset rehearsal'):tr('试跑 1,000 笔工单','Rehearse 1,000 tickets')}
  function design(b){
   const eligible=L.pristine(b)
   const field=(k,t,d,min,max,step='0.01')=>'<label>'+t+'<input required name="'+k+'" type="number" min="'+min+'" max="'+max+'" step="'+step+'" value="'+d+'"></label>'
@@ -65,7 +70,7 @@ const TrialDesk=(()=>{
    field('fixed',tr('推广固定投入（元）','Rollout fixed cost (¥)'),500,0,1e9)+
    '<label>'+tr('B 组额外措施','Additional action for B')+'<input name="action" required maxlength="100" placeholder="'+tr('提前复查交期，勿填个人信息','Check ETA early. Omit private details.')+'"></label></div>'+
    '<p>'+tr('按原始风险每 20 个百分点分层，层内按 1∶1 随机分配。每笔只入组一次。目标样本量按独立个体、双侧 5% 显著性水平、80% 把握度估算。','Randomize 1:1 within 20-point risk bands. Enroll each case once. Sample size assumes independent units, two-sided 5% significance and 80% power.')+'</p>'+
-   (eligible?'<label class="toggle"><input type="checkbox" name="fresh" required>'+tr('确认尚未干预或获知结果，组间独立，额外措施已获授权。','No intervention or outcome yet. Units are independent and the extra action is authorized.')+'</label><button class="primary" type="submit">'+tr('锁定方案并随机分组','Lock plan and randomize')+'</button>':'')+
+   (eligible?X.fields()+'<label class="toggle"><input type="checkbox" name="fresh" required>'+tr('确认尚未干预或获知结果，组间独立，额外措施已获授权。','No intervention or outcome yet. Units are independent and the extra action is authorized.')+'</label><button class="primary" type="submit">'+tr('锁定方案并随机分组','Lock plan and randomize')+'</button>':'')+
    '<p id="trialError" role="alert" class="ocError"></p></form>',tag(tr('事前设计','Prospective'),'blue'))
  }
  function sizeText(base,mde,b){
@@ -77,16 +82,20 @@ const TrialDesk=(()=>{
     (plan.total>5000?tr(' 超出单批 5,000 笔上限，请另行组织更大样本的实验。',' Larger than the 5,000-case batch limit. Plan a larger study separately.'):'')
   }catch(e){return e.message}
  }
- function estimate(f){$('#trialEstimate').textContent=sizeText(+f.elements.baseline.value/100,+f.elements.mde.value/100,selected())}
+ function estimate(f){$('#trialEstimate').textContent=sizeText(+f.elements.baseline.value/100,+f.elements.mde.value/100,selected());if(L.pristine(selected()))X.estimate(selected(),f.elements)}
  function lock(f){
   const b=selected(),x=f.elements
   try{
    if(!x.fresh.checked)throw Error(tr('请先确认实验条件。','Confirm eligibility first.'))
    const plan=L.plan(b,{baseline:+x.baseline.value/100,mde:+x.mde.value/100,loss:x.loss.valueAsNumber,fixed:x.fixed.valueAsNumber,seed:x.seed.valueAsNumber,action:x.action.value})
-   const n=b.rows.length
+   const n=b.rows.length,execution=X.setup(b,f,plan.seed)
    if(!confirmUI(tr('将在本机固定 ','Lock allocation for ')+n+tr(' 笔记录的分组。本批次内分组固定，请勿通过删除或恢复快照重抽。不会向外发送任务。',' cases locally? Do not re-enroll via snapshot or deletion. No external dispatch.')+(n<plan.planned?tr(' 当前样本不足，仅作探索。',' Under target. Exploratory only.'):'')))return
-   L.lock(b,plan)
-   currentId=b.id;leave();tab=0;render();persist()
+   // Publish the plan and its task list together, or leave the batch untouched.
+   const staged=structuredClone(b)
+   L.lock(staged,plan);Intervention.init(staged,execution)
+   if(globalThis.crypto?.randomUUID)staged.trial.execution.key=crypto.randomUUID()
+   Object.assign(b,staged)
+   currentId=b.id;leave();tab=3;render();persist()
   }catch(e){$('#trialError').textContent=e.message}
  }
  function template(){
@@ -150,10 +159,12 @@ const TrialDesk=(()=>{
  }
  function runSummary(b,m){
   const t=b.trial
-  return section((demo?tr('模拟批次','Simulation'):domains[b.model])+' · '+esc(b.id),
+  return section((b.practice?tr('工单超时前主动联系','Contact before breach'):demo?tr('模拟批次','Simulation'):domains[b.model])+' · '+esc(b.id),
    '<p>'+tr('A 组维持常规流程。B 组在相同流程上增加一项措施。','A follows the usual process. B receives one additional action.')+' <b>'+action(b)+'</b></p>'+
    '<div class="studyConditions"><span>'+tr('计划样本 ','Planned ')+number(t.planned)+'</span><span>'+tr('实际分组 ','Allocated ')+number(m.n)+'</span><span>'+tr('基准 ','Baseline ')+rate(t.baseline,1)+'</span><span>MDE '+points(t.mde)+'</span><span>'+tr('随机种子 ','Seed ')+t.seed+'</span></div>'+
-   (demo?'<div class="row studyDemo">'+note(tr('1,000 笔均为合成数据。干预接受率和降险幅度由模拟器预设，金额只用于演示。','All 1,000 records are synthetic. Uptake and risk reduction are programmed. Money is illustrative.'),true)+
+   (b.practice?'<div class="row ixExercise">'+note(tr('演练数据 · 同日 1,000 笔，风险 30%，复核阈值 25%。本次修改仅在演练中生效，无对外联系。','Practice only · 1,000 same-day tickets, risk 30%, review threshold 25%. Changes stay in this rehearsal. No external contact.'))+
+    (!b.simulated?btn(tr('模拟剩余执行与结果','Simulate remaining cases'),'ActionDesk.simulate()','primary'):btn(tr('查看本次收支','View trial finances'),'TrialDesk.show(2)','secondary'))+'</div>':
+    demo?'<div class="row studyDemo">'+note(tr('1,000 笔均为合成数据。干预接受率和降险幅度由模拟器预设，金额只用于演示。','All 1,000 records are synthetic. Uptake and risk reduction are programmed. Money is illustrative.'),true)+
     btn(b.masked?tr('恢复全部结果','Restore all outcomes'):tr('模拟 B 组缺失 100 笔','Hide 100 B outcomes'),'TrialDesk.missing()','tiny')+'</div>':'<p>'+stamp(t.created)+' · '+tr('方案已锁定，需人工执行额外措施。','Assignment locked. Carry out the additional action manually.')+'</p>'),
    tag(demo?tr('模拟实验','Simulated trial'):tr('分组已固定','Locked'),demo?'warm':'blue'))
  }
@@ -204,19 +215,21 @@ const TrialDesk=(()=>{
   let html=title(tr('干预实验','Intervention trial'),tr('先固定分组，再跟踪实际执行、逾期结果与成本。','Freeze assignment before tracking exposure, outcomes and costs.'),btn(tr('查看真实实验','View field experiments'),'go(24)','secondary')+btn(tr('预警复核 →','Risk reviews →'),'TrialDesk.review()','tiny'))+controls(b)
   if(!b?.trial)return html+design(b)
   const m=C.evaluate(b.rows,b.trial)
-  return html+runSummary(b,m)+'<div class="riskTabs">'+tr(['分组与回填','效果评估','收益验证'],['Allocation and outcomes','Effect','Economics']).map((k,i)=>btn(k,'TrialDesk.show('+i+')',tab===i?'chosen':'')).join('')+'</div>'+
-    note(esc(notice),tab===0)+(tab===0?operations(b):tab===1?result(m,b.trial):finance(m))
+  return html+runSummary(b,m)+'<div class="riskTabs">'+[0,3,1,2].map(i=>btn(tr(['分组与回填','效果评估','收益验证','干预执行'],['Allocation and outcomes','Effect','Economics','Execution'])[i],'TrialDesk.show('+i+')',tab===i?'chosen':'')).join('')+'</div>'+
+    note(esc(notice),tab===0)+(tab===0?operations(b):tab===3?X.view(b):tab===1?result(m,b.trial):Benefits.view(b,m)+X.settlement(b)+finance(m))
  }
  function report(){
   const b=selected()
   if(!b?.trial)return
   const t=b.trial,m=C.evaluate(b.rows,t)
   const spend=m.economics.incrementalCost==null?null:m.economics.incrementalCost*m.n+t.fixed
-  save(t.id+'-report.json',JSON.stringify({version:'2.7.6',model:b.model,simulated:!!demo,maskedOutcomes:demo?.masked?100:0,
-   design:{...t,allocation:'1:1 within five raw-risk bands',endpoint:'ITT A minus B late rate',alpha:.05,power:.8},
+  save(t.id+'-report.json',JSON.stringify({version:'2.8.0',model:b.model,simulated:!!demo,maskedOutcomes:demo?.masked?100:0,
+   execution:X.summary(b),trialFinances:Benefits.summarize(b,m),
+   capacity:t.execution?{cap:t.execution.cap,minutes:t.execution.minutes,hours:t.execution.hours}:null,
+   design:{id:t.id,action:t.action,planned:t.planned,seed:t.seed,loss:t.loss,fixed:t.fixed,baseline:t.baseline,mde:t.mde,created:t.created,allocation:'1:1 within five raw-risk bands',endpoint:'ITT A minus B late rate',alpha:.05,power:.8},
    evaluation:m,addedSpend:spend,roiAssumed:spend>0&&m.economics.totalNet!==null?m.economics.totalNet/spend:null,
    roiRecorded:spend>0&&m.economics.observed?m.economics.observed.totalNet/spend:null,
    interpretation:demo?'Synthetic simulation only. No measured real-world intervention.':'Projected rollout at the same volume. Check eligibility, independence and completeness before interpreting.'},null,2))
  }
- return {view,review,snapshot,missing,restore,leave,selected,editable,openCurrent,choose,example,show,estimate,lock,template,audit,upload,load,apply,report}
+ return {view,review,practice,snapshot,missing,restore,leave,selected,editable,openCurrent,choose,example,show,estimate,lock,template,audit,upload,load,apply,report}
 })()
