@@ -228,7 +228,7 @@ const TrialDesk=(()=>{
   if(!b?.trial)return
   const t=b.trial,m=C.evaluate(b.rows,t)
   const spend=m.economics.incrementalCost==null?null:m.economics.incrementalCost*m.n+t.fixed
-  save(t.id+'-report.json',JSON.stringify({version:'2.8.1',model:b.model,simulated:!!demo,maskedOutcomes:demo?.masked?100:0,
+  save(t.id+'-report.json',JSON.stringify({version:'2.9.0',model:b.model,simulated:!!demo,maskedOutcomes:demo?.masked?100:0,
    execution:{...X.summary(b),shared:!!t.execution?.link,lastTeamPull:t.execution?.link?.syncedAt??null},trialFinances:Benefits.summarize(b,m),valueAnalysis:ValueDesk.report(b,m),
    capacity:t.execution?{cap:t.execution.cap,minutes:t.execution.minutes,hours:t.execution.hours}:null,
    design:{id:t.id,action:t.action,planned:t.planned,seed:t.seed,loss:t.loss,fixed:t.fixed,baseline:t.baseline,mde:t.mde,created:t.created,allocation:'1:1 within five raw-risk bands',endpoint:'ITT A minus B late rate',alpha:.05,power:.8},

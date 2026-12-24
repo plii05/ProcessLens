@@ -1,0 +1,121 @@
+{
+  "type": "helpdesk-equal-budget",
+  "source": "https://data.mendeley.com/datasets/39bp3vv62t/1",
+  "evidence": "Historical routing replay. Monetary amounts and prevention are assumptions. No observed savings.",
+  "cut": "2012-01-25T16:58:57.000Z",
+  "train": 1843,
+  "deadlineHours": 72,
+  "excluded": {
+    "closed": 336,
+    "expired": 29
+  },
+  "timing": "At the midnight after event two, remove prior A6 and already due cases. Rank by arrival, earliest due or original full risk. No carryover.",
+  "feasibility": "Assume parallel reviews starting at midnight. Only hits with review completion at or before the deadline count toward benefits. All reviews incur labor.",
+  "pairing": {
+    "target": "Risk hits minus earliest deadline hits",
+    "blocks": "start day, with queue day as sensitivity",
+    "method": "Paired percentile bootstrap of total differences. Fitted scores and assignments fixed.",
+    "draws": 2000,
+    "seed": 290
+  },
+  "settings": {
+    "cap": 2,
+    "minutes": 10,
+    "wage": 60,
+    "value": 200,
+    "prevention": 10
+  },
+  "currency": "CNY",
+  "summary": {
+    "eligible": 897,
+    "queued": 532,
+    "late": 343,
+    "days": 152,
+    "starts": 147,
+    "reviews": 274,
+    "firstInHits": 188,
+    "deadlineHits": 192,
+    "riskHits": 174,
+    "difference": -18,
+    "onlyRisk": 42,
+    "onlyDeadline": 60,
+    "interval95": [
+      -38,
+      1
+    ],
+    "queueInterval95": [
+      -29,
+      -8
+    ],
+    "scenarioHours": 45.666666666666664,
+    "scenarioCost": 2740
+  },
+  "policies": [
+    {
+      "id": "fifo",
+      "reviews": 274,
+      "hits": 188,
+      "feasibleHits": 188,
+      "tooLateHits": 0,
+      "misses": 155,
+      "falseAlarms": 86,
+      "precision": 0.6861313868613139,
+      "recall": 0.5481049562682215,
+      "breakEven": 0.07287234042553191,
+      "scenarioNet": 1020
+    },
+    {
+      "id": "deadline",
+      "reviews": 274,
+      "hits": 192,
+      "feasibleHits": 192,
+      "tooLateHits": 0,
+      "misses": 151,
+      "falseAlarms": 82,
+      "precision": 0.7007299270072993,
+      "recall": 0.5597667638483965,
+      "breakEven": 0.07135416666666666,
+      "scenarioNet": 1100
+    },
+    {
+      "id": "risk",
+      "reviews": 274,
+      "hits": 174,
+      "feasibleHits": 174,
+      "tooLateHits": 0,
+      "misses": 169,
+      "falseAlarms": 100,
+      "precision": 0.635036496350365,
+      "recall": 0.5072886297376094,
+      "breakEven": 0.07873563218390804,
+      "scenarioNet": 740
+    }
+  ],
+  "sensitivity": [
+    {
+      "preventionPct": 0,
+      "fifo": -2740,
+      "deadline": -2740,
+      "risk": -2740
+    },
+    {
+      "preventionPct": 5,
+      "fifo": -860,
+      "deadline": -820,
+      "risk": -1000
+    },
+    {
+      "preventionPct": 10,
+      "fifo": 1020,
+      "deadline": 1100,
+      "risk": 740
+    },
+    {
+      "preventionPct": 20,
+      "fifo": 4780,
+      "deadline": 4940,
+      "risk": 4220
+    }
+  ],
+  "realizedNet": null
+}

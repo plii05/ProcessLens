@@ -13,6 +13,7 @@ const get=async(e=env,cookie='')=>(await worker.fetch(new Request(endpoint,{head
 const post=(path,body={},headers={})=>worker.fetch(new Request(origin+'/api/'+path,{method:'POST',
  headers:{origin,'content-type':'application/json','x-processlens':'1',...headers},body:JSON.stringify(body)}),env)
 globalThis.fetch=async()=>assert.fail('unexpected upstream call')
+assert.equal((await get()).version,JSON.parse(readFileSync('package.json','utf8')).version)
 for(const [override,issue] of [
  [{OPENAI_API_KEY:' '},'KEY_MISSING'],[{PROCESSLENS_PASSWORD:''},'PASSWORD_MISSING'],
  [{PROCESSLENS_PASSWORD:'short'},'PASSWORD_INVALID'],[{PROCESSLENS_PASSWORD:'sk-'+password},'PASSWORD_INVALID'],

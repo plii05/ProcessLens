@@ -28,6 +28,10 @@
 
 我在本机回填数据上实现了带正则化的逻辑回归重训、时间切分、版本回退和并行评分。在[公开数据回放](Learning-replay.md)中，波士顿的候选模型用更少的复核名额多识别出 91 笔历史逾期，但概率误差差值区间包含零，因此保留原分派。我另行开发了[分层随机实验](Intervention-study.md)，在 1,000 笔模拟记录上验证样本量规划、按最初分组估计效果、缺失敏感性分析和两种收益口径。
 
+## 模型排序能比简单规则多发现问题吗？
+
+我把每日上限固定为两笔，只用决策时可见的工单状态进行[同等名额回放](Impact-replay.md)。三种策略各复核 274 笔，按临期顺序命中 192 笔最终超时的工单，风险模型命中 174 笔。按工单开始日配对重采样后，差值的 95% 区间为 [−38, +1]。我保留临期规则作为下一轮的对照，并设计了人工计时和配对账单核验，用来区分命中、节省的工时与实际支出。
+
 ## 面试开场
 
 我从运营团队的一个具体决策开始做这个项目。假如归档时限缩短半天，复核团队能不能接得住？我先用模拟订单重建流程，把规则变化转成可核对的单号和工作量。随后我在公开工单上按时间切分训练集和测试集，比较七种预警方案。完整模型能发现更多超时，但复核成本也更高，所以我把名额和成本做成可调参数。对 AI 助手，我保留每次模型的原始预测，逐个移除校验模块，确认材料字段核对对结果贡献最大。
@@ -52,6 +56,7 @@ How much extra work does a tighter deadline create? I built ProcessLens to recon
 - **Assistant evaluation.** On [100 new synthetic cases](PL100-v3.md), the model alone passed 81 and the combined system passed 100. In the earlier B study, removing source-field checks reduced document passes from 46 to 31 out of 50. The explanation tests screen wording and suggested checks only.
 - **Historical replay.** I compared seven warning policies using a chronological split of 3,804 public Helpdesk tickets. Among 897 eligible test tickets, raising the daily review limit from two to four flagged 23 additional breaches at the cost of 41 extra reviews. The replay cannot establish how many breaches intervention would prevent.
 
+- **[Equal-capacity replay](Impact-replay.md#equal-budget-replay).** With 274 reviews per strategy the earliest deadline rule flagged 192 eventual breaches and the risk model flagged 174. I kept the simpler comparator and implemented timed tasks and paired invoice analysis to test operational value separately.
 - **[Model updates](Learning-replay.md#english).** I implemented regularized logistic refits, later-period comparisons and parallel scoring. Boston's candidate flagged 91 additional historical delays with 19 fewer assignments. The paired interval for the Brier difference crossed zero.
 - **[Intervention design](Intervention-study.md#english).** I implemented stratified assignment, intention-to-treat estimates, missing-data bounds and rollout economics. A synthetic 1,000-case study tests the analysis workflow. A real pilot is still needed to measure impact.
 

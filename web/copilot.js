@@ -165,11 +165,13 @@ async function sendAI(){
  const n=++reqNo,input=aiInput()
  aiPending=true;advice=null;render()
  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),75000)
+ const ticket=typeof ImpactUsage!=='undefined'?ImpactUsage.begin():null
  try{
  const r=await fetch('/api/assist',{method:'POST',redirect:'error',signal:controller.signal,headers:{'Content-Type':'application/json','X-ProcessLens':'1'},body:JSON.stringify({task:modeAI,input})})
  const text=await r.text()
  let body
  try{body=JSON.parse(text)}catch{}
+ if(ticket)ImpactUsage.finish(ticket,r.ok&&!!body?.result,body)
  if(n===reqNo&&r.ok&&body?.result&&modeAI==='document'){
   const local=localAI(input)
   body.warnings??=[]
@@ -178,7 +180,7 @@ async function sendAI(){
  }
  if(r.status===401)connection.authenticated=false
  if(n===reqNo)advice=r.ok&&body?.result?body:{error:body?.message||'工作台响应格式异常 [HTTP '+r.status+']'}
- }catch{if(n===reqNo)advice={error:controller.signal.aborted?'浏览器等待超过 75 秒，未自动重试。 [CLIENT_TIMEOUT]':'浏览器未能连接工作台服务。 [CLIENT_NETWORK]'}}
+ }catch{if(ticket)ImpactUsage.finish(ticket,false,null);if(n===reqNo)advice={error:controller.signal.aborted?'浏览器等待超过 75 秒，未自动重试。 [CLIENT_TIMEOUT]':'浏览器未能连接工作台服务。 [CLIENT_NETWORK]'}}
  finally{clearTimeout(timer);if(n===reqNo){aiPending=false;render()}}
 }
 function copilot(){

@@ -8,7 +8,7 @@ function initDesk(){
  agentText='';proposal=null;agentLog=null;selectedGate='hours';positions={};zoom=1
 }
 function picture(){
- return {decisions:DecisionDesk.snapshot(),fieldStudies:FieldDesk.snapshot(),trialSelection:TrialDesk.snapshot(),learning:ModelDesk.snapshot(),tracking:RiskDesk.snapshot(),industries:Industries.snapshot(),shipping:Ship.snapshot(),reviewSettings:[...reviewSettings],studyHours,studyClean,spaceName,ctrl,pathA,pathB,priorRuns,signals,rows:d.rows,title,rule,rev,run,holds,steps,standard,owners,docs,training,budget,mins,sla,limit,positions,zoom,floor:Number.isFinite(floor)&&floor>=16&&floor<=100?floor:35,agentLog,page,currentBatch,settings,rsTab,onPublic}
+ return {impact:ImpactDesk.snapshot(),decisions:DecisionDesk.snapshot(),fieldStudies:FieldDesk.snapshot(),trialSelection:TrialDesk.snapshot(),learning:ModelDesk.snapshot(),tracking:RiskDesk.snapshot(),industries:Industries.snapshot(),shipping:Ship.snapshot(),reviewSettings:[...reviewSettings],studyHours,studyClean,spaceName,ctrl,pathA,pathB,priorRuns,signals,rows:d.rows,title,rule,rev,run,holds,steps,standard,owners,docs,training,budget,mins,sla,limit,positions,zoom,floor:Number.isFinite(floor)&&floor>=16&&floor<=100?floor:35,agentLog,page,currentBatch,settings,rsTab,onPublic}
 }
 function applyPicture(s){
  const data=mine(s.rows)
@@ -18,7 +18,7 @@ function applyPicture(s){
  holds=Object.assign(Object.create(null),s.holds);owners=s.owners;docs=Object.assign(Object.create(null),s.docs);training=s.training
  budget=s.budget;mins=s.mins;sla=s.sla;limit=s.limit;positions=s.positions;zoom=s.zoom;floor=s.floor;agentLog=s.agentLog
  currentBatch=s.currentBatch||null;settings={...defaults(),...s.settings};rsTab=s.rsTab||0;onPublic=!!s.onPublic
- Ship.restore(s.shipping);Industries.restore(s.industries);RiskDesk.restore(s.tracking);ModelDesk.restore(s.learning);TrialDesk.restore(s.trialSelection);FieldDesk.restore(s.fieldStudies);DecisionDesk.restore(s.decisions)
+ Ship.restore(s.shipping);Industries.restore(s.industries);RiskDesk.restore(s.tracking);ModelDesk.restore(s.learning);TrialDesk.restore(s.trialSelection);FieldDesk.restore(s.fieldStudies);DecisionDesk.restore(s.decisions);ImpactDesk.restore(s.impact)
  reviewSettings=reviewDefaults.map((v,i)=>{const x=s.reviewSettings?.[i];return Number.isInteger(x)&&x>=0&&x<=reviewMax[i]?x:v})
  studyHours=[24,48,72,120,168].includes(s.studyHours)?s.studyHours:72;studyClean=s.studyClean!==false
  go(s.page)
@@ -205,6 +205,7 @@ async function boot(){
   if(location.hash==='#learning')go(22)
   if(location.hash==='#learning-demo')ModelDesk.example('boston311')
   const fieldRoute=()=>{
+   if(/^#impact(?:-|$)/.test(location.hash||''))return ImpactDesk.route(location.hash)
    if(location.hash==='#execution')return TrialDesk.practice()
    if(location.hash==='#benefits')return TrialDesk.returnsDemo()
    if(location.hash==='#trials')return go(23)
@@ -306,7 +307,7 @@ async function clearDesk(){
   dlg.close()
   if(state!=='ok')return vaultState(state)
   vaultWatch(marker);vaultSignal();vaultDraft='';vaultCopies=[];marks=[];spaceKeys=[];spaceName='默认工作区'
-  RiskDesk.restore();ModelDesk.restore();TrialDesk.restore();FieldDesk.restore();DecisionDesk.restore();restoreDemo()
+  RiskDesk.restore();ModelDesk.restore();TrialDesk.restore();FieldDesk.restore();DecisionDesk.restore();ImpactDesk.restore();restoreDemo()
   vaultSignature=vaultKey(picture());vaultDirty=false;vaultState()
  }catch{toast(vaultText('清空失败，请稍后重试','Could not clear local data. Try again.'))}
  finally{ready=true;if(vaultDirty)persist()}

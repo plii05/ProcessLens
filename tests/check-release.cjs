@@ -4,7 +4,7 @@ const phrases=new Set()
 const el={value:'',close(){},showModal(){},set innerHTML(s){for(let t of s.replace(/<[^>]*>/g,'\n').split('\n'))if(/[一-鿿]/.test(t))phrases.add(t.trim())}}
 vm.runInNewContext(code+String.raw`
 restoreDemo();english=true
-for(let i=0;i<27;i++)go(i)
+for(let i=0;i<28;i++)go(i)
 for(let i=0;i<4;i++){rsTab=i;go(13)}
 for(let i=0;i<3;i++){boardMode=i;go(5)}
 commitRun(config(),'手动')
@@ -65,5 +65,5 @@ for(const cap of [0,2,4])for(english of [false,true]){
 }
 const old=picture();delete old.reviewSettings;delete old.studyClean;delete old.studyHours;applyPicture(old)
 assert.equal(reviewSettings[1],2);assert.equal(studyHours,72);assert.equal(studyClean,true)
-console.log('PASS · UI text across 27 views and 11 scenarios, CSV, reopened tasks, snapshots and study export parity')
+console.log('PASS · UI text across 28 views and 11 scenarios, CSV, reopened tasks, snapshots and study export parity')
 `,{assert:require("node:assert/strict"),phrases,console,atob,structuredClone,clearTimeout,document:{querySelector:()=>el},window:{scrollTo(){}}})

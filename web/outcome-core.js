@@ -63,7 +63,7 @@ const OutcomeCore=(()=>{
    const task=status==='review'?{state:'pending',owner:'',action:'',history:[]}:null
    return {id:row.id,start,due,raw,risk,status,task,outcome:null,outcomeHistory:[]}
   })
-  return {id,model,version:'2.8.1',created,policy,priorUsage:prior,rows}
+  return {id,model,version:'2.9.0',created,policy,priorUsage:prior,rows}
  }
  // Reordering a CSV, switching calibrators or changing staffing does not create new cases.
  function sameCohort(batch,model,queue){

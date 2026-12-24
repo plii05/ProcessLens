@@ -232,7 +232,7 @@ const Industries=(()=>{
    return
   }
   const {id,cuts,end,counts,excluded,validation,test,drift,intervals,selected}=model()
-  save(id+'-audit.json',JSON.stringify({version:'2.8.1',id,cuts,end,counts,excluded,validation,test,drift,intervals,closureAudit:index===0?risk_audit:null,validationPick:selected,
+  save(id+'-audit.json',JSON.stringify({version:'2.9.0',id,cuts,end,counts,excluded,validation,test,drift,intervals,closureAudit:index===0?risk_audit:null,validationPick:selected,
    assumptions:settings(),decision:decision(),batch:tab===1?IndustryBatch.summary():null,
    batchStatus:tab===0&&fromBatch&&row?.id?IndustryBatch.status(row.id):null,
    explanation:tab===0?{...score(row||example(),true),groups:groups(),scale:'raw log-odds'}:null,

@@ -192,7 +192,7 @@ const FieldDesk=(()=>{
   if(editing)return
   const study=current(),{all,design,shown,pooled}=analysis()
   const source=study?{...study,design:undefined}:null
-  save('field-'+(study?.id||'local')+'.json',JSON.stringify({version:'2.8.1',
+  save('field-'+(study?.id||'local')+'.json',JSON.stringify({version:'2.9.0',
    origin:study?'published':isExample(local)?'synthetic':'local',source,design,scenario:stores()||undefined,view:study?.evidenceOnly?'published-estimates':pooled?'pooled':'separate',
    original:all,pooled:pooled?shown:null,unit:'Rates as fractions. Positive delta favors treatment. Money in original currency.',
    method:study?.evidenceOnly?'Published effects and assigned counts only. No observed arm totals or independent reconstruction of the original regression.':

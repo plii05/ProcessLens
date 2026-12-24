@@ -178,7 +178,7 @@ async function changeSpace(i){
  const next=i<0?null:await tx('readonly',s=>s.get(key))
  if(i>=0&&!next)throw Error()
  spaceName=name
- if(next)applyPicture(next);else{RiskDesk.restore();ModelDesk.restore();TrialDesk.restore();FieldDesk.restore();DecisionDesk.restore();restoreDemo()}
+ if(next)applyPicture(next);else{RiskDesk.restore();ModelDesk.restore();TrialDesk.restore();FieldDesk.restore();DecisionDesk.restore();ImpactDesk.restore();restoreDemo()}
  const saved=await vaultCommit(picture(),before,next?key:'')
  if(saved!=='saved'){spaceName=before.spaceName;applyPicture(before);dlg.close();return}
  vaultState();dlg.close();toast('已打开 '+name)

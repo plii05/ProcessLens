@@ -38,7 +38,7 @@ function page(){
  const doc={},desk={restore(){}}
  const ctx=vm.createContext({dbStub:db,structuredClone,crypto,console,Date,setTimeout,clearTimeout,confirmUI:()=>true,
   document:{},window:{},$:(k)=>doc[k]??={value:''},toast(){},popup(){},head:(a,b)=>a+b,btn:t=>t,esc:x=>x,
-  tag:x=>x,dlg:{close(){}},RiskDesk:desk,ModelDesk:desk,TrialDesk:desk,FieldDesk:desk,DecisionDesk:desk,
+  tag:x=>x,dlg:{close(){}},RiskDesk:desk,ModelDesk:desk,TrialDesk:desk,FieldDesk:desk,DecisionDesk:desk,ImpactDesk:desk,
   title:'Default',d:{list:[]},prompt:()=>'Work copy'})
  return vm.runInContext(code+`
  db=dbStub;ready=true

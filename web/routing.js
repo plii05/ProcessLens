@@ -40,17 +40,19 @@ const RouteTrial=(()=>{
     const row={task:mode,input:{text:r.text}},base=mode==='support'?Grounding.support(r.text):PL100.local(row)
     r.mode=mode
     r.local=base.team;r.tokens=0
+    const ticket=typeof ImpactUsage!=='undefined'?ImpactUsage.begin('routing'):null
     try{
      const reply=await fetch('/api/assist',{method:'POST',redirect:'error',signal:AbortSignal.timeout(75000),
       headers:{'Content-Type':'application/json','X-ProcessLens':'1','X-ProcessLens-Eval':'routing'},body:JSON.stringify(row)})
      const data=await reply.json()
+     if(ticket)ImpactUsage.finish(ticket,reply.ok&&!!data?.result,data)
      r.tokens=data.tokens||0;r.raw=data.prediction?.team
      const out=reply.ok?(mode==='support'?data.result:PL100.hybrid(row,data,base)):null
      r.secondary=out?.secondary;r.reason=mode==='support'?out?.summary:''
      r.final=out?.team;r.review=out&&!out.risk?'否':'是'
      r.status=out?'OK':data.code||'HTTP_'+reply.status
      if(!data.prediction)stop=true
-    }catch{r.status='NETWORK';stop=true}
+    }catch{if(ticket)ImpactUsage.finish(ticket,false,null);r.status='NETWORK';stop=true}
     draw()
    }
   }

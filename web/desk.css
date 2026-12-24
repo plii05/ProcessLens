@@ -429,3 +429,33 @@ button{transition:background-color .13s,border-color .13s}button.link{font-size:
 #vdError,.vdAlert{color:#a34826}#vdError:not(:empty){margin-top:10px}
 @media(max-width:960px){.vdColumns{grid-template-columns:1fr;gap:12px}.vdScenario{grid-template-columns:1fr 1fr}}
 @media(max-width:620px){.vdAdvice,.vdScenario,.fieldScenario{grid-template-columns:1fr;gap:12px;padding:12px}.vdRow{gap:5px;font-size:13px}.vdRow input{padding:7px 3px}.vdRow span{overflow-wrap:anywhere}}
+/* Paired, operator-timed decisions */
+#itPanel{scroll-margin-top:86px;font-variant-numeric:tabular-nums}
+.itGuide,.itAnswer{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:14px 0}
+.itGuide>div,.itAssist{border-radius:10px;background:#f1f5f8;padding:14px 16px}
+.itGuide>div+div,.itAssist{background:#e6f5f1;color:#0b6258}
+.itGuide p{margin:5px 0 0;font-size:13px}
+.itProgress,.itAssist,.itEvents>div{display:flex;align-items:center;gap:12px}
+.itProgress{margin:12px 0 8px;color:var(--muted);font-size:13px}
+.itProgress progress{flex:1;height:8px;min-width:0;accent-color:var(--green)}
+.itAssist{flex-wrap:wrap;gap:5px 28px;font-size:13px;padding:10px 14px}
+.itRules{font-size:14px;color:#25475b;line-height:1.65}
+.itEvents{margin:10px 0 0}
+.itEvents>div{padding:7px 5px;border-bottom:1px solid var(--line)}
+.itEvents span{color:var(--muted);font-size:12px}
+.itEvents b{font-weight:550}.itEvents time{margin-left:auto;font-size:13px;white-space:nowrap}
+.itAnswer button{border:1px solid #7aafa9;color:#00695e;padding:12px;background:#fff;font-weight:600;line-height:1.5}
+.itAnswer button:hover,.itAnswer button:focus-visible{background:#e6f5f1}
+@media(max-width:560px){.itGuide{grid-template-columns:1fr}.itEvents>div{gap:7px;padding:6px 2px;font-size:13px}.itEvents time{font-size:12px}.itAssist{padding:8px;gap:5px 10px}}
+/* Business validation */
+.impactWrap,.impactWrap .studyStats strong,.impactWrap code{min-width:0;overflow-wrap:anywhere}
+.impactWrap .riskTabs{margin-bottom:16px}
+.impactWrap .studyCard code{display:block;padding:10px;background:#f5f8fb}
+.impactChecks,.impactFiles{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin:16px 0}
+.impactFiles,.impactChecks{justify-content:space-between}
+.impactChecks label{display:flex;align-items:center;gap:8px}
+.impactChecks input{width:17px;height:17px;margin:0;accent-color:#107b74;flex:none}
+.impactFiles label,.impactFiles input{min-width:0;max-width:100%}
+.impactFiles input{display:block;margin-top:6px}
+#impactAdjust small{color:#934a04}
+@media(max-width:560px){.impactWrap .studyFields{grid-template-columns:minmax(0,1fr)}.impactFiles label{width:100%}.impactWrap .row{flex-wrap:wrap}}

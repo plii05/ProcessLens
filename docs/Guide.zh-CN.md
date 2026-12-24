@@ -1,7 +1,13 @@
 # ProcessLens — Process Mining & Workflow Automation Platform
-企业流程挖掘与工作流自动化平台 · v2.8.1
+企业流程挖掘与工作流自动化平台 · v2.9.0
 
-双击 web/index.html 即可在浏览器离线运行，无需安装依赖。使用 Node.js 运行 `node tests/test.cjs` 可复现测试。
+双击 web/index.html 即可在浏览器离线运行，无需安装依赖。使用 Node.js 24 运行 `npm test` 可复现整套 Node 测试。
+
+## 业务验证
+
+先打开[等量回放](https://processlens.lee00c-05.workers.dev/#impact)，调整每日名额及复核耗时。命中只说明排到了后来超时的任务，能按时复核的命中才参与假设收益估算。进入[人工计时对照](https://processlens.lee00c-05.workers.dev/#impact-timer)完成 12 题，核对耗时、正确率和误归档。再到[费用与质量](https://processlens.lee00c-05.workers.dev/#impact-cost)试用示例或导入脱敏配对表。实际账单与 [API 用量](https://processlens.lee00c-05.workers.dev/#impact-usage)分别记录。
+
+离开本页前可下载 Markdown 简报和 JSON 验证报告。计时和批次数据不跟随快照保存。[验证顺序与结果口径](Impact.md)
 
 ## 通用流程的完成条件
 

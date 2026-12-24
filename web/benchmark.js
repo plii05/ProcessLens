@@ -169,13 +169,15 @@ const Study100=(()=>{
     for(let j=0;j<20;j++)base=PL100.local(row)
     const localMs=+((performance.now()-start)/20).toFixed(3)
     let data={}
+    const ticket=typeof ImpactUsage!=='undefined'?ImpactUsage.begin(suite):null
     try{
      const response=await fetch('/api/assist',{method:'POST',redirect:'error',signal:AbortSignal.timeout(75000),
       headers:{'Content-Type':'application/json','X-ProcessLens':'1','X-ProcessLens-Eval':suite},body:JSON.stringify({task:row.task,input:row.input})})
      data=await response.json()
+     if(ticket)ImpactUsage.finish(ticket,response.ok&&!!data?.result,data)
      if(!response.ok)data.code??='HTTP_'+response.status
      if(!data.prediction){paused=true;message='请求异常，已停止新请求。请检查登录或额度。'}
-    }catch{data={code:'NETWORK'};paused=true;message='网络异常，停止发起新请求。'}
+    }catch{if(ticket)ImpactUsage.finish(ticket,false,null);data={code:'NETWORK'};paused=true;message='网络异常，停止发起新请求。'}
     const combined=PL100.hybrid(row,data,base)
     const errors={local:PL100.score(row,base),raw:PL100.score(row,data.prediction),hybrid:PL100.score(row,combined)}
     results[i]={id:row.id,localMs,...data,base,combined,errors}
