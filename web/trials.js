@@ -28,6 +28,12 @@ const TrialDesk=(()=>{
  }
  function openCurrent(){choose(tracked().indexOf(RiskDesk.active()))}
  function example(){restore();demo=X.decorate(TrialDemo.make());tab=1;go(23)}
+ function returnsDemo(){
+  restore()
+  demo=X.decorate(TrialDemo.make())
+  ValueDesk.seedDemo(demo)
+  tab=2;go(23)
+ }
  function practice(){
   if(demo?.practice&&!confirmUI(tr('重置本次演练？','Reset this rehearsal?')))return
   restore();demo=X.sandbox();tab=3;go(23)
@@ -51,7 +57,7 @@ const TrialDesk=(()=>{
    (options?'<select aria-label="'+tr('选择实验批次','Trial batch')+'" onchange="TrialDesk.choose(+this.value)">'+(demo?'<option selected disabled>'+tr('模拟干预实验','Simulated trial')+'</option>':'')+options+'</select>':
     '<b>'+tr('尚无本机跟踪批次','No tracked batches yet')+'</b>')+
    '<div class="row">'+(demo?btn(tr('退出模拟','Exit demo'),'TrialDesk.choose(-1)','secondary'):btn(tr('体验模拟实验','Try simulated trial'),'TrialDesk.example()',b?'tiny':'primary'))+
-   btn(labLabel(),'TrialDesk.practice()',demo?'tiny':'secondary')+btn(tr('导入新批次','New batch'),'RiskDesk.batchPage()','tiny')+'</div></div></section>'
+   btn(labLabel(),'TrialDesk.practice()',demo?'tiny':'secondary')+btn(tr('模拟收益对账','Try settlement'),'TrialDesk.returnsDemo()','tiny')+btn(tr('导入新批次','New batch'),'RiskDesk.batchPage()','tiny')+'</div></div></section>'
  }
  function labLabel(){return demo?.practice?tr('重新演练','Reset rehearsal'):tr('试跑 1,000 笔工单','Rehearse 1,000 tickets')}
  function design(b){
@@ -215,20 +221,20 @@ const TrialDesk=(()=>{
   if(!b?.trial)return html+design(b)
   const m=C.evaluate(b.rows,b.trial)
   return html+runSummary(b,m)+'<div class="riskTabs">'+[0,3,1,2].map(i=>btn(tr(['分组与回填','效果评估','收益验证','干预执行'],['Allocation and outcomes','Effect','Economics','Execution'])[i],'TrialDesk.show('+i+')',tab===i?'chosen':'')).join('')+'</div>'+
-    note(esc(notice),tab===0)+(tab!==3&&b.trial.execution?.link?note(tr('按本机已取回的数据计算。最后取回时间 ','Based on the local copy. Last team pull ')+X.time(b.trial.execution.link.syncedAt)+tr('。结算前请在团队队列刷新并取回最新进度。','. Refresh and pull the team queue before settling costs.'),true):'')+(tab===0?operations(b):tab===3?X.view(b):tab===1?result(m,b.trial):Benefits.view(b,m)+X.settlement(b)+finance(m))
+    note(esc(notice),tab===0)+(tab!==3&&b.trial.execution?.link?note(tr('按本机已取回的数据计算。最后取回时间 ','Based on the local copy. Last team pull ')+X.time(b.trial.execution.link.syncedAt)+tr('。结算前请在团队队列刷新并取回最新进度。','. Refresh and pull the team queue before settling costs.'),true):'')+(tab===0?operations(b):tab===3?X.view(b):tab===1?result(m,b.trial):ValueDesk.view(b,m)+Benefits.view(b,m)+X.settlement(b)+finance(m))
  }
  function report(){
   const b=selected()
   if(!b?.trial)return
   const t=b.trial,m=C.evaluate(b.rows,t)
   const spend=m.economics.incrementalCost==null?null:m.economics.incrementalCost*m.n+t.fixed
-  save(t.id+'-report.json',JSON.stringify({version:'2.8.0',model:b.model,simulated:!!demo,maskedOutcomes:demo?.masked?100:0,
-   execution:{...X.summary(b),shared:!!t.execution?.link,lastTeamPull:t.execution?.link?.syncedAt??null},trialFinances:Benefits.summarize(b,m),
+  save(t.id+'-report.json',JSON.stringify({version:'2.8.1',model:b.model,simulated:!!demo,maskedOutcomes:demo?.masked?100:0,
+   execution:{...X.summary(b),shared:!!t.execution?.link,lastTeamPull:t.execution?.link?.syncedAt??null},trialFinances:Benefits.summarize(b,m),valueAnalysis:ValueDesk.report(b,m),
    capacity:t.execution?{cap:t.execution.cap,minutes:t.execution.minutes,hours:t.execution.hours}:null,
    design:{id:t.id,action:t.action,planned:t.planned,seed:t.seed,loss:t.loss,fixed:t.fixed,baseline:t.baseline,mde:t.mde,created:t.created,allocation:'1:1 within five raw-risk bands',endpoint:'ITT A minus B late rate',alpha:.05,power:.8},
    evaluation:m,addedSpend:spend,roiAssumed:spend>0&&m.economics.totalNet!==null?m.economics.totalNet/spend:null,
    roiRecorded:spend>0&&m.economics.observed?m.economics.observed.totalNet/spend:null,
    interpretation:demo?'Synthetic simulation only. No measured real-world intervention.':'Projected rollout at the same volume. Check eligibility, independence and completeness before interpreting.'},null,2))
  }
- return {view,review,practice,snapshot,missing,restore,leave,selected,editable,openCurrent,choose,example,show,estimate,lock,template,audit,upload,load,apply,report}
+ return {view,review,returnsDemo,practice,snapshot,missing,restore,leave,selected,editable,openCurrent,choose,example,show,estimate,lock,template,audit,upload,load,apply,report}
 })()

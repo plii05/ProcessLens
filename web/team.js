@@ -509,7 +509,7 @@ const TeamDesk=(()=>{
  function exportData(){
   if(!canExport())return
   const data=viewId==='dispatch'?{boards:state.dispatch.boards,board:state.dispatch.board}:viewId==='inbox'?{inbox:state.inbox,unread:state.unread}:viewId==='audit'?{events,more:!!cursor}:viewId==='detail'?{experiment:current}:{experiments:state.experiments}
-  save(example?'team-example.json':'team-'+viewId+'.json',JSON.stringify({version:'2.8.0',example,team:state.team.name,...data},null,2))
+  save(example?'team-example.json':'team-'+viewId+'.json',JSON.stringify({version:'2.8.1',example,team:state.team.name,...data},null,2))
  }
  function help(){
   popup(tr('团队协作说明','Team collaboration'),'<div class="tdWrap"><p>'+tr('创建团队需要部署者设置的创建密码，默认沿用工作台密码。接受邀请只需一次性邀请码。每位成员用各自的个人密钥登录，密钥只显示一次。密钥丢失且没有已登录会话时无法找回，成员可由管理员停用后重新邀请。','Creation requires the deployment setup password, defaulting to the workbench password. Joining requires a one-use code. Save your personal key when it appears. A lost key cannot be recovered without a session. Owners can deactivate and re-invite a member.')+'</p><p>'+

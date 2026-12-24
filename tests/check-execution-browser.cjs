@@ -2,7 +2,7 @@
 // bridge inspects records, but task transitions go through the real forms.
 const fs=require('node:fs'),http=require('node:http'),os=require('node:os'),path=require('node:path')
 const {spawn}=require('node:child_process')
-const chrome=['/usr/bin/google-chrome','/usr/bin/google-chrome-stable','/usr/lib/chromium/chromium','/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'].find(p=>fs.existsSync(p))
+const chrome=[process.env.PROCESSLENS_CHROME,'/usr/bin/google-chrome','/usr/bin/google-chrome-stable','/usr/lib/chromium/chromium','/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'].find(p=>p&&fs.existsSync(p))
 if(!chrome){
  if(process.env.GITHUB_ACTIONS==='true')throw Error('Missing Chrome in CI')
  console.log('SKIP · no local Chrome executable. Run the execution rehearsal on a GitHub-hosted Ubuntu runner.')

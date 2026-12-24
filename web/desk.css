@@ -411,3 +411,21 @@ button{transition:background-color .13s,border-color .13s}button.link{font-size:
 #ixRows td:last-child{min-width:104px}
 .ixDialog button,.ixFixed button,.ixFind button{white-space:normal;line-height:1.4}
 @media(max-width:620px){.ixDialog .studyFields{grid-template-columns:minmax(0,1fr)}.ixFind,.ixExercise button{width:100%}#ixRows td:first-child{min-width:104px}#ixRows td:last-child{position:sticky;right:0;background:white;box-shadow:-4px 0 7px #1d324008}.ixKey{gap:5px 13px}}
+/* Financial reconciliation, conditional estimates and study controls */
+#vdTop{scroll-margin-top:90px;font-variant-numeric:tabular-nums}
+.vdAdvice,.vdScenario,.vdColumns,.vdRow,.fieldScenario{display:grid;align-items:center;gap:16px}
+.vdAdvice{grid-template-columns:auto 1fr;background:#edf4fa;color:#294c65;padding:14px 18px;border-radius:10px;margin:12px 0}
+.vdAdvice b{font-size:17px}.vdAdvice.stop{background:#fff0ec;color:#963721}.vdAdvice.reconcile{background:#fff6e5;color:#865517}.vdAdvice.expand{background:#e4f6ee;color:#126048}
+#vdTop .studyStats strong{font-size:clamp(16px,1.35vw,21px)}
+.vdScenario,.fieldScenario{margin:16px 0;grid-template-columns:1fr 1fr;gap:22px;padding:17px 20px;border:1px solid var(--line);border-radius:12px}
+.vdScenario{grid-template-columns:1fr 1fr 1fr auto}.vdScenario output{float:right;font-weight:650;color:var(--green)}
+.vdScenario input,.fieldScenario input{display:block;width:100%;accent-color:#007969;padding:0;margin:12px 0 4px;cursor:pointer}
+#vdResult b,#vdResult span{display:block;overflow-wrap:anywhere;color:#153a4b}#vdResult b{font-size:21px}#vdResult span{font-size:13px}
+.vdBook details{margin-top:0}.vdBook summary{font-size:17px;font-weight:650;color:#173846}.vdColumns{grid-template-columns:minmax(0,1.65fr) minmax(190px,1fr);gap:28px;align-items:start;margin:14px 0}
+.vdRow{grid-template-columns:1.2fr 1fr 1fr;gap:9px;margin:7px 0}.vdRow input{width:100%;min-width:0;text-align:right;font-variant-numeric:tabular-nums;padding:8px}
+.vdHeading,.vdGap{border-bottom:1px solid var(--line);padding:0 0 8px}.vdHeading b:not(:first-child),.vdGap strong{text-align:right}.vdGap{padding-top:8px;border-top:1px solid var(--line);border-bottom:0;overflow-wrap:anywhere}
+.vdExplain{background:#f1f6f9;border-radius:11px;padding:16px 18px;line-height:1.7}.vdExplain p{font-size:13px}
+.vdConfirm{display:flex;align-items:center;gap:9px;margin:12px 0}.vdConfirm input{width:17px;height:17px;flex:none;accent-color:#007969}
+#vdError,.vdAlert{color:#a34826}#vdError:not(:empty){margin-top:10px}
+@media(max-width:960px){.vdColumns{grid-template-columns:1fr;gap:12px}.vdScenario{grid-template-columns:1fr 1fr}}
+@media(max-width:620px){.vdAdvice,.vdScenario,.fieldScenario{grid-template-columns:1fr;gap:12px;padding:12px}.vdRow{gap:5px;font-size:13px}.vdRow input{padding:7px 3px}.vdRow span{overflow-wrap:anywhere}}

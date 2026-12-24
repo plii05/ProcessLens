@@ -9,13 +9,18 @@ const FieldView=(()=>{
  const count=g=>g.arms.reduce((n,a)=>n+a.n,0)
  const col=(k,v,h='')=>'<div><small>'+k+'</small><strong>'+v+'</strong>'+(h?'<small>'+h+'</small>':'')+'</div>'
  function picker(index,local,example){
-  const cases=FieldData.map((s,i)=>[i,text(s.name),number(count(s.design))])
-  if(local)cases.push([-1,tr('我的导入','My import'),example?tr('模拟','Synthetic'):number(count(local))])
-  const list=cases.map(([i,k,n])=>'<button class="fieldItem" aria-pressed="'+(index===i)+'" onclick="FieldDesk.open('+i+')"><span>'+k+'</span><small>'+n+'</small></button>').join('')
-  return '<section class="fieldMenu"><div class="row"><b>'+tr('公开案例','Published trials')+'</b><small>07</small></div>'+list+
+  // Preserve original indices for workspace snapshots and existing deep links.
+  const published=FieldData.map((s,i)=>[i,text(s.name),number(count(s.design))])
+  const groups=[
+   [tr('本期新增','New studies'),published.filter(([i])=>FieldData[i].added==='2.8.1')],
+   [tr('往期实验','Earlier studies'),published.filter(([i])=>FieldData[i].added!=='2.8.1')]]
+  if(local)groups.unshift([tr('本机','Local'),[[-1,tr('我的导入','My import'),example?tr('模拟','Synthetic'):number(count(local))]]])
+  const list=groups.map(([title,cases])=>'<div class="row"><b>'+title+'</b><small>'+cases.length+'</small></div>'+
+   cases.map(([i,k,n])=>'<button class="fieldItem" aria-pressed="'+(index===i)+'" onclick="FieldDesk.open('+i+')"><span>'+k+'</span><small>'+n+'</small></button>').join('')).join('')
+  return '<section class="fieldMenu">'+list+
    btn(tr('＋ 导入实验','＋ Import CSV'),'FieldDesk.start()','fieldAdd')+'</section>'+
    '<select class="fieldSelect" aria-label="'+tr('切换实验','Choose experiment')+'" onchange="FieldDesk.open(+this.value)">'+
-   cases.map(([i,k,n])=>'<option value="'+i+'" '+(i===index?'selected':'')+'>'+k+' · '+n+'</option>').join('')+'</select>'
+   groups.map(([title,cases])=>'<optgroup label="'+title+'">'+cases.map(([i,k,n])=>'<option value="'+i+'" '+(i===index?'selected':'')+'>'+k+' · '+n+'</option>').join('')+'</optgroup>').join('')+'</select>'
  }
  function check(all,label){
   const {status,p,expected}=all.srm
@@ -57,15 +62,48 @@ const FieldView=(()=>{
   }
   if(!r.randomized)body+=note(tr('未声明随机分组，差异可能来自人群构成。仅作描述。','Assignment was not declared randomized. Differences may reflect the population mix. Descriptive only.'),true)
   if(r.arms.some(g=>g.n<30))body+=note(tr('至少一组少于 30 笔，涉及该组的比较仅作描述。','An arm has fewer than 30 units. Comparisons involving it are descriptive.'),true)
-  if(money)body+=table(tr('组别|样本|人均收入|相对对照组','Arm|Units|Revenue per unit|Vs control'),
+  if(money)body+=table(tr('组别|样本|','Arm|Units|')+metric+tr('|相对对照组','|Vs control'),
    r.arms.map(g=>[label(g.id),number(g.n),cash(score(g),3),cash(r.comparisons.find(c=>c.id===g.id)?.revenue,3)]))
   else body+=table(tr('组别|入组|事件数|未知|事件率','Arm|Enrolled|Events|Unknown|Event rate'),
    r.arms.map(g=>[label(g.id),number(g.n),number(g.events),number(g.missing),rate(g.rate,3)]))
   return body
  }
- function finance({design,shown:r,study},label){
+ function evidence(study){
+  if(!study?.evidence)return ''
+  const {titles,rows}=study.evidence
+  return table(text(titles),rows.map(row=>row.map(x=>Array.isArray(x)?text(x):typeof x==='number'?number(x,3):esc(x))))
+ }
+ const euros=x=>(x<0?'−':'')+'€'+Math.abs(x).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})
+ function storeResult(v){
+  return '<div class="fieldStats">'+col(tr('情景净收益','Scenario net'),euros(v.net))+col('ROI',rate(v.roi,1))+
+   col(tr('每店每月回本所需增量','Break-even lift per store-month'),euros(v.breakEven),rate(v.breakEvenLift))+'</div>'
+ }
+ function storeControls(v){
+  const slide=(name,label,id,min,max,x,value)=>'<label>'+label+'　<b id="'+id+'">'+value+'</b>'+
+   '<input type="range" name="'+name+'" min="'+min+'" max="'+max+'" step="1" value="'+x+'"></label>'
+  const [lo,hi]=v.publishedSensitivity95
+  return '<div class="row fieldSub"><h3>'+tr('调整盈亏假设','Test the break-even point')+'</h3>'+
+   btn(tr('恢复研究假设','Reset assumptions'),'FieldDesk.resetStores()','tiny')+'</div>'+
+   '<form class="fieldScenario" onsubmit="event.preventDefault()" oninput="FieldDesk.adjust(this)">'+
+   slide('sales',tr('每店每月新增销售额','Additional sales per store-month'),'fieldSales',0,1800,v.extraSales,'€'+number(v.extraSales))+
+   slide('share',tr('增加值占比','Value added share'),'fieldShare',5,90,v.sharePercent,v.sharePercent+'%')+'</form>'+
+   '<div id="fieldEstimate" aria-live="polite">'+storeResult(v)+'</div>'+
+   '<small>'+tr('保持总投入 €87,930 和每店月销售基准 €27,000 不变。情景随 JSON 导出，切换案例后恢复。','Holds expenses at €87,930 and baseline monthly sales at €27,000 per store. The scenario exports to JSON and resets on leaving.')+'</small>'+
+   note(tr('按原论文假设换算的敏感性范围为 ','Sensitivity at the published assumptions ranges from ')+euros(lo)+' – '+euros(hi)+
+    tr('。按销售回归系数 0.032 ± 1.96 × 0.014 换算，仅反映销售效应的不确定性。仍有亏损可能。',' using the log sales estimate 0.032 ± 1.96 × 0.014. This covers sales uncertainty only. A loss remains possible.'),true)
+ }
+ function finance({design,shown:r,study,scenario},label){
   const currency=esc(design.currency)
   let html=study?'<h3 class="fieldSub">'+text(study.moneyTitle)+'</h3><div class="fieldStats">'+study.highlights.map(h=>col(text(h.label),text(h.value))).join('')+'</div><p>'+text(study.moneyNote)+'</p>':''
+  if(study?.evidenceOnly)return html+(scenario?storeControls(scenario):evidence(study))
+  if(study?.receipts)return html+
+   '<h3 class="fieldSub">'+tr('组内回款合计','Collections by arm')+' · '+currency+'</h3>'+
+   table(tr('组别|样本|回款合计|单位均值','Arm|Units|Collections|Mean'),
+    r.arms.map(a=>[label(a.id),number(a.n),cash(a.revenue),cash(a.revenue/a.n,3)]))+
+   note(text(study.basis),false)
+  if(study?.id==='rondeau')return html+evidence(study)
+  if(study?.clustered)return html+table(tr('组别|应答户数|捐款 USD|奖品 USD','Arm|Answered|Donations USD|Prize USD'),
+   r.arms.map((a,i)=>[label(a.id),number(study.inputs.answered[i]),cash(a.revenue),cash(a.fixed)]))+note(text(study.note))
   if(!currency)return html+note(tr('没有可用金额。导入财务字段后可复算。','No amounts. Import financial columns to calculate economics.'))
   const fields=['revenue','cogs','cost','loss','fixed']
   if(!r.arms.some(a=>fields.some(k=>a[k]!=null)))return html||note(tr('没有可用金额。导入财务字段后可复算。','No amounts. Import financial columns to calculate economics.'))
@@ -85,25 +123,30 @@ const FieldView=(()=>{
   const name=study?text(study.name):tr('我的导入','My import')
   const kind=study?tr('公开实验','Published study'):example?tr('模拟模板','Synthetic template'):tr('本机汇总','Local summary')
   const desc=study?text(study.action):tr('按导入文件保留最初分组，仅保存统计汇总。','Original assignments retained. Only arm summaries are saved.')
-  const missing=sumMissing(r)
-  const active=r.comparisons[0]
-  const stat=r.direction==='money'?col(tr('币种','Currency'),esc(design.currency)):missing?col(tr('结果缺失','Missing'),number(missing)):r.comparisons.length>1?
+  const model=study?.evidenceOnly
+  const missing=model?0:sumMissing(r)
+  const active=r?.comparisons[0]
+  const stat=model||r.direction==='money'?col(tr('币种','Currency'),esc(design.currency)):missing?col(tr('结果缺失','Missing'),number(missing)):r.comparisons.length>1?
    col(tr('分别对照','Comparisons'),String(r.comparisons.length)):col(tr('改善幅度','Improvement'),delta(active.delta))
   const btnTab=(i,k)=>btn(k,'FieldDesk.show('+i+')',tab===i?'chosen':'')
   const variants=study?.pool?'<div class="fieldSwitch">'+[tr('合并干预组','Pooled'),tr('分策略比较','By strategy')].map((s,i)=>
    '<button aria-pressed="'+(i===0?pooled:!pooled)+'" onclick="FieldDesk.compare('+i+')">'+s+'</button>').join('')+'</div>':''
   const controls='<div class="row fieldControls"><div class="riskTabs">'+btnTab(0,tr('干预效果','Effects'))+btnTab(1,tr('收入与收益','Economics'))+'</div>'+variants+'</div>'
   const source=study?'<a href="'+esc(study.url)+'" target="_blank" rel="noopener noreferrer">'+esc(study.source)+' ↗</a>':btn(tr('移除本机汇总','Remove local summary'),'FieldDesk.clear()','tiny')
-  return title(tr('真实实验','Field experiments'),tr('查看 7 项公开实验，或导入已有分组，比较干预效果与收益。','Inspect seven published trials or analyze your own assigned groups.'),
+  return title(tr('真实实验','Field experiments'),tr('查看 '+FieldData.length+' 项独立研究，或导入已有分组。外部研究不能证明本工作台已实现同等收益。','Explore '+FieldData.length+' studies or import your own groups. External findings do not establish gains from using ProcessLens.'),
    btn(tr('决策案例','Decision cases'),'DecisionDesk.open(0)','secondary')+(study?.id==='retail'?btn(tr('投放回测','Targeting'),'DecisionDesk.open(1)','primary'):'')+btn(tr('设计新实验 →','Design a trial →'),'go(23)','secondary'))+
    '<div class="fieldGrid">'+picker(index,local,example)+'<section class="fieldPanel"><div class="row">'+
    '<h2>'+name+'</h2>'+pill(kind,!study&&example)+'</div><p>'+desc+'</p>'+
-   '<div class="fieldStats">'+col(tr('总样本','Units'),number(all.n))+col(tr('对照组','Control'),label(all.control))+stat+'</div>'+
-   controls+(tab===0?effects(ctx,label):finance(ctx,label))+
-   (study&&tab===0?note(text(study.note)):'')+check(all,id=>study?original(id)+' · '+label(id):label(id))+
-   (study?'<p>'+text(study.basis)+'</p>':'')+'<div class="row fieldFoot">'+source+
-   btn(tr('导出原始分组汇总 CSV','Arm summary CSV'),'FieldDesk.summary()','tiny')+'</div></section></div>'
+   '<div class="fieldStats">'+col(study?.unit?text(study.unit):tr('总样本','Units'),number(count(design)))+
+   (model?col(tr('分组数','Groups'),String(design.arms.length)):col(tr('对照组','Control'),label(all.control)))+stat+'</div>'+
+   controls+(tab===0?((model?'<h3 class="fieldSub">'+text(study.metric)+'</h3>':effects(ctx,label))+evidence(study)):finance(ctx,label))+
+   (study&&tab===0?note(text(study.note)):'')+
+   (model?'<small>'+tr('仅有公开估计与样本数。导出研究表用于核对，不能作为原始实验 CSV 导入。','Estimates and sample sizes only. The evidence CSV is for review and cannot be imported as arm data.')+'</small>':
+     study?.clustered?'':check(all,id=>study?original(id)+' · '+label(id):label(id)))+
+   (study&&!(study.receipts&&tab===1)?'<p>'+text(study.basis)+'</p>':'')+'<div class="row fieldFoot">'+source+
+   (study?.dataURL?'<a href="'+esc(study.dataURL)+'" target="_blank" rel="noopener noreferrer">'+tr('公开明细','Source data')+' ↗</a>':'')+
+   btn(model?tr('导出研究表 CSV','Evidence CSV'):tr('导出分组汇总 CSV','Arm summary CSV'),'FieldDesk.summary()','tiny')+'</div></section></div>'
  }
  const sumMissing=r=>r.arms.reduce((n,g)=>n+g.missing,0)
- return {render}
+ return {render,storeResult}
 })()

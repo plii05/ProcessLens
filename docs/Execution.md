@@ -74,7 +74,25 @@ B 组还有 27 笔执行失败、21 笔未执行，合计恰好 500 笔。按原
 
 「推广成本与净收益」另行比较同规模全部采用 B 与全部采用 A 的差额，按全部 1,000 笔和推广预算计算。本例按回填损失估计为 **17,226 元**。它与 500 笔 B 组的本次收益回答不同问题，两者不能相加。
 
+## 收益验证与财务对账
+
+[模拟对账](https://processlens.lee00c-05.workers.dev/#benefits)中，A、B 各 500 笔。只看损失与处理费时估计净增 6,947 元。核对两组新增销售贡献后再加 2,300 元，得到 9,247 元。另有本金回款增量 3,000 元，仅作现金流展示。所有数字均为演示。
+
+1. 打开本机实验的「收益验证」，确认执行记录、两组费用、实际逾期损失和本次固定支出。涉及团队时先取回最新记录。确认后若本机依据发生变化，需重新核对。
+2. 在同一时间窗按组填入销售、销售成本、本金回款、退款、其他冲销和独立账单上的净销售额。退款、冲销以正数填，不能与已计入损失的金额重叠。未知留空，确认无费用再填零。允许保存草稿。
+3. 两组账单差额均应为零。核实退款及冲销完结后勾选确认，再保存复算。表内平衡不能替代财务凭证。结算记录随本机工作区保存，不随团队任务发送。导出的报告包含分组金额，请按需分享。
+
+销售贡献为销售收入减销售成本、退款和冲销。按原分派量将对照组放大至 B 组规模。调整后净收益为减少的损失加销售贡献变化，再扣处理费差额和一次固定费用。保本量按单笔贡献稳定且固定投入不变估算。敏感性滑块不会改写已保存的收益和建议。
+
+净收益条件区间固定补充结算额，只传播逐笔成本与损失的 Welch 不确定性。ROI 还固定新增投入，分母不为正时留空。若无法确定收入波动、固定费用或项目间相关性，请结合原始财务流水继续评估。
+
+数据缺失时先核对。试验质量达标且逾期率确有改善、B 组实际接受率更高、两种净收益区间均为正时才建议小范围扩大。若逾期率显著恶化，或两种净收益区间均为负，建议暂停。其余情况继续观察。模拟数据不会触发真实推广。
+
 ## English
+
+[Reconciliation demo](https://processlens.lee00c-05.workers.dev/#benefits) uses fictional transactions. In Economics, enter arm-level sales, cost of sales, principal collections, refunds, other reversals and independent statement net sales for the same window. Do not count the same item in multiple lines. Net sales must match sales minus refunds and reversals. Save incomplete entries as drafts. Confirm after inspecting both statements. Local records stay off shared task boards. Exported JSON includes settlement totals.
+
+The assigned-volume calculation adds the change in contribution to avoided loss and subtracts additional operating and fixed spend once. Principal collections stay separate. Intervals hold supplementary totals fixed and ROI also conditions on positive observed spend. Scenarios change neither settlement nor advice. Scaling requires higher uptake, improved service and positive intervals in both scopes. Harm or a negative return under both scopes suggests pausing. Simulations cannot authorize rollout.
 
 [Rehearse 1,000 tickets](https://processlens.lee00c-05.workers.dev/#execution) · [Design a local trial](https://processlens.lee00c-05.workers.dev/#trials) · [Team workspace](https://processlens.lee00c-05.workers.dev/#team)
 

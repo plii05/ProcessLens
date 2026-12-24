@@ -103,7 +103,7 @@ const Benefits=(()=>{
    [tr('B 组已确认执行','B confirmed uptake'),pct(e.confirmedRate),number(e.treated)+' / '+number(e.assigned)+tr(' 笔分组记录',' assigned')],
    [tr('全批处理支出','Trial spend'),money(a.spend),pair(tr('含本次固定投入','Includes fixed'),a.fixed)],
    [tr('全批逾期损失','Trial late losses'),money(a.loss),tr('已填 ','Logged ')+complete(m.n,d.damage)],
-   [tr('本次净收益估计','Estimated trial net'),money(q?.totalNet),'ROI '+(q?pct(q.roi):'—')]
+   [tr('扣费后减少的损失','Avoided loss after costs'),money(q?.totalNet),'ROI '+(q?pct(q.roi):'—')]
   ])
   const statement=q?
    '<div class="studyConditions"><span>'+pair(tr('估计减少损失','Estimated loss avoided'),q.avoidedLoss)+'</span><span>'+
@@ -118,7 +118,7 @@ const Benefits=(()=>{
    [tr('逾期损失','Late losses'),complete(m.n,d.damage),money(a.loggedLoss)],
    [tr('本次固定投入','Trial fixed cost'),a.fixed===null?'0 / 1':'1 / 1',money(a.fixed)]
   ]
-  return section(tr('本次干预收支','Trial ledger and benefit'),
+  return section(tr('本次干预收支 · 损失与处理费','Trial ledger and benefit · losses and costs'),
    ledger+statement+note(advice,!!gaps.length||status==='negative')+
    '<p>'+receipt+(short?' · '+caveat:'')+'</p>'+
    '<details><summary>'+tr('核对已填金额与估算方法','Reconcile logged amounts and calculation')+'</summary>'+

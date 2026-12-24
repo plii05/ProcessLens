@@ -6,8 +6,9 @@ const FieldDesk=(()=>{
  const sum=(a,k)=>a.some(g=>g[k]==null)?null:a.reduce((s,g)=>s+g[k],0)
  const poolId='all-treated'
  let index=0,split=false,tab=0,local=null,editing=false,pending=null,error='',generation=0
+ let scenario=null
  const isLocal=()=>index===-1&&!!local
- function leave(){generation++;editing=false;pending=null;error=''}
+ function leave(){scenario=null;generation++;editing=false;pending=null;error=''}
  function snapshot(){return {index,split,tab,local}}
  function restore(state){
   leave();local=null
@@ -37,9 +38,36 @@ const FieldDesk=(()=>{
   local=null;open(0);persist()
  }
  const current=()=>isLocal()?null:FieldData[index]
+ // Slider overrides are local scenarios. Do not put them in the published arms.
+ function stores(){
+  const s=current()
+  if(s?.id!=='stores')return null
+  const p=s.inputs
+  const {extraSales,sharePercent}=scenario||p
+  const volume=s.design.arms[1].n*p.months
+  const expenses=p.bonus+p.supervisors+p.managers+p.setup
+  const breakEven=expenses*100/(sharePercent*volume)
+  const net=extraSales*volume*sharePercent/100-expenses
+  const range=[-1,1].map(sign=>Math.expm1(p.logEffect+sign*1.96*p.clusterSE)*p.monthlyBase*volume*p.sharePercent/100-expenses)
+  return {type:'scenario',extraSales,sharePercent,volume,expenses,net,roi:net/expenses,
+   breakEven,breakEvenLift:breakEven/p.monthlyBase,publishedSensitivity95:range}
+ }
+ function adjust(form){
+  if(current()?.id!=='stores'||tab!==1||editing)return
+  const extraSales=+form.elements.sales.value,sharePercent=+form.elements.share.value
+  if(!Number.isInteger(extraSales)||extraSales<0||extraSales>1800||!Number.isInteger(sharePercent)||sharePercent<5||sharePercent>90)return
+  scenario={extraSales,sharePercent}
+  $('#fieldSales').textContent='€'+number(extraSales)
+  $('#fieldShare').textContent=sharePercent+'%'
+  $('#fieldEstimate').innerHTML=FieldView.storeResult(stores())
+ }
+ function resetStores(){scenario=null;render()}
  function analysis(){
   const study=current(),design=study?study.design:local
+  if(study?.evidenceOnly)return {design,all:null,shown:null,pooled:false}
   const all=FieldCore.evaluate(design)
+  // Assignment by solicitor invalidates independent-door intervals.
+  if(study?.clustered)for(const c of all.comparisons){c.ci=null;c.level=null;c.verdict='descriptive'}
   if(!study?.pool||split)return {design,all,shown:all,pooled:false}
   const parts=all.arms.filter(g=>study.pool.includes(g.id))
   const pooled={id:poolId}
@@ -148,24 +176,34 @@ const FieldDesk=(()=>{
  function summary(){
   const {design:p,all:r}=analysis()
   const study=current()
-  const labels=['arm','n','events','missing','control','weight','direction','randomized','currency',...amounts,...(study?['arm_label','study','source_url']:[])]
+  if(study?.evidenceOnly){
+   const {titles,rows}=study.evidence,lang=english?1:0
+   return csvOut('field-'+study.id+'-evidence.csv',[
+    [...titles[lang].split('|'),'study','source_url','scope'],
+    ...rows.map(row=>[...row.map(x=>Array.isArray(x)?x[lang]:x),study.id,study.url,'published_estimates'])])
+  }
+  const labels=['arm','n','events','missing','control','weight','direction','randomized','currency',...amounts,...(study?['arm_label','study','source_url','basis','unit','limitation']:[])]
   csvOut('field-'+(current()?.id||'local')+'-summary.csv',[labels,...r.arms.map(g=>[
    g.id,g.n,g.events??'',g.missing,+(g.id===r.control),g.weight==null?'':decimal(g.weight),r.direction,+r.randomized,p.currency,
-   ...amounts.map(k=>g[k]===null?'':g[k].toFixed(2)),...(study?[study.labels[g.id][english?1:0],study.id,study.url]:[])])])
+   ...amounts.map(k=>g[k]===null?'':g[k].toFixed(2)),...(study?[study.labels[g.id][english?1:0],study.id,study.url,
+    study.basis[english?1:0],study.unit?.[english?1:0]||'',study.note[english?1:0]]:[])])])
  }
  function report(){
   if(editing)return
   const study=current(),{all,design,shown,pooled}=analysis()
   const source=study?{...study,design:undefined}:null
-  save('field-'+(study?.id||'local')+'.json',JSON.stringify({version:'2.8.0',
-   origin:study?'published':isExample(local)?'synthetic':'local',source,design,view:pooled?'pooled':'separate',
+  save('field-'+(study?.id||'local')+'.json',JSON.stringify({version:'2.8.1',
+   origin:study?'published':isExample(local)?'synthetic':'local',source,design,scenario:stores()||undefined,view:study?.evidenceOnly?'published-estimates':pooled?'pooled':'separate',
    original:all,pooled:pooled?shown:null,unit:'Rates as fractions. Positive delta favors treatment. Money in original currency.',
-   method:'Newcombe interval with Bonferroni correction per control family. Original allocation check uses planned weights only. Bounds are not confidence intervals. Net is an estimate over treatment volume. No currency conversion.'},null,2))
+   method:study?.evidenceOnly?'Published effects and assigned counts only. No observed arm totals or independent reconstruction of the original regression.':
+    study?.clustered?'Randomized by solicitor. Door-level differences are descriptive. No individual confidence intervals.':
+    design.direction==='money'?'Original group means and contrasts. See study notes for rounding, adjusted estimates and choice of monetary measure.':
+    'Newcombe interval with Bonferroni correction per control family. Original allocation check uses planned weights only. Bounds are not confidence intervals. Net is an estimate over treatment volume. No currency conversion.'},null,2))
  }
  function view(){
   if(editing)return importer()
   const study=current()
-  return FieldView.render({index,local,study,tab,example:!!local&&isExample(local),...analysis()})
+  return FieldView.render({index,local,study,tab,scenario:stores(),example:!!local&&isExample(local),...analysis()})
  }
- return {route,open,clear,view,restore,snapshot,leave,show,compare,start,read,cancel,apply,paste,template,sample,summary,report,help,importing:()=>editing}
+ return {adjust,resetStores,route,open,clear,view,restore,snapshot,leave,show,compare,start,read,cancel,apply,paste,template,sample,summary,report,help,importing:()=>editing}
 })()

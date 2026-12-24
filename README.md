@@ -1,6 +1,6 @@
 # ProcessLens
 
-[Live demo](https://processlens.lee00c-05.workers.dev/) · [Project brief](docs/Portfolio.md#english) · [简体中文](README.zh-CN.md) · v2.8.0
+[Live demo](https://processlens.lee00c-05.workers.dev/) · [Project brief](docs/Portfolio.md#english) · [简体中文](README.zh-CN.md) · v2.8.1
 
 [![Offline verification](https://github.com/plii05/ProcessLens/actions/workflows/ci.yml/badge.svg)](https://github.com/plii05/ProcessLens/actions/workflows/ci.yml)
 
@@ -8,15 +8,17 @@ Which orders can a team archive automatically? Which tickets deserve early revie
 
 **[Run a 1,000-ticket intervention](https://processlens.lee00c-05.workers.dev/#execution)** · Claim a task, record the attempt and cost, then simulate the remaining cases. The rehearsal keeps 50 routine reviews separate from 500 additional B tasks. Check who received the action, which outcomes are missing and how the trial estimate differs from rollout. All cases and amounts in this example are synthetic. [Execution guide and calculations](docs/Execution.md#english)
 
+**[Try trial reconciliation](https://processlens.lee00c-05.workers.dev/#benefits)** · Change a simulated refund, reconcile both arms and test break-even volume. Review conditional ROI intervals and see when a rollout should wait. Principal collections stay separate from estimated profit. [Accounting guide](docs/Execution.md#english)
+
 **Start without a login.** Select **EN**, open **Helpdesk study**, and change the daily cap from 2 to 4. With the default assumptions, 41 extra reviews flag 23 more historical breaches. No ticket data leaves the browser during this replay.
 
 **Try a three-case [approval log](examples/completion.csv).** Import it as a generic workflow, select `批准完成` as the completion event and confirm. Only C qualifies for automatic archiving under the default rules. A and B stay open even though their path is more frequent. If two tabs edit the same local workspace, look under **Recovery copies** for the second tab’s edits.
 
 **[Explore a team review](https://processlens.lee00c-05.workers.dev/#team-demo)** · Follow a proposed retail campaign through a request to reduce the audience from 16,000 to 8,000. Compare versions and review the simulated activity log. The [team workspace](https://processlens.lee00c-05.workers.dev/#team) keeps reviewers up to date through a live connection and an inbox. Owners can inspect daily SQLite snapshots from the last 90 days, preview changes and restore team experiments with a verified pre-restore copy. Local JSON exports remain available. Task queues can be shared separately with confirmation. Team members see anonymous task numbers, deadlines, category, assignees, structured status history and costs. Original case IDs, outcomes and losses stay local. Study restores leave the execution ledger intact. [Setup and limits](docs/Team.md#english)
 
-**[Who gets the 8,000 emails?](https://processlens.lee00c-05.workers.dev/#targeting)** Compare uplift, purchase propensity and random selection on a 32,000-customer holdout. The default policy added an estimated 43 buyers vs random selection, with no clear sales advantage. Adjust coverage, offer and costs, then export the decision brief. [Seven cases by industry](https://processlens.lee00c-05.workers.dev/#decisions) · [Methods and reproduction](docs/Targeting.md#english)
+**[Who gets the 8,000 emails?](https://processlens.lee00c-05.workers.dev/#targeting)** Compare uplift, purchase propensity and random selection on a 32,000-customer holdout. The default policy added an estimated 43 buyers vs random selection, with no clear sales advantage. Adjust coverage, offer and costs, then export the decision brief. [15 cases by industry](https://processlens.lee00c-05.workers.dev/#decisions) · [Methods and reproduction](docs/Targeting.md#english)
 
-**[Explore seven field experiments](https://processlens.lee00c-05.workers.dev/#field)** · Compare two retail emails, check whether donation lift translates to higher receipts, or examine what 150 unknown appointments mean for a reminder trial. [Import existing assignments](https://processlens.lee00c-05.workers.dev/#field-import) for 2–12 arms with unequal allocation, control comparisons and separate cost and revenue fields. [Sources and calculation guide](docs/Field-experiments.md#english)
+**[Explore 15 field experiments](https://processlens.lee00c-05.workers.dev/#field-stores)** · Recalculate 12 aggregate comparisons and inspect 3 studies with published estimates only. In Economics, vary store sales and value added, or review [bank collections](https://processlens.lee00c-05.workers.dev/#field-westpac) and [refund obligations](https://processlens.lee00c-05.workers.dev/#field-rondeau). [Import an experiment](https://processlens.lee00c-05.workers.dev/#field-import) · [Sources and methods](docs/Field-experiments.md#english)
 
 **[Refit a risk model](https://processlens.lee00c-05.workers.dev/#learning-demo)** · Compare a regularized logistic model with the original scores on later cases. In the Boston replay a candidate identified 91 more historical delays with 19 fewer assignments. Its error improvement remained uncertain. Fit a local model from complete feedback, keep versions and score new batches in parallel. [Retraining results and limits](docs/Learning-replay.md#english)
 

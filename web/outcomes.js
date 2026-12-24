@@ -1,10 +1,10 @@
 // A scored CSV stays temporary until a user explicitly starts tracking it.
-// Only the frozen decision, case reference, dates and review history are retained.
+// Tracked batches also own any trial ledger and its local reconciliation.
 const RiskDesk=(()=>{
  const C=OutcomeCore,M=OutcomeMetrics,tr=(zh,en)=>english?en:zh
  const models={boston311:risk_boston311,scms:risk_scms,olist:risk_olist}
  const names={boston311:'Boston 311',scms:'SCMS',olist:'Olist'}
- const version='2.8.0'
+ const version='2.8.1'
  let batches=[],current=null,demo=null,tab=0,filter='all',term='',offset=0
  let generation=0,preview=null,proposal=null,notice='',selection=null
  const list=()=>demo?[demo,...batches]:batches
@@ -20,6 +20,18 @@ const RiskDesk=(()=>{
   resetView()
   demo=null
   batches=Array.isArray(state?.batches)?structuredClone(state.batches):[]
+  // A saved settlement must stay tied to its original evidence. Never stamp
+  // it with today's basis on reload, or implicitly clear a malformed entry
+  // to the legacy no-supplement mode. Leave the original checkpoint intact.
+  for(const b of batches){
+   const e=b.trial?.execution
+   if(e?.finance==null)continue
+   try{e.finance=ValueCore.normalize(e.finance)}
+   catch{
+    const blank=()=>Object.fromEntries(ValueCore.fields.map(key=>[key,null]))
+    e.finance={A:blank(),B:blank(),settled:false,basis:null}
+   }
+  }
   current=batches.find(b=>b.id===state?.current)||batches[0]||null
  }
  function choose(i){

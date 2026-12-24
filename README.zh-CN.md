@@ -1,6 +1,6 @@
 # ProcessLens · 企业流程挖掘与工作流自动化平台
 
-[在线体验](https://processlens.lee00c-05.workers.dev/) · [项目介绍](docs/Portfolio.md) · [三分钟演示](docs/Showcase.md) · [English](README.md) · v2.8.0
+[在线体验](https://processlens.lee00c-05.workers.dev/) · [项目介绍](docs/Portfolio.md) · [三分钟演示](docs/Showcase.md) · [English](README.md) · v2.8.1
 
 [![Offline verification](https://github.com/plii05/ProcessLens/actions/workflows/ci.yml/badge.svg)](https://github.com/plii05/ProcessLens/actions/workflows/ci.yml)
 
@@ -8,15 +8,17 @@
 
 **[试跑 1,000 笔工单](https://processlens.lee00c-05.workers.dev/#execution)**　先认领一项任务，登记处理成本和结果，再模拟其余记录。50 项常规复核和 500 项 B 组干预任务分别统计。查看哪些工单没执行、哪些结果待补，再按原分组比较本批净收益估计和全量推广估算。演练使用合成数据。[执行指南与收益计算](docs/Execution.md)
 
+**[收益对账演示](https://processlens.lee00c-05.workers.dev/#benefits)**　调整模拟试验的退款或账单金额，检查差额如何影响收益判断。回款只列现金流。可以测算保本量、查看条件 ROI 区间和推广建议。[核算方法](docs/Execution.md)
+
 **无需登录即可体验。** 打开「工单案例」，将每日名额从 2 调到 4。按默认假设，多复核 41 笔能多发现 23 笔最终超时的工单。调整参数不会修改原始日志。
 
 **试试[三笔审批样例](examples/completion.csv)**　按通用流程导入，在「方案模拟」勾选「批准完成」并确认。按默认规则执行后，只有 C 进入归档清单，A、B 仍在待审批。如果两个标签页同时修改本机工作区，可在「本机存档」的「冲突副本」找回另一份修改。
 
 **[体验团队复核](https://processlens.lee00c-05.workers.dev/#team-demo)**　查看零售邮件方案如何从 16,000 个名额调整到 8,000 个，打开消息中心定位原版本，再比较备份差异。示例均为模拟记录。[团队协作](https://processlens.lee00c-05.workers.dev/#team)支持实时同步、个人未读消息和独立复核。系统按日归档并保留 90 天。管理员可以预览差异、恢复团队实验，也可以下载本机副本。每次恢复前会先备份并校验当前数据。匿名干预任务可单独确认共享，团队能查看执行情况与成本。恢复实验不会回滚执行记录。[操作手册](docs/Team.md)
 
-**[8,000 封邮件应该发给谁？](https://processlens.lee00c-05.workers.dev/#targeting)**　在 32,000 人验证集上比较按增量、按购买倾向和随机选人。按增量选人比随机选人估计多带来 43 位购买者，销售额差异仍不确定。可调整名额、邮件和成本，导出决策简报。[按行业查看 7 个案例](https://processlens.lee00c-05.workers.dev/#decisions) · [回测口径与复算](docs/Targeting.md)
+**[8,000 封邮件应该发给谁？](https://processlens.lee00c-05.workers.dev/#targeting)**　在 32,000 人验证集上比较按增量、按购买倾向和随机选人。按增量选人比随机选人估计多带来 43 位购买者，销售额差异仍不确定。可调整名额、邮件和成本，导出决策简报。[按行业查看 15 个案例](https://processlens.lee00c-05.workers.dev/#decisions) · [回测口径与复算](docs/Targeting.md)
 
-**[真实实验](https://processlens.lee00c-05.workers.dev/#field)**　查看 7 项公开实验，比较两类促销邮件的购买率，核对罚款回收与管理成本，或查看 150 条未知结果如何影响判断。[导入已有分组](https://processlens.lee00c-05.workers.dev/#field-import)可分析 2 至 12 组非等比实验。[数据来源与计算说明](docs/Field-experiments.md)
+**[真实实验](https://processlens.lee00c-05.workers.dev/#field-stores)**　15 项独立研究中，12 项提供可复算分组汇总，3 项展示研究估计。打开门店奖金的「收入与收益」调整销售增量，或核对[银行回款](https://processlens.lee00c-05.workers.dev/#field-westpac)与[退款义务](https://processlens.lee00c-05.workers.dev/#field-rondeau)。[导入已有实验](https://processlens.lee00c-05.workers.dev/#field-import) · [数据与方法](docs/Field-experiments.md)
 
 **[模型迭代](https://processlens.lee00c-05.workers.dev/#learning-demo)**　用历史分数重训逻辑回归模型，检查同一测试期内的误差和分派结果。波士顿工单少分派 19 笔、多识别 91 笔历史逾期，概率误差是否改善仍不确定。本机数据支持版本切换和后续批次并行评分。[三行业重训报告](docs/Learning-replay.md)
 

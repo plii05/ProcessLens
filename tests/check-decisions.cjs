@@ -26,8 +26,8 @@ const body=String.raw`
  for(const en of [false,true]){
   english=en
   D.route('#decisions');checked()
-  assert.equal(dump().cases.length,7)
-  assert.equal((html().match(/class="dcCard"/g)||[]).length,7)
+  assert.equal(dump().cases.length,15)
+  assert.equal((html().match(/class="dcCard"/g)||[]).length,15)
   D.filter(2);checked()
   const ids=dump().cases.map(c=>c.id)
   assert.deepEqual(ids,['nhs','dk','geneva'])
@@ -59,7 +59,7 @@ const body=String.raw`
   assert.equal(dump().slots,16000)
   delete old.decisions
   applyPicture(old);checked()
-  assert.equal(dump().cases.length,7)
+  assert.equal(dump().cases.length,15)
   D.route('#targeting');checked()
   assert.equal(dump().slots,8000)
   set({coverage:100})

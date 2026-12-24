@@ -38,7 +38,7 @@ const TeamAssets=(()=>{
   FieldCore.evaluate(d)
   if(p.source==='published'){
    const study=FieldData.find(s=>s.id===p.study)
-   check(study&&same(d,study.design))
+   check(study&&!study.evidenceOnly&&same(d,study.design))
   }else check(p.study===null&&p.source===(template(d.arms)?'synthetic':'self'))
  }
  // Both reproducible versions of the built-in trial. Regression tests check
@@ -97,7 +97,7 @@ const TeamAssets=(()=>{
   }
   const {index,local}=FieldDesk.snapshot()
   const current=FieldData[index]
-  if(current)add({kind:'field',source:'published',study:current.id,design:current.design})
+  if(current&&!current.evidenceOnly)add({kind:'field',source:'published',study:current.id,design:current.design})
   if(local){
    const {direction,currency,control,randomized}=local
    const arms=local.arms.map(({n,events,missing,weight,revenue,cogs,cost,loss,fixed},i)=>
@@ -154,10 +154,10 @@ const TeamAssets=(()=>{
     [tr('声明随机','Reported randomization'),yes(d.randomized)],[tr('币种','Currency'),d.currency||'—'])
    tables.push([tr('原始组别|入组|事件|未知|计划权重','Original arm|Units|Events|Missing|Weight'),d.arms.map(a=>
     [a.id+(study?' · '+text(study.labels[a.id]):''),a.n,a.events,a.missing,a.weight])])
-   if(d.currency)tables.push([tr('组别|收入|营业成本|干预费|损失|固定投入','Arm|Revenue|COGS|Expense|Loss|Fixed'),
+   if(d.currency)tables.push([study?.receipts?tr('组别|回款|营业成本|干预费|损失|固定投入','Arm|Collections|COGS|Expense|Loss|Fixed'):tr('组别|收入|营业成本|干预费|损失|固定投入','Arm|Revenue|COGS|Expense|Loss|Fixed'),
     d.arms.map(a=>[a.id,...fields.map(k=>a[k])])])
    tables.push([tr('相对对照|改善幅度|区间或缺失界限|估计净收益','Vs control|Improvement|Interval or bounds|Est. net'),
-    r.comparisons.map(c=>[c.id,points(c.delta),spans(c),cash(c.net)])])
+    r.comparisons.map(c=>[c.id,points(c.delta),study?.clustered?'—':spans(c),cash(c.net)])])
    note=(study?text(study.note)+' ':tr('组名按导入顺序匿名编号。','Arm labels follow import order. '))+
     tr('保留各原始组。结果缺失时显示极端界限。金额或结果不全时不计净收益。','Original arms retained. Incomplete outcomes yield extreme bounds. Net requires complete outcomes and financials.')
   }else{

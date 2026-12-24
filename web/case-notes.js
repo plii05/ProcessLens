@@ -48,6 +48,62 @@ const CaseNotes={
   finding:['合并四种短信后，七天内人均回款比不发短信多约 6.48 英镑。','Across four text variants, seven-day receipts were about £6.48 higher per person than with no text.'],
   decision:['延长观察期，核对短信带来的是新增回款还是提前到账。','Extend follow-up to see whether texts increase total receipts or simply speed up payments.'],
   caution:['缺少长期回款和完整催缴成本，无法确认净收益。','Long-term receipts and full collection costs are unknown, leaving net returns uncertain.']
+ },
+ stores:{
+  sector:['零售','Retail'],
+  question:['团队奖金能覆盖全部投入吗？','Did store bonuses pay for themselves?'],
+  finding:['97 家门店三个月估计净增 45,697 欧元，按列明投入计算回报率约 52%。','Over three months the 97 stores gained an estimated €45,697 net, about 52% on included costs.'],
+  decision:['逐店核对奖金与增加值，在扩大范围前复验约 2% 的销售增长门槛。','Verify bonuses and value added by store. Retest the roughly 2% sales lift needed to break even.'],
+  caution:['增加值占比取历史值。销售效应的不确定性足以使净收益转负。','The value-added share is historical. Uncertainty in sales lift allows for a net loss.']
+ },
+ gift:{
+  sector:['公益募捐','Fundraising'],
+  question:['给未捐赠过的人寄礼物划算吗？','Should first-time prospects receive a gift?'],
+  finding:['每封多筹 0.19 欧元，附礼每封多花 1.16 欧元。首年每封净减 0.97 欧元。','Each letter raised €0.19 more but cost €1.16 extra, a first-year loss of €0.97 per letter.'],
+  decision:['暂停向未捐赠人群普发，单独评估老捐赠者。','Pause blanket mailings to new prospects. Assess previous donors separately.'],
+  caution:['老捐赠者的收益区间跨零。两类人群送礼比例不同，不能混算。','The interval spans zero for previous donors. The two groups had different assignment rates.']
+ },
+ lottery:{
+  sector:['公益募捐','Fundraising'],
+  question:['捐赠率提高能抵消奖品费用吗？','Did higher participation pay for the prizes?'],
+  finding:['按全部走访户数，单奖组捐赠率高 7.61 个百分点，扣奖品后估计少 679 美元。','Across all visits the single prize raised participation by 7.61 percentage points but left about $679 less after the prize.'],
+  decision:['先按走访量设奖品预算，再核算人力与培训。','Set a prize budget for the planned visits, then include staff and training.'],
+  caution:['按募捐员分组，走访户并非独立样本。此处只扣奖品面值。','Solicitors were randomized. Visits are clustered and only prize face values were deducted.']
+ },
+ westpac:{
+  sector:['金融服务','Banking'],
+  question:['信用卡还款提醒值得持续发送吗？','Should repayment reminders continue?'],
+  finding:['首月调整后人均多还 75 澳元。短信组比本渠道对照多还 134 澳元，邮件效果不明确。','Adjusted payments rose A$75 per person in month one. SMS added A$134 against its own control. Email was inconclusive.'],
+  decision:['追踪长期坏账、利息与发送费用，再决定是否扩大短信覆盖。','Track defaults, interest and delivery costs before expanding SMS.'],
+  caution:['客户还本不等于银行利润。不同渠道客户构成不同。','Principal repayments are cash collections. Profit is unknown and channel populations differ.']
+ },
+ water:{
+  sector:['公共服务','Public services'],
+  question:['换一种催缴信能多收回多少钱？','How much did revised water bills recover?'],
+  finding:['强调行动后果的信件每户多收约 2.82 英镑，按该组户数估计多收 33,573 英镑。','The consequence-focused letter collected £2.82 more per household, about £33,573 at the observed volume.'],
+  decision:['按账龄追踪长期回款，再核对新增成本。','Track long-run receipts by arrears age and verify incremental costs.'],
+  caution:['样本经分组修正，入组日期不同。这里是未调整均差，可能仅提前收款。','Assignment issues were corrected and entry dates varied. The raw difference may reflect faster payment.']
+ },
+ guatemala:{
+  sector:['公共服务','Public services'],
+  question:['催缴信的增收估计能对上账吗？','Can the revenue estimate be reconciled?'],
+  finding:['30,990 封信送达 21,781 封。按分组估算与论文总额相差 901.98 美元。','Of 30,990 letters, 21,781 arrived. The estimates by arm differ from the reported total by $901.98.'],
+  decision:['保留未送达对象，核实哪些分组和模型进入了总额。','Keep unsuccessful deliveries in the denominator. Verify which arms and models entered the total.'],
+  caution:['论文提供调整边际效应。差异超出舍入范围，暂不确认净额。','Adjusted marginal effects are reported. The gap exceeds rounding and net receipts remain unreconciled.']
+ },
+ rondeau:{
+  sector:['公益募捐','Fundraising'],
+  question:['目标未达成还能确认捐款收入吗？','Can donations be recognized below the target?'],
+  finding:['挑战款组已知捐款多 245 加元。各组都未达标，约定需退还个人捐款。','The challenge arm raised C$245 more before refunds. All groups missed their targets, triggering the donor refund terms.'],
+  decision:['逐笔核实退款与冲销，核清前暂缓确认收入。','Reconcile refunds and reversals before recognizing receipts.'],
+  caution:['没有退款流水，6 封退信保留缺失。','Refund records are unavailable. The 6 returned letters retain missing outcomes.']
+ },
+ book:{
+  sector:['零售','Retail'],
+  question:['店内香氛能带动销售吗？','Does a chocolate scent lift store sales?'],
+  finding:['30 条公开记录中日均多卖 36.61 加元，置换检验未显示明确提升。','Across 30 released days, daily sales were C$36.61 higher. The permutation test was inconclusive.'],
+  decision:['核对缺少的日期，延长试验并记录毛利和香氛费用。','Check dates, extend follow-up and record margins and scent costs.'],
+  caution:['论文记载 31 天，数据包只有 30 天。结论限于公开记录。','The paper reports 31 days but only 30 appear in the file. Results cover the released days.']
  }
 }
 if(typeof module!=='undefined')module.exports=CaseNotes

@@ -7,7 +7,8 @@ const {parse}=require('../web/field-import.js')
 const byId=Object.fromEntries(cases.map(c=>[c.id,c]))
 const close=(x,y)=>assert(Number.isFinite(x)&&Math.abs(x-y)<1e-8,`${x} differs from ${y}`)
 const pair=v=>assert(Array.isArray(v)&&v.length===2&&v.every(s=>typeof s==='string'&&s.trim()))
-const sizes={retail:64000,nhs:5011,dk:6746,falk:9846,match:50083,geneva:2123,hmcts:1817}
+const sizes={retail:64000,nhs:5011,dk:6746,falk:9846,match:50083,geneva:2123,hmcts:1817,
+ stores:193,gift:19779,lottery:3551,westpac:24053,water:36258,guatemala:43387,rondeau:3000,book:30}
 assert.deepEqual(cases.map(c=>c.id),Object.keys(sizes))
 
 // Preserve every missing value and the original design across CSV round trips.
@@ -26,10 +27,25 @@ for(const study of cases){
  assert(study.highlights.length>=2 && study.highlights.length<=3)
  for(const item of study.highlights){pair(item.label);pair(item.value)}
  for(const a of arms)pair(labels[a.id])
+ if(study.unit)pair(study.unit)
+ if(study.evidence){
+  pair(study.evidence.titles)
+  for(const row of study.evidence.rows){
+   for(const title of study.evidence.titles)assert.equal(row.length,title.split('|').length)
+   for(const cell of row)if(Array.isArray(cell))pair(cell)
+  }
+ }
+ if(study.evidenceOnly){
+  assert(['stores','gift','guatemala'].includes(id))
+  assert.equal(arms.reduce((s,a)=>s+a.n,0),sizes[id])
+  for(const arm of arms)assert.deepEqual(Object.keys(arm),['id','n'])
+  assert.throws(()=>evaluate(design))
+  continue
+ }
  assert.deepEqual(parse(asCSV(design)),{mode:'summary',...design})
  const full=evaluate(design)
  assert.equal(full.n,sizes[id])
- assert.equal(full.srm.status,['nhs','geneva'].includes(id)?'unknown':'ok')
+ assert.equal(full.srm.status,['nhs','geneva','lottery','water','westpac'].includes(id)?'unknown':'ok')
  for(const c of full.comparisons){
   assert.equal(c.net,null);assert.equal(c.roi,null)
   if(c.ci)close(c.level,1-.05/(arms.length-1))
@@ -73,6 +89,34 @@ assert.equal(pooled.hmcts.verdict,'money');assert.equal(pooled.hmcts.delta,null)
 close(pooled.hmcts.revenue,6.4821364576)
 close(evaluate(byId.hmcts.design).comparisons.find(x=>x.id==='D').revenue,8.41)
 
+// v2.8.1. Reconcile reported amounts with external ledgers. Do not
+// confuse an adjusted effect with an arm mean or a cash flow with profit.
+const {stores,gift,lottery,westpac,water,guatemala,rondeau,book}=byId
+const s=stores.inputs
+const spend=s.bonus+s.supervisors+s.managers+s.setup
+close(s.extraSales*stores.design.arms[1].n*s.months*s.sharePercent/100-spend,45697.2)
+close(spend/(97*3*.56),539.580265095729)
+const [warm,cold]=gift.evidence.rows
+close(warm[2]*(warm[3]-gift.inputs.extraPerLetter),94.4)
+close(cold[2]*(cold[3]-gift.inputs.extraPerLetter),-2214.51)
+assert.equal(lottery.clustered,true)
+const draws=evaluate(lottery.design).comparisons
+close(draws[0].delta*100,7.6061317657194785)
+close(draws[0].revenue*963-1000,-679.1910370994941)
+close(draws[1].revenue*1402-1000,-782.6395784148398)
+close(pooled.westpac.revenue,77.57814681827249)
+assert.deepEqual(westpac.evidence.rows.map(row=>row[2]*row[3]),[1503900,1629976,-126208])
+const collections=evaluate(water.design).comparisons
+close(collections[0].revenue*11892,33572.57331462926)
+close(collections[1].revenue*11891,3265.704092184368)
+const letters=guatemala.evidence.rows.slice(1)
+close(letters.reduce((sum,row)=>sum+row[2],0),21781)
+close(letters.reduce((sum,row)=>sum+row[1]*row[4],0)-guatemala.inputs.publishedGross,901.982)
+assert.deepEqual(rondeau.design.arms.map(a=>a.missing),[2,1,0,3])
+assert.deepEqual(rondeau.design.arms.map(a=>a.revenue),[null,null,1235,null])
+assert.equal(rondeau.evidence.rows[1][2]-rondeau.evidence.rows[0][2],245)
+close(pooled.book.revenue,36.61401785714286)
+assert.equal(Object.values(sizes).reduce((s,n)=>s+n,0),269877)
 if(process.argv[2]){
  const raw=JSON.parse(fs.readFileSync(process.argv[2],'utf8'))
  for(const [id,groups] of [['retail',['No E-Mail','Mens E-Mail','Womens E-Mail']],['match',['match0','match1']]]){
@@ -85,4 +129,4 @@ if(process.argv[2]){
  }
  console.log('PASS · retail and matching summaries agree with all 114,083 source records')
 }
-console.log('PASS · seven external studies, CSV round trips, pooled evidence and separate cash measures')
+console.log('PASS · 15 external studies, CSV round trips, pooled evidence and separate cash measures')

@@ -206,6 +206,7 @@ async function boot(){
   if(location.hash==='#learning-demo')ModelDesk.example('boston311')
   const fieldRoute=()=>{
    if(location.hash==='#execution')return TrialDesk.practice()
+   if(location.hash==='#benefits')return TrialDesk.returnsDemo()
    if(location.hash==='#trials')return go(23)
    if(location.hash==='#trial-demo')return TrialDesk.example()
    if(/^#field(?:-|$)/.test(location.hash||''))FieldDesk.route(location.hash);else if(/^#team(?:-|$)/.test(location.hash||''))TeamDesk.route(location.hash);else DecisionDesk.route(location.hash)}

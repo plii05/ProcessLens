@@ -24,6 +24,7 @@ for(const mutate of [p=>delete p.settings.fixed,p=>p.settings.cost=0.0001,p=>p.s
  p=>p.settings.margin=100.1,p=>p.settings.offer='x',p=>p.settings.customer='ABC',p=>p.rows=[]])bad(base,mutate)
 for(const study of data){
  const published={kind:'field',source:'published',study:study.id,design:study.design}
+ if(study.evidenceOnly){untrusted(()=>published);continue}
  clean(published)
  for(const mutate of [q=>q.design.arms[0].n++,q=>q.study='other',q=>q.design.arms[0].id='UID',
   q=>q.design.arms[0].pii='abc',q=>q.source='self',q=>q.design.currency='ABC',q=>q.design.meta={},
@@ -65,7 +66,7 @@ vm.runInContext(`
   english=en
   batch=null
   settings={...TargetingCore.defaults}
-  for(let i=0;i<FieldData.length;i++){field={index:i};assert.equal(check()[0].study,FieldData[i].id)}
+  for(let i=0;i<FieldData.length;i++){field={index:i};if(FieldData[i].evidenceOnly)assert(!check().some(c=>c.study===FieldData[i].id));else assert.equal(check()[0].study,FieldData[i].id)}
   const before=check()[1]
   settings.coverage=35
   assert.match(T.diff(before,check()[1]),/35%/)

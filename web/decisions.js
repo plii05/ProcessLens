@@ -8,7 +8,7 @@ const DecisionDesk=(()=>{
  const usd=(v,d=2)=>(v<0?'−':'')+'$'+number(Math.abs(v),d)
  const interval=(x,format=v=>number(v,1))=>format(x.low)+' – '+format(x.high)
  const sectors=[...new Set(Object.values(CaseNotes).map(c=>c.sector[0]))]
- const rows=()=>FieldData.map((s,i)=>({...s,i,...CaseNotes[s.id]})).filter(c=>!filterId||sectors[filterId-1]===c.sector[0])
+ const rows=()=>FieldData.map((s,i)=>({...s,i,...CaseNotes[s.id]})).sort((a,b)=>Number(b.i>=7)-Number(a.i>=7)).filter(c=>!filterId||sectors[filterId-1]===c.sector[0])
  let mode=0,filterId=0,options={...TargetingCore.defaults},invalid=false
  const calc=()=>TargetingCore.evaluate(TargetingData,options)
  const snapshot=()=>({mode,filterId,options:{...options}})
@@ -138,7 +138,7 @@ const DecisionDesk=(()=>{
   const download='<div class="dcBottom">'+btn(tr('导出计算数据 JSON','Export data JSON'),'DecisionDesk.report()','secondary')+'</div>'
   return title(tr('决策案例','Decision cases'),mode?
    tr('零售邮件随机实验 · 32,000 人训练，32,000 人验证。','Retail email trial · 32,000 training and 32,000 held-out customers.'):
-   tr('从 7 项公开实验中查看业务结果、行动建议和证据局限。','Explore results, next steps and limitations from seven public trials.'),tabs)+
+   tr('从 15 项公开实验中查看业务结果、行动建议和证据局限。','Explore results, next steps and limitations from 15 public trials.'),tabs)+
    (mode?inputs()+'<div id="tgResult">'+result(calc())+'</div>':showcase())+download
  }
  function report(){
@@ -148,7 +148,7 @@ const DecisionDesk=(()=>{
    legend:'arm 0 no email, 1 menswear, 2 womenswear. History mens/womens flags, R 1-6 months, L 7-12. Test tuples [n,buyers,sum cents,sum squared cents].',
    limits:'Pointwise normal 95% intervals conditional on fixed policy, test strata and scenario. No adjustment for repeated choices.'}:
    {type:'casebook',cases:rows().map(({id,question,finding,decision,caution,source,url})=>({id,question,finding,decision,caution,source,url}))}
-  save('processlens-'+r.type+'.json',JSON.stringify({version:'2.8.0',...r},null,2))
+  save('processlens-'+r.type+'.json',JSON.stringify({version:'2.8.1',...r},null,2))
  }
  function brief(){
   if(invalid)return

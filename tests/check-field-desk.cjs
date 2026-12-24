@@ -23,11 +23,23 @@ const body=String.raw`
   const p=dump()
   assert.equal(p.origin,'published')
   assert.equal(p.source.url,s.url)
-  assert.equal(p.view,s.pool?'pooled':'separate')
+  assert.equal(p.view,s.evidenceOnly?'published-estimates':s.pool?'pooled':'separate')
   assert.deepEqual(p.design,s.design)
   D.summary()
   assert.ok(output.body.includes(s.url))
-  assert.deepEqual(FieldImport.parse(output.body),{mode:'summary',...s.design})
+  if(s.evidenceOnly){
+   assert.equal(p.original,null)
+   assert.match(output.name,/-evidence.csv$/)
+   assert.throws(()=>FieldImport.parse(output.body))
+   assert.deepEqual(p.source.evidence,s.evidence)
+  }else assert.deepEqual(FieldImport.parse(output.body),{mode:'summary',...s.design})
+  if(s.id==='lottery'){
+   assert(!html().includes('Newcombe'))
+   assert(p.original.comparisons.every(x=>x.ci===null&&x.verdict==='descriptive'))
+  }
+  if(s.id==='rondeau'){
+   assert.match(html(),/1,620/);assert.equal(p.original.comparisons[0].revenue,null)
+  }
   if(s.id==='retail'){
    assert.match(html(),/64,000/);assert.match(html(),/0.495/)
    assert.equal(p.pooled.comparisons[0].verdict,'positive')
@@ -45,6 +57,19 @@ const body=String.raw`
   }
   D.show(1);check()
   assert.ok(html().includes(s.moneyTitle[0]))
+  if(s.id==='stores'){
+   assert.match(html(),/45,697.20/);assert.match(html(),/539.58/)
+   const original=dump()
+   const form={elements:{sales:{value:'0'},share:{value:'56'}}}
+   D.adjust(form)
+   assert.equal(dump().scenario.net,-87930)
+   assert.match($('#fieldEstimate').innerHTML,/87,930/)
+   form.elements.share.value='0';D.adjust(form)
+   assert.equal(dump().scenario.sharePercent,56)
+   D.resetStores();assert.deepEqual(dump(),original)
+  }
+  if(s.id==='westpac')assert.match(html(),/1,503,900/)
+  if(s.id==='guatemala')assert.match(html(),/901.98/)
   english=true;D.show(0);check()
   assert.ok(html().includes(s.name[1]))
   assert.doesNotMatch(html(),/[一-鿿]/)
@@ -108,7 +133,7 @@ const body=String.raw`
  assert.doesNotMatch(html(),/确认汇总并分析/)
  D.cancel();assert.equal(dump().design.direction,'money')
  D.restore();D.open(0);assert.equal(D.snapshot().local,null)
- console.log('PASS · 7 live views in both languages, summary CSV, JSON, templates, privacy, workspace and stale reads')
+ console.log('PASS · 15 live views in both languages, summary CSV, JSON, templates, privacy, workspace and stale reads')
 })()
 `
 vm.runInNewContext(source+body,{document,assert,window:{scrollTo(){}},console,atob,structuredClone,clearTimeout,setTimeout,performance,TextEncoder})
