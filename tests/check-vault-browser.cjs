@@ -1,7 +1,7 @@
 // Run the real app in two Chrome tabs, with independent JS contexts sharing a
 // disposable IndexedDB. Only a loopback HTTP server and a fresh profile are used.
 const fs=require('node:fs'),http=require('node:http'),os=require('node:os'),path=require('node:path')
-const {spawn}=require('node:child_process')
+const {spawn,execFileSync}=require('node:child_process')
 const chrome=['/usr/bin/google-chrome','/usr/bin/google-chrome-stable','/usr/lib/chromium/chromium','/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'].find(p=>fs.existsSync(p))
 if(!chrome){
  if(process.env.GITHUB_ACTIONS==='true')throw Error('Missing Chrome in CI')
@@ -36,8 +36,8 @@ async function browserTest(){
   }
   throw Error(msg)
  }
- const openApp=async()=>{
-  const tab=window.open('/app.html','_blank')
+ const openApp=async(url='/app.html')=>{
+  const tab=window.open(url,'_blank')
   check(tab,'cannot open a fresh test tab')
   await until(()=>tab.testVault?.live(),'workspace boot failed')
   return tab
@@ -78,8 +78,8 @@ async function browserTest(){
  // manually initialized completion rule, and capture only the generated CSV.
  const testLog=await openApp()
  const find=sel=>testLog.document.querySelector(sel)
- const rows=['A','B','C'].flatMap(id=>[[id,'申请','2026-03-01T10:00:00Z'],[id,id==='C'?'批准完成':'待审批','2026-03-01T11:22:00Z']])
- testLog.previewFile(rows,'test.csv',null)
+ const rows=testLog.csv(await (await fetch('/completion.csv')).text())
+ testLog.previewFile(rows,'completion.csv',null)
  find('button[onclick="acceptLog()"]').click()
  testLog.go(3)
  check(!find('button[onclick="startRun()"]'),'execution enabled before confirming completion')
@@ -102,15 +102,26 @@ async function browserTest(){
  find('#terminalAllOpen').click()
  find('#confirmTerminal').click()
  check(find('#completionSummary').textContent.includes('3 笔在途'),'all-open log failed')
+ await testLog.testVault.pending()
  testLog.close()
+ // Load the actual single-file bundle with all network connections blocked.
+ // It must find the saved work and keep the confirmed all-open selection.
+ const standalone=await openApp('/offline.html')
+ standalone.go(2)
+ check(standalone.document.querySelector('#terminalAllOpen')?.checked,'offline completion rule lost')
+ check(standalone.document.querySelector('#completionSummary').textContent.includes('3 笔在途'),'offline cases changed')
+ check(standalone.routing().every(row=>row.status==='在途'),'offline confirmation lost')
+ standalone.close()
 }
 const profile=fs.mkdtempSync(path.join(os.tmpdir(),'processlens-vault-'))
+const bundle=path.join(profile,'offline.html')
+execFileSync(process.execPath,['scripts/bundle.mjs',bundle])
 let child,timeout,complete=false
 function stop(error){
  if(complete)return
  complete=true;clearTimeout(timeout)
  if(error){console.error(error);process.exitCode=1}
- else console.log('PASS · real Chrome tabs, IndexedDB, stale close, draft recovery, switch, clear, reopen race and confirmed CSV archive')
+ else console.log('PASS · real Chrome tabs, IndexedDB, stale close, draft recovery, switch, clear, reopen race, approval CSV and offline bundle recovery')
  child?.kill('SIGTERM');server.close();server.closeAllConnections()
 }
 const server=http.createServer((req,res)=>{
@@ -120,7 +131,13 @@ const server=http.createServer((req,res)=>{
   return send('text/html','<!doctype html><meta charset="UTF-8"><script>('+browserTest.toString()+
     ')().then(()=>fetch("/ok"),e=>fetch("/fail",{method:"POST",body:String(e.message)+" "+e.stack}))</script>')
  }
- if(p==='/app.html')return send('text/html',index.replace('</html>','<script>('+bridge.toString()+')()</script></html>'))
+ if(p==='/completion.csv')return send('text/csv',fs.readFileSync('examples/completion.csv'))
+ if(p==='/app.html'||p==='/offline.html'){
+  const offline=p==='/offline.html'
+  if(offline)res.setHeader('Content-Security-Policy',"connect-src 'none'")
+  const page=offline?fs.readFileSync(bundle,'utf8'):index
+  return send('text/html',page.replace('</html>',()=>'<script>('+bridge.toString()+')()</script></html>'))
+ }
  if(files.has(p))return send('application/javascript',fs.readFileSync('web'+p))
  if(p==='/desk.css')return send('text/css',fs.readFileSync('web'+p))
  if(p==='/ok'){res.end();return stop()}
