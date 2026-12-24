@@ -19,7 +19,7 @@ const test=String.raw`
  assert.equal(name,'processlens-impact.json')
  assert.equal(JSON.parse(body).realizedNet,null)
  assert.equal(JSON.parse(body).timer.comparison,null)
- const routes=['#impact','#impact-timer','#impact-cost','#impact-usage']
+ const routes=['#impact','#impact-timer','#impact-cost','#impact-usage','#impact-abc']
  for(const en of [false,true]){
   english=en
   for(const [i,hash] of routes.entries()){
@@ -29,6 +29,8 @@ const test=String.raw`
    if(en)assert.doesNotMatch(text(),/[一-鿿]/)
   }
  }
+ I.route("#impact-abc");ImpactABC.start();assert.equal(I.report().abc.status,"active")
+ I.open(0);assert.equal(I.report().abc.interruptions,1);ImpactABC.restore()
  I.open(1);ImpactTimer.start()
  assert.equal(I.report().timer.status,'active')
  I.help()

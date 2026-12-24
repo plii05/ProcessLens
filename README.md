@@ -1,8 +1,10 @@
 # ProcessLens
 
-[Live demo](https://processlens.lee00c-05.workers.dev/) · [Project brief](docs/Portfolio.md#english) · [简体中文](README.zh-CN.md) · v2.9.0
+[Live demo](https://processlens.lee00c-05.workers.dev/) · [Project brief](docs/Portfolio.md#english) · [简体中文](README.zh-CN.md) · v2.9.1
 
 [![Offline verification](https://github.com/plii05/ProcessLens/actions/workflows/ci.yml/badge.svg)](https://github.com/plii05/ProcessLens/actions/workflows/ci.yml)
+
+[Try the ABC approval test](https://processlens.lee00c-05.workers.dev/#impact-abc) · [Offline build and protocol](docs/Impact-ABC.md#english)
 
 ProcessLens turns event logs into review queues, tests routing rules and tracks what happens after an intervention. Run the historical replay, timed decisions and paired cost analysis locally without an account or model key.
 

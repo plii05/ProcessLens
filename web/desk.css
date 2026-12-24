@@ -459,3 +459,21 @@ button{transition:background-color .13s,border-color .13s}button.link{font-size:
 .impactFiles input{display:block;margin-top:6px}
 #impactAdjust small{color:#934a04}
 @media(max-width:560px){.impactWrap .studyFields{grid-template-columns:minmax(0,1fr)}.impactFiles label{width:100%}.impactWrap .row{flex-wrap:wrap}}
+/* ABC approval review */
+#abcPanel{scroll-margin-top:88px;max-width:100%;font-variant-numeric:tabular-nums}
+#abcPanel .studyCard{margin:12px 0}
+.abcBatch,.abcIntro{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.abcIntro{grid-template-columns:repeat(3,minmax(0,1fr))}
+.abcCase,.abcIntro>div{min-width:0;padding:12px;border:1px solid #d8e5e6;border-radius:12px;margin-bottom:10px}
+.abcIntro>div{background:#eef6f6;color:#204654;font-size:14px}
+.abcIntro b{color:#07645b}
+.abcWarn,.abcOk{padding:10px;border-radius:8px;background:#fff1dd;color:#813e06}
+.abcOk{background:#dff6ee;color:#005b4e}
+#abcPanel .itAnswer{margin-bottom:0}
+#abcPanel .itAnswer button[aria-pressed=true]{color:white;background:#00685f;box-shadow:0 0 0 2px #c4e4df}
+#abcPanel .itAnswer button[aria-pressed=true]:before{content:'✓ '}
+#abcPanel .itAnswer button{padding:11px 3px}
+#abcPanel summary{cursor:pointer;color:#166068;margin:10px 0}
+#abcSubmit{margin-right:12px}
+#abcSubmit:disabled{opacity:.55;cursor:not-allowed}
+@media(max-width:720px){.abcBatch,.abcIntro{grid-template-columns:minmax(0,1fr);gap:3px}.abcCase{padding:8px}.abcIntro>div{margin:0}}

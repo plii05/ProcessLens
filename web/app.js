@@ -7,7 +7,7 @@ const tabs=['流程发现','瓶颈诊断','方案模拟','自动化执行','运�
 function reset(rows,name,generic=false){let next=mine(rows);d=next;title=name;rule={end:d.paths[0].seq.at(-1),hours:48,block:true,min:6,cost:80,...(generic?{completion:pendingCompletion()}:{builtIn:true})};run=null;rev=0;initLab();initDesk();go(0)}
 function go(i){if(page===27&&i!==page)ImpactDesk.leave();if(page===26&&page!==i)TeamDesk.leave();if(page===24&&page!==i)FieldDesk.leave();if(page===23&&page!==i)TrialDesk.leave();if((page===21||page===20)&&page!==i)RiskDesk.leave();document.body?.classList.remove('navopen');if(page===11&&i!==11)resetAI();if(i!==10)proposal=null;page=i;offset=0;filter='全部';render();if(i===26)TeamDesk.enter();window.scrollTo(0,0)}
 dlg.addEventListener?.('close',()=>{if(!dlg.open)RiskDesk.closeDialog()})
-function popup(label,body){if(page===27)ImpactTimer.pause();dlg.innerHTML='<div class="row"><h2>'+esc(label)+'</h2><button onclick="dlg.close()" aria-label="关闭">×</button></div>'+body;if(!dlg.open)dlg.showModal()}
+function popup(label,body){if(page===27){ImpactTimer.pause();ImpactABC.pause()}dlg.innerHTML='<div class="row"><h2>'+esc(label)+'</h2><button onclick="dlg.close()" aria-label="关闭">×</button></div>'+body;if(!dlg.open)dlg.showModal()}
 function toast(t){clearTimeout(timer);$('#msg').textContent=t;timer=setTimeout(()=>$('#msg').textContent='',3400)}
 function metrics(a){return '<div class="metrics">'+a.map(([n,v,h,i])=>'<section><div class="row">'+n+icon(i)+'</div><b>'+v+'</b><small>'+h+'</small></section>').join('')+'</div>'}
 function table(head,rows){return '<div class="scroll"><table><thead><tr>'+head.split('|').map(t=>'<th>'+t+'</th>').join('')+'</tr></thead><tbody>'+rows.map(row=>'<tr>'+row.map(v=>'<td>'+v+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>'}

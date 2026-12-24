@@ -1,5 +1,7 @@
 # ProcessLens — Process Mining & Workflow Automation Platform
-企业流程挖掘与工作流自动化平台 · v2.9.0
+企业流程挖掘与工作流自动化平台 · v2.9.1
+
+[三组审核实验](https://processlens.lee00c-05.workers.dev/#impact-abc) · [单笔与批量计时、离线生成与判读](Impact-ABC.md)
 
 双击 web/index.html 即可在浏览器离线运行，无需安装依赖。使用 Node.js 24 运行 `npm test` 可复现整套 Node 测试。
 

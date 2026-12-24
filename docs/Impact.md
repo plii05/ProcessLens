@@ -2,6 +2,8 @@
 
 [打开工作台](https://processlens.lee00c-05.workers.dev/#impact) · [默认结果](../results/impact.json) · [English](#english)
 
+[三组审核实验](https://processlens.lee00c-05.workers.dev/#impact-abc) · [单笔与批量计时、离线生成与判读](Impact-ABC.md)
+
 一次复核可能找对了风险，也可能来不及处置。一次操作可能更快，也可能带来额外返工。工作台把选单、耗时、准确率和实付金额分开，便于定位每一步的证据。
 
 ## 从现有数据开始

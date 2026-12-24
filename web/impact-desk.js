@@ -1,10 +1,10 @@
 // Local validation desk. Workspace snapshots persist only queue assumptions.
 const ImpactDesk=(()=>{
  const {tr,number,rate,points,title,stats,note,section}=StudyUI
- const routes=['#impact','#impact-timer','#impact-cost','#impact-usage']
+ const routes=['#impact','#impact-timer','#impact-cost','#impact-usage','#impact-abc']
  let current=0,epoch=0,parsed=null,cost=null,error='',loading=false
  const tab=()=>current
- function leave(){ImpactTimer.leave()}
+ function leave(){ImpactTimer.leave();ImpactABC.leave()}
  function open(i=0){
   if(!Number.isInteger(i)||!routes[i])return
   if(i!==current)leave()
@@ -15,7 +15,7 @@ const ImpactDesk=(()=>{
  function snapshot(){return {replay:ImpactReplay.snapshot()}}
  function restore(s){
   epoch++;current=0;loading=false;parsed=cost=null;error=''
-  ImpactReplay.restore(s?.replay);ImpactTimer.restore();ImpactUsage.reset()
+  ImpactReplay.restore(s?.replay);ImpactTimer.restore();ImpactABC.restore();ImpactUsage.reset()
  }
  const quality=k=>({
   pass:tr('满足预设质量界限','Meets the quality margin'),
@@ -155,13 +155,13 @@ const ImpactDesk=(()=>{
     btn(tr('核对费用','Review charges'),'ImpactDesk.open(2)','secondary'))
  }
  function report(){
-  return {version:'2.9.0',generatedAt:new Date().toISOString(),
+  return {version:'2.9.1',generatedAt:new Date().toISOString(),
    scope:'Independent evidence sources. Do not pool. No verified enterprise return.',
-   replay:ImpactReplay.report(),timer:ImpactTimer.report(),usage:ImpactUsage.report(),
+   replay:ImpactReplay.report(),timer:ImpactTimer.report(),abc:ImpactABC.report(),usage:ImpactUsage.report(),
    accounting:cost?JSON.parse(JSON.stringify(cost)):null,
    importStatus:loading?'pending':error?'invalid':cost?'loaded':'empty',realizedNet:null}
  }
- function exportJSON(){ImpactTimer.pause();save('processlens-impact.json',JSON.stringify(report(),null,2))}
+ function exportJSON(){ImpactTimer.pause();ImpactABC.pause();save('processlens-impact.json',JSON.stringify(report(),null,2))}
  function markdown(){
   const r=report(),{replay:q,timer:t,accounting:a}=r,s=q.summary,u=r.usage.session
   const blocks=[],add=x=>blocks.push(x)
@@ -181,6 +181,14 @@ const ImpactDesk=(()=>{
    add(grid(tr(['方式','正确率','平均秒数','误归档','多余复核'],['Method','Accuracy','Mean seconds','False archives','Excess reviews']),[t.manual,t.assisted].map((arm,i)=>[i?tr('辅助','Assisted'):tr('人工','Manual'),rate(arm.accuracy),number(arm.meanMs/1000,3),arm.falseArchive,arm.unnecessaryReview])))
    add(tr('平均每题节省秒数 ','Seconds saved per task ')+number(t.comparison.savedMsPerTask/1000,3)+' · '+tr('正确率变化 ','Accuracy change ')+points(t.comparison.accuracyDelta))
   }else add(tr('本轮尚未完成，不推算节省。','No savings inferred from an incomplete run.'))
+  if(r.abc.status!=='idle'){
+   add('### '+tr('三组审核实验','ABC review')+' · '+r.abc.completed+'/24')
+   if(r.abc.status==='complete')for(const k of ['single','batch']){
+    add(k==='single'?tr('单笔','Single'):tr('批量','Batch'))
+    add(grid(tr(['方式','秒 / 单','较 A 节时','正确率','误归档','多余复核'],['Arm','s / case','Savings vs A','Accuracy','False archive','Extra review']),
+     r.abc[k].map(v=>[v.arm,number(v.msPerCase/1000,3),rate(v.reduction),rate(v.accuracy),v.falseArchive,v.unnecessaryReview])))
+   }
+  }
   add('## 3 · '+tr('配对批次','Paired batches'))
   if(a){
    add(label(a)+' · '+a.n+tr(' 对，每组 ',' pairs, tasks per arm ')+a.total+' · '+a.currency)
@@ -199,18 +207,18 @@ const ImpactDesk=(()=>{
   add('Input tokens '+number(u.inputTokens)+' · Output tokens '+number(u.outputTokens)+' · '+tr('费用以账单为准。','Reconcile against invoices.'))
   return blocks.join('\n\n')+'\n'
  }
- function brief(){ImpactTimer.pause();save('processlens-impact.md',markdown())}
+ function brief(){ImpactTimer.pause();ImpactABC.pause();save('processlens-impact.md',markdown())}
  function help(){
   popup(tr('如何验证','Validation guide'),'<p>'+tr('先在相同的复核名额下比较命中，再用计时任务检查操作速度与准确率。若要核算费用，在配对表中记录批次总工时、全量正确数和账单金额。','Compare hits at equal capacity, then run timed tasks to check speed and accuracy. For cost analysis use matched batch totals, correct counts and billed charges.')+'</p><p>'+
    tr('报告只包含已应用的设置。JSON 包含完整计时轮次的逐题记录和匿名汇总，不含上传表格、配对编号或助手文本。需要核对随机干预的实际回款时，请打开干预实验。','Reports use applied settings. JSON includes completed timing observations and aggregate counts. Uploaded rows, pair IDs and assistant text are excluded. Use the intervention ledger for randomized cash outcomes.')+'</p>')
  }
  function view(){
-  const labels=tr(['等量回放','人工计时对照','费用与质量','API 用量'],['Equal-capacity replay','Timed comparison','Cost & quality','API usage'])
+  const labels=tr(['等量回放','人工计时对照','费用与质量','API 用量','三组审核实验'],['Equal-capacity replay','Timed comparison','Cost & quality','API usage','ABC review'])
   const menu=labels.map((t,i)=>`<button aria-pressed="${current===i}" class="${current===i?'chosen':''}" onclick="ImpactDesk.open(${i})">${t}</button>`).join('')
   return '<div class="impactWrap">'+title(tr('业务验证','Impact validation'),
    tr('分别检验复核命中、人工耗时与直接费用。各项结果独立解读。','Test review yield, operator time and direct charges separately.'),
    btn(tr('干预实验','Interventions'),'go(23)','secondary')+btn(tr('导出简报','Export brief'),'ImpactDesk.brief()','secondary'))+
-   '<div class="riskTabs">'+menu+'</div>'+[ImpactReplay.view,ImpactTimer.view,costPanel,usage][current]()+'</div>'
+   '<div class="riskTabs">'+menu+'</div>'+[ImpactReplay.view,ImpactTimer.view,costPanel,usage,ImpactABC.view][current]()+'</div>'
  }
  return {view,open,route,tab,leave,snapshot,restore,report,exportJSON,markdown,brief,help,apply,file,load,example,template,clear}
 })()

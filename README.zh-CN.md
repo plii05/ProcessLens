@@ -1,8 +1,10 @@
 # ProcessLens · 企业流程挖掘与工作流自动化平台
 
-[在线体验](https://processlens.lee00c-05.workers.dev/) · [项目介绍](docs/Portfolio.md) · [三分钟演示](docs/Showcase.md) · [English](README.md) · v2.9.0
+[在线体验](https://processlens.lee00c-05.workers.dev/) · [项目介绍](docs/Portfolio.md) · [三分钟演示](docs/Showcase.md) · [English](README.md) · v2.9.1
 
 [![Offline verification](https://github.com/plii05/ProcessLens/actions/workflows/ci.yml/badge.svg)](https://github.com/plii05/ProcessLens/actions/workflows/ci.yml)
+
+[三组审核实验](https://processlens.lee00c-05.workers.dev/#impact-abc) · [单笔与批量计时、离线生成与判读](docs/Impact-ABC.md)
 
 ProcessLens 用事件日志还原业务流程，帮助运营团队判断哪些任务需要人工复核，追踪干预是否执行，以及核对实际支出。示例、历史回放和配对分析均可离线运行，无需登录或配置模型密钥。
 
